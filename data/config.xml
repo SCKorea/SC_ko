@@ -1,418 +1,730 @@
 <?xml version="1.0" encoding="utf-8"?>
-<Bugfix enabled="true"> 
-	<StackCorruption1 />
+<Bugfix enabled="true">
+  <StackCorruption1 />
 </Bugfix>
 <Font enabled="true">
-	<Letter code="33" name="exclamation mark" />
-	<Letter code="34" name="quotation mark" />
-	
-	<Letter code="36" name="dollar" />
-	<Letter code="37" name="percent" />
-	<Letter code="38" name="and" />
-	<Letter code="39" name="apostrophe" />
-	<Letter code="40" name="open bracket" />
-	<Letter code="41" name="closed bracket" />
-	<Letter code="42" name="asterisk" />
-	<Letter code="43" name="plus" />
-	<Letter code="44" name="comma" />
-	<Letter code="45" name="hyphen" />
-	<Letter code="46" name="full stop" />
-	<Letter code="47" name="forward slash" />
-	<Letter code="48" name="0" />
-	<Letter code="49" name="1" />
-	<Letter code="50" name="2" />
-	<Letter code="51" name="3" />
-	<Letter code="52" name="4" />
-	<Letter code="53" name="5" />
-	<Letter code="54" name="6" />
-	<Letter code="55" name="7" />
-	<Letter code="56" name="8" />
-	<Letter code="57" name="9" />
-	<Letter code="58" name="colon" />
-	<Letter code="59" name="semicolon" />
-	<Letter code="60" name="less than" />
-	<Letter code="61" name="equal" />
-	<Letter code="62" name="greater than" />
-	<Letter code="63" name="question mark" />
-	<Letter code="64" name="at" />
-	<Letter code="65" name="A" />
-	<Letter code="66" name="B" />
-	<Letter code="67" name="C" />
-	<Letter code="68" name="D" />
-	<Letter code="69" name="E" />
-	<Letter code="70" name="F" />
-	<Letter code="71" name="G" />
-	<Letter code="72" name="H" />
-	<Letter code="73" name="I" />
-	<Letter code="74" name="J" />
-	<Letter code="75" name="K" />
-	<Letter code="76" name="L" />
-	<Letter code="77" name="M" />
-	<Letter code="78" name="N" />
-	<Letter code="79" name="O" />
-	<Letter code="80" name="P" />
-	<Letter code="81" name="Q" />
-	<Letter code="82" name="R" />
-	<Letter code="83" name="S" />
-	<Letter code="84" name="T" />
-	<Letter code="85" name="U" />
-	<Letter code="86" name="V" />
-	<Letter code="87" name="W" />
-	<Letter code="88" name="X" />
-	<Letter code="89" name="Y" />
-	<Letter code="90" name="Z" />
-	<Letter code="91" name="open square bracket" />
-	<Letter code="92" name="back slash" />
-	<Letter code="93" name="closed square bracket" />
+  <Letter code="33" name="exclamation mark" />
+  <Letter code="34" name="quotation mark" />
 
-	<Letter code="95" name="underscore" />
-	<Letter code="96" name="grave accent" />
-	<Letter code="97" name="lowercase a" />
-	<Letter code="98" name="lowercase b" />
-	<Letter code="99" name="lowercase c" />
-	<Letter code="100" name="lowercase d" />
-	<Letter code="101" name="lowercase e" />
-	<Letter code="102" name="lowercase f" />
-	<Letter code="103" name="lowercase g" />
-	<Letter code="104" name="lowercase h" />
-	<Letter code="105" name="lowercase i" />
-	<Letter code="106" name="lowercase j" />
-	<Letter code="107" name="lowercase k" />
-	<Letter code="108" name="lowercase l" />
-	<Letter code="109" name="lowercase m" />
-	<Letter code="110" name="lowercase n" />
-	<Letter code="111" name="lowercase o" />
-	<Letter code="112" name="lowercase p" />
-	<Letter code="113" name="lowercase q" />
-	<Letter code="114" name="lowercase r" />
-	<Letter code="115" name="lowercase s" />
-	<Letter code="116" name="lowercase t" />
-	<Letter code="117" name="lowercase u" />
-	<Letter code="118" name="lowercase v" />
-	<Letter code="119" name="lowercase w" />
-	<Letter code="120" name="lowercase x" />
-	<Letter code="121" name="lowercase y" />
-	<Letter code="122" name="lowercase z" />
-	<Letter code="123" name="open curly bracket" />
-	<Letter code="124" name="vertical bar" />
-	<Letter code="125" name="closed curly bracket" />
-	<Letter code="126" name="tilde" />
+  <Letter code="36" name="dollar" />
+  <Letter code="37" name="percent" />
+  <Letter code="38" name="and" />
+  <Letter code="39" name="apostrophe" />
+  <Letter code="40" name="open bracket" />
+  <Letter code="41" name="closed bracket" />
+  <Letter code="42" name="asterisk" />
+  <Letter code="43" name="plus" />
+  <Letter code="44" name="comma" />
+  <Letter code="45" name="hyphen" />
+  <Letter code="46" name="full stop" />
+  <Letter code="47" name="forward slash" />
+  <Letter code="48" name="0" />
+  <Letter code="49" name="1" />
+  <Letter code="50" name="2" />
+  <Letter code="51" name="3" />
+  <Letter code="52" name="4" />
+  <Letter code="53" name="5" />
+  <Letter code="54" name="6" />
+  <Letter code="55" name="7" />
+  <Letter code="56" name="8" />
+  <Letter code="57" name="9" />
+  <Letter code="58" name="colon" />
+  <Letter code="59" name="semicolon" />
+  <Letter code="60" name="less than" />
+  <Letter code="61" name="equal" />
+  <Letter code="62" name="greater than" />
+  <Letter code="63" name="question mark" />
+  <Letter code="64" name="at" />
+  <Letter code="65" name="A" />
+  <Letter code="66" name="B" />
+  <Letter code="67" name="C" />
+  <Letter code="68" name="D" />
+  <Letter code="69" name="E" />
+  <Letter code="70" name="F" />
+  <Letter code="71" name="G" />
+  <Letter code="72" name="H" />
+  <Letter code="73" name="I" />
+  <Letter code="74" name="J" />
+  <Letter code="75" name="K" />
+  <Letter code="76" name="L" />
+  <Letter code="77" name="M" />
+  <Letter code="78" name="N" />
+  <Letter code="79" name="O" />
+  <Letter code="80" name="P" />
+  <Letter code="81" name="Q" />
+  <Letter code="82" name="R" />
+  <Letter code="83" name="S" />
+  <Letter code="84" name="T" />
+  <Letter code="85" name="U" />
+  <Letter code="86" name="V" />
+  <Letter code="87" name="W" />
+  <Letter code="88" name="X" />
+  <Letter code="89" name="Y" />
+  <Letter code="90" name="Z" />
+  <Letter code="91" name="open square bracket" />
+  <Letter code="92" name="back slash" />
+  <Letter code="93" name="closed square bracket" />
 
-	<Letter code="163" name="pound" />
-	<Letter code="223" name="sharp s" />
-	<Letter code="952" name="conversation bubble" />
+  <Letter code="95" name="underscore" />
+  <Letter code="96" name="grave accent" />
+  <Letter code="97" name="lowercase a" />
+  <Letter code="98" name="lowercase b" />
+  <Letter code="99" name="lowercase c" />
+  <Letter code="100" name="lowercase d" />
+  <Letter code="101" name="lowercase e" />
+  <Letter code="102" name="lowercase f" />
+  <Letter code="103" name="lowercase g" />
+  <Letter code="104" name="lowercase h" />
+  <Letter code="105" name="lowercase i" />
+  <Letter code="106" name="lowercase j" />
+  <Letter code="107" name="lowercase k" />
+  <Letter code="108" name="lowercase l" />
+  <Letter code="109" name="lowercase m" />
+  <Letter code="110" name="lowercase n" />
+  <Letter code="111" name="lowercase o" />
+  <Letter code="112" name="lowercase p" />
+  <Letter code="113" name="lowercase q" />
+  <Letter code="114" name="lowercase r" />
+  <Letter code="115" name="lowercase s" />
+  <Letter code="116" name="lowercase t" />
+  <Letter code="117" name="lowercase u" />
+  <Letter code="118" name="lowercase v" />
+  <Letter code="119" name="lowercase w" />
+  <Letter code="120" name="lowercase x" />
+  <Letter code="121" name="lowercase y" />
+  <Letter code="122" name="lowercase z" />
+  <Letter code="123" name="open curly bracket" />
+  <Letter code="124" name="vertical bar" />
+  <Letter code="125" name="closed curly bracket" />
+  <Letter code="126" name="tilde" />
 
-<Letter code="44032" name="uniAC00" />  <!-- °¡ -->
-<Letter code="44049" name="uniAC11" />  <!-- °© -->
-<Letter code="44060" name="uniAC1C" />  <!-- °³ -->
-<Letter code="44144" name="uniAC70" />  <!-- °Å -->
-<Letter code="44148" name="uniAC74" />  <!-- °Ç -->
-<Letter code="44160" name="uniAC80" />  <!-- °Ë -->
-<Letter code="44161" name="uniAC81" />  <!-- °Ì -->
-<Letter code="44163" name="uniAC83" />  <!-- °Í -->
-<Letter code="44172" name="uniAC8C" />  <!-- °Ô -->
-<Letter code="44191" name="uniAC9F" />  <!-- °Ù -->
-<Letter code="44192" name="uniACA0" />  <!-- °Ú -->
-<Letter code="44201" name="uniACA9" />  <!-- °Ý -->
-<Letter code="44208" name="uniACB0" />  <!-- °á -->
-<Letter code="44221" name="uniACBD" />  <!-- °æ -->
-<Letter code="44228" name="uniACC4" />  <!-- °è -->
-<Letter code="44256" name="uniACE0" />  <!-- °í -->
-<Letter code="44288" name="uniAD00" />  <!-- °ü -->
-<Letter code="44305" name="uniAD11" />  <!-- ±¤ -->
-<Letter code="44368" name="uniAD50" />  <!-- ±³ -->
-<Letter code="44396" name="uniAD6C" />  <!-- Â³Â¡ -->
-<Letter code="44400" name="uniAD70" />  <!-- ±º -->
-<Letter code="44536" name="uniADF8" />  <!-- ±× -->
-<Letter code="44540" name="uniADFC" />  <!-- ±Ù -->
-<Letter code="44552" name="uniAE08" />  <!-- ±Ý -->
-<Letter code="44592" name="uniAE30" />  <!-- ±â -->
-<Letter code="44600" name="uniAE38" />  <!-- ±æ -->
-<Letter code="44624" name="uniAE50" />  <!-- ±ñ -->
-<Letter code="44732" name="uniAEBC" />  <!-- ²¨ -->
-<Letter code="44900" name="uniAF64" />  <!-- ²Ï -->
-<Letter code="45124" name="uniB044" />  <!-- Â³Â¡ -->
-<Letter code="45149" name="uniB05D" />  <!-- ³¡ -->
-<Letter code="45208" name="uniB098" />  <!-- ³ª -->
-<Letter code="45216" name="uniB0A0" />  <!-- ³¯ -->
-<Letter code="45224" name="uniB0A8" />  <!-- ³² -->
-<Letter code="45225" name="uniB0A9" />  <!-- ³³ -->
-<Letter code="45236" name="uniB0B4" />  <!-- ³» -->
-<Letter code="45256" name="uniB0C8" />  <!-- ³Â -->
-<Letter code="45285" name="uniB0E5" />  <!-- ³É -->
-<Letter code="45324" name="uniB10C" />  <!-- ³Í -->
-<Letter code="45328" name="uniB110" />  <!-- ³Î -->
-<Letter code="45336" name="uniB118" />  <!-- ³Ñ -->
-<Letter code="45347" name="uniB123" />  <!-- ³Ö -->
-<Letter code="45348" name="uniB124" />  <!-- ³× -->
-<Letter code="45397" name="uniB155" />  <!-- ³ç -->
-<Letter code="45459" name="uniB193" />  <!-- ³õ -->
-<Letter code="45544" name="uniB1E8" />  <!-- ´¢ -->
-<Letter code="45589" name="uniB215" />  <!-- ´¯ -->
-<Letter code="45716" name="uniB294" />  <!-- ´Â -->
-<Letter code="45733" name="uniB2A5" />  <!-- ´É -->
-<Letter code="45768" name="uniB2C8" />  <!-- ´Ï -->
-<Letter code="45785" name="uniB2D9" />  <!-- ´Õ -->
-<Letter code="45789" name="uniB2DD" />  <!-- ´× -->
-<Letter code="45796" name="uniB2E4" />  <!-- ´Ù -->
-<Letter code="45800" name="uniB2E8" />  <!-- ´Ü -->
-<Letter code="45803" name="uniB2EB" />  <!-- ´Ý -->
-<Letter code="45804" name="uniB2EC" />  <!-- ´Þ -->
-<Letter code="45817" name="uniB2F9" />  <!-- ´ç -->
-<Letter code="45824" name="uniB300" />  <!-- ´ë -->
-<Letter code="45908" name="uniB354" />  <!-- ´õ -->
-<Letter code="45936" name="uniB370" />  <!-- µ¥ -->
-<Letter code="46020" name="uniB3C4" />  <!-- µµ -->
-<Letter code="46028" name="uniB3CC" />  <!-- µ¹ -->
-<Letter code="46041" name="uniB3D9" />  <!-- µ¿ -->
-<Letter code="46104" name="uniB418" />  <!-- µÇ -->
-<Letter code="46160" name="uniB450" />  <!-- µÎ -->
-<Letter code="46300" name="uniB4DC" />  <!-- µå -->
-<Letter code="46301" name="uniB4DD" />  <!-- µæ -->
-<Letter code="46304" name="uniB4E0" />  <!-- µç -->
-<Letter code="46307" name="uniB4E3" />  <!-- µè -->
-<Letter code="46308" name="uniB4E4" />  <!-- µé -->
-<Letter code="46356" name="uniB514" />  <!-- µð -->
-<Letter code="46377" name="uniB529" />  <!-- µù -->
-<Letter code="46385" name="uniB531" />  <!-- µü -->
-<Letter code="46504" name="uniB5A8" />  <!-- ¶³ -->
-<Letter code="46608" name="uniB610" />  <!-- ¶Ç -->
-<Letter code="46609" name="uniB611" />  <!-- ¶È -->
-<Letter code="46888" name="uniB728" />  <!-- ¶ß -->
-<Letter code="46972" name="uniB77C" />  <!-- ¶ó -->
-<Letter code="46973" name="uniB77D" />  <!-- ¶ô -->
-<Letter code="46988" name="uniB78C" />  <!-- ¶÷ -->
-<Letter code="47000" name="uniB798" />  <!-- ·¡ -->
-<Letter code="47001" name="uniB799" />  <!-- ·¢ -->
-<Letter code="47004" name="uniB79C" />  <!-- ·£ -->
-<Letter code="47084" name="uniB7EC" />  <!-- ·¯ -->
-<Letter code="47085" name="uniB7ED" />  <!-- ·° -->
-<Letter code="47088" name="uniB7F0" />  <!-- ·± -->
-<Letter code="47092" name="uniB7F4" />  <!-- ·² -->
-<Letter code="47100" name="uniB7FC" />  <!-- ·³ -->
-<Letter code="47112" name="uniB808" />  <!-- ·¹ -->
-<Letter code="47131" name="uniB81B" />  <!-- ·¿ -->
-<Letter code="47140" name="uniB824" />  <!-- ·Á -->
-<Letter code="47141" name="uniB825" />  <!-- ·Â -->
-<Letter code="47196" name="uniB85C" />  <!-- ·Î -->
-<Letter code="47204" name="uniB864" />  <!-- ·Ñ -->
-<Letter code="47308" name="uniB8CC" />  <!-- ·á -->
-<Letter code="47336" name="uniB8E8" />  <!-- ·ç -->
-<Letter code="47449" name="uniB959" />  <!-- ·ú -->
-<Letter code="47476" name="uniB974" />  <!-- ¸£ -->
-<Letter code="47480" name="uniB978" />  <!-- ¸¥ -->
-<Letter code="47484" name="uniB97C" />  <!-- ¸¦ -->
-<Letter code="47532" name="uniB9AC" />  <!-- ¸® -->
-<Letter code="47536" name="uniB9B0" />  <!-- ¸° -->
-<Letter code="47553" name="uniB9C1" />  <!-- ¸µ -->
-<Letter code="47560" name="uniB9C8" />  <!-- ¸¶ -->
-<Letter code="47561" name="uniB9C9" />  <!-- ¸· -->
-<Letter code="47564" name="uniB9CC" />  <!-- ¸¸ -->
-<Letter code="47582" name="uniB9DE" />  <!-- ¸Â -->
-<Letter code="47585" name="uniB9E1" />  <!-- ¸Ã -->
-<Letter code="47588" name="uniB9E4" />  <!-- ¸Å -->
-<Letter code="47589" name="uniB9E5" />  <!-- ¸Æ -->
-<Letter code="47672" name="uniBA38" />  <!-- ¸Ó -->
-<Letter code="47673" name="uniBA39" />  <!-- ¸Ô -->
-<Letter code="47700" name="uniBA54" />  <!-- ¸Þ -->
-<Letter code="47719" name="uniBA67" />  <!-- ¸ä -->
-<Letter code="47732" name="uniBA74" />  <!-- ¸é -->
-<Letter code="47749" name="uniBA85" />  <!-- ¸í -->
-<Letter code="47784" name="uniBAA8" />  <!-- ¸ð -->
-<Letter code="47924" name="uniBB34" />  <!-- ¹« -->
-<Letter code="47928" name="uniBB38" />  <!-- ¹® -->
-<Letter code="47932" name="uniBB3C" />  <!-- ¹° -->
-<Letter code="48120" name="uniBBF8" />  <!-- ¹Ì -->
-<Letter code="48141" name="uniBC0D" />  <!-- Â³Â¡ -->
-<Letter code="48148" name="uniBC14" />  <!-- ¹Ù -->
-<Letter code="48149" name="uniBC15" />  <!-- ¹Ú -->
-<Letter code="48155" name="uniBC1B" />  <!-- ¹Þ -->
-<Letter code="48156" name="uniBC1C" />  <!-- ¹ß -->
-<Letter code="48169" name="uniBC29" />  <!-- ¹æ -->
-<Letter code="48176" name="uniBC30" />  <!-- ¹è -->
-<Letter code="48260" name="uniBC84" />  <!-- ¹ö -->
-<Letter code="48264" name="uniBC88" />  <!-- ¹ø -->
-<Letter code="48268" name="uniBC8C" />  <!-- ¹ú -->
-<Letter code="48276" name="uniBC94" />  <!-- ¹ü -->
-<Letter code="48279" name="uniBC97" />  <!-- ¹þ -->
-<Letter code="48288" name="uniBCA0" />  <!-- º£ -->
-<Letter code="48320" name="uniBCC0" />  <!-- º¯ -->
-<Letter code="48372" name="uniBCF4" />  <!-- º¸ -->
-<Letter code="48420" name="uniBD24" />  <!-- ºÃ -->
-<Letter code="48512" name="uniBD80" />  <!-- ºÎ -->
-<Letter code="48520" name="uniBD88" />  <!-- ºÒ -->
-<Letter code="48624" name="uniBDF0" />  <!-- ºä -->
-<Letter code="48660" name="uniBE14" />  <!-- ºí -->
-<Letter code="48708" name="uniBE44" />  <!-- ºñ -->
-<Letter code="48736" name="uniBE60" />  <!-- ºü -->
-<Letter code="49324" name="uniC0AC" />  <!-- »ç -->
-<Letter code="49345" name="uniC0C1" />  <!-- »ó -->
-<Letter code="49353" name="uniC0C9" />  <!-- »ö -->
-<Letter code="49436" name="uniC11C" />  <!-- ¼­ -->
-<Letter code="49440" name="uniC120" />  <!-- ¼± -->
-<Letter code="49444" name="uniC124" />  <!-- ¼³ -->
-<Letter code="49457" name="uniC131" />  <!-- ¼º -->
-<Letter code="49464" name="uniC138" />  <!-- ¼¼ -->
-<Letter code="49468" name="uniC13C" />  <!-- ¼¾ -->
-<Letter code="49496" name="uniC158" />  <!-- ¼Ç -->
-<Letter code="49512" name="uniC168" />  <!-- ¼Ì -->
-<Letter code="49548" name="uniC18C" />  <!-- ¼Ò -->
-<Letter code="49549" name="uniC18D" />  <!-- ¼Ó -->
-<Letter code="49556" name="uniC194" />  <!-- ¼Ö -->
-<Letter code="49569" name="uniC1A1" />  <!-- ¼Û -->
-<Letter code="49660" name="uniC1FC" />  <!-- ¼î -->
-<Letter code="49688" name="uniC218" />  <!-- ¼ö -->
-<Letter code="49828" name="uniC2A4" />  <!-- ½º -->
-<Letter code="49832" name="uniC2A8" />  <!-- ½¼ -->
-<Letter code="49845" name="uniC2B5" />  <!-- ½À -->
-<Letter code="49884" name="uniC2DC" />  <!-- ½Ã -->
-<Letter code="49888" name="uniC2E0" />  <!-- ½Å -->
-<Letter code="49892" name="uniC2E4" />  <!-- ½Ç -->
-<Letter code="49900" name="uniC2EC" />  <!-- ½É -->
-<Letter code="49901" name="uniC2ED" />  <!-- ½Ê -->
-<Letter code="49910" name="uniC2F6" />  <!-- ½Í -->
-<Letter code="50416" name="uniC4F0" />  <!-- ¾² -->
-<Letter code="50500" name="uniC544" />  <!-- ¾Æ -->
-<Letter code="50504" name="uniC548" />  <!-- ¾È -->
-<Letter code="50505" name="uniC549" />  <!-- ¾É -->
-<Letter code="50506" name="uniC54A" />  <!-- ¾Ê -->
-<Letter code="50508" name="uniC54C" />  <!-- ¾Ë -->
-<Letter code="50516" name="uniC554" />  <!-- ¾Ï -->
-<Letter code="50520" name="uniC558" />  <!-- ¾Ò -->
-<Letter code="50521" name="uniC559" />  <!-- ¾Ó -->
-<Letter code="50556" name="uniC57C" />  <!-- ¾ß -->
-<Letter code="50577" name="uniC591" />  <!-- ¾ç -->
-<Letter code="50612" name="uniC5B4" />  <!-- ¾î -->
-<Letter code="50630" name="uniC5C6" />  <!-- ¾ø -->
-<Letter code="50631" name="uniC5C7" />  <!-- ¾ù -->
-<Letter code="50632" name="uniC5C8" />  <!-- ¾ú -->
-<Letter code="50640" name="uniC5D0" />  <!-- ¿¡ -->
-<Letter code="50644" name="uniC5D4" />  <!-- ¿£ -->
-<Letter code="50648" name="uniC5D8" />  <!-- ¿¤ -->
-<Letter code="50668" name="uniC5EC" />  <!-- ¿© -->
-<Letter code="50669" name="uniC5ED" />  <!-- ¿ª -->
-<Letter code="50672" name="uniC5F0" />  <!-- ¿¬ -->
-<Letter code="50676" name="uniC5F4" />  <!-- ¿­ -->
-<Letter code="50724" name="uniC624" />  <!-- ¿À -->
-<Letter code="50725" name="uniC625" />  <!-- ¿Á -->
-<Letter code="50732" name="uniC62C" />  <!-- ¿Ã -->
-<Letter code="50772" name="uniC654" />  <!-- ¿Ô -->
-<Letter code="50780" name="uniC65C" />  <!-- ¿Ö -->
-<Letter code="50808" name="uniC678" />  <!-- ¿Ü -->
-<Letter code="50836" name="uniC694" />  <!-- ¿ä -->
-<Letter code="50857" name="uniC6A9" />  <!-- ¿ë -->
-<Letter code="50864" name="uniC6B0" />  <!-- ¿ì -->
-<Letter code="50896" name="uniC6D0" />  <!-- ¿ø -->
-<Letter code="50948" name="uniC704" />  <!-- À§ -->
-<Letter code="50976" name="uniC720" />  <!-- À¯ -->
-<Letter code="51004" name="uniC73C" />  <!-- À¸ -->
-<Letter code="51008" name="uniC740" />  <!-- Àº -->
-<Letter code="51012" name="uniC744" />  <!-- À» -->
-<Letter code="51020" name="uniC74C" />  <!-- À½ -->
-<Letter code="51032" name="uniC758" />  <!-- ÀÇ -->
-<Letter code="51060" name="uniC774" />  <!-- ÀÌ -->
-<Letter code="51064" name="uniC778" />  <!-- ÀÎ -->
-<Letter code="51068" name="uniC77C" />  <!-- ÀÏ -->
-<Letter code="51076" name="uniC784" />  <!-- ÀÓ -->
-<Letter code="51077" name="uniC785" />  <!-- ÀÔ -->
-<Letter code="51080" name="uniC788" />  <!-- ÀÖ -->
-<Letter code="51088" name="uniC790" />  <!-- ÀÚ -->
-<Letter code="51089" name="uniC791" />  <!-- ÀÛ -->
-<Letter code="51094" name="uniC796" />  <!-- ÀÝ -->
-<Letter code="51104" name="uniC7A0" />  <!-- Àá -->
-<Letter code="51109" name="uniC7A5" />  <!-- Àå -->
-<Letter code="51116" name="uniC7AC" />  <!-- Àç -->
-<Letter code="51200" name="uniC800" />  <!-- Àú -->
-<Letter code="51201" name="uniC801" />  <!-- Àû -->
-<Letter code="51204" name="uniC804" />  <!-- Àü -->
-<Letter code="51216" name="uniC810" />  <!-- Á¡ -->
-<Letter code="51217" name="uniC811" />  <!-- Á¢ -->
-<Letter code="51221" name="uniC815" />  <!-- Á¤ -->
-<Letter code="51228" name="uniC81C" />  <!-- Á¦ -->
-<Letter code="51312" name="uniC870" />  <!-- Á¶ -->
-<Letter code="51328" name="uniC880" />  <!-- Á» -->
-<Letter code="51333" name="uniC885" />  <!-- Á¾ -->
-<Letter code="51339" name="uniC88B" />  <!-- ÁÁ -->
-<Letter code="51396" name="uniC8C4" />  <!-- ÁË -->
-<Letter code="51424" name="uniC8E0" />  <!-- ÁÒ -->
-<Letter code="51452" name="uniC8FC" />  <!-- ÁÖ -->
-<Letter code="51456" name="uniC900" />  <!-- ÁØ -->
-<Letter code="51473" name="uniC911" />  <!-- Áß -->
-<Letter code="51480" name="uniC918" />  <!-- Áà -->
-<Letter code="51592" name="uniC988" />  <!-- Áî -->
-<Letter code="51596" name="uniC98C" />  <!-- Áð -->
-<Letter code="51613" name="uniC99D" />  <!-- Áõ -->
-<Letter code="51648" name="uniC9C0" />  <!-- Áö -->
-<Letter code="51652" name="uniC9C4" />  <!-- Áø -->
-<Letter code="51664" name="uniC9D0" />  <!-- Áü -->
-<Letter code="51665" name="uniC9D1" />  <!-- Áý -->
-<Letter code="51704" name="uniC9F8" />  <!-- Â° -->
-<Letter code="52264" name="uniCC28" />  <!-- Â÷ -->
-<Letter code="52265" name="uniCC29" />  <!-- Âø -->
-<Letter code="52280" name="uniCC38" />  <!-- Âü -->
-<Letter code="52284" name="uniCC3C" />  <!-- Ã¡ -->
-<Letter code="52286" name="uniCC3E" />  <!-- Ã£ -->
-<Letter code="52292" name="uniCC44" />  <!-- Ã¤ -->
-<Letter code="52376" name="uniCC98" />  <!-- Ã³ -->
-<Letter code="52384" name="uniCCA0" />  <!-- Ã¶ -->
-<Letter code="52395" name="uniCCAB" />  <!-- Ã¹ -->
-<Letter code="52397" name="uniCCAD" />  <!-- Ã» -->
-<Letter code="52404" name="uniCCB4" />  <!-- Ã¼ -->
-<Letter code="52488" name="uniCD08" />  <!-- ÃÊ -->
-<Letter code="52628" name="uniCD94" />  <!-- Â³Â¡ -->
-<Letter code="52636" name="uniCD9C" />  <!-- Ãâ -->
-<Letter code="52824" name="uniCE58" />  <!-- Ä¡ -->
-<Letter code="52840" name="uniCE68" />  <!-- Ä§ -->
-<Letter code="52880" name="uniCE90" />  <!-- Ä³ -->
-<Letter code="52884" name="uniCE94" />  <!-- Äµ -->
-<Letter code="52964" name="uniCEE4" />  <!-- Ä¿ -->
-<Letter code="52968" name="uniCEE8" />  <!-- ÄÁ -->
-<Letter code="52980" name="uniCEF4" />  <!-- ÄÄ -->
-<Letter code="53020" name="uniCF1C" />  <!-- ÄÑ -->
-<Letter code="53076" name="uniCF54" />  <!-- ÄÚ -->
-<Letter code="53080" name="uniCF58" />  <!-- ÄÜ -->
-<Letter code="53248" name="uniD000" />  <!-- Äö -->
-<Letter code="53356" name="uniD06C" />  <!-- Å© -->
-<Letter code="53364" name="uniD074" />  <!-- Å¬ -->
-<Letter code="53412" name="uniD0A4" />  <!-- Å° -->
-<Letter code="53440" name="uniD0C0" />  <!-- Å¸ -->
-<Letter code="53552" name="uniD130" />  <!-- ÅÍ -->
-<Letter code="53556" name="uniD134" />  <!-- ÅÏ -->
-<Letter code="53568" name="uniD140" />  <!-- ÅÒ -->
-<Letter code="53580" name="uniD14C" />  <!-- Å× -->
-<Letter code="53596" name="uniD15C" />  <!-- ÅÛ -->
-<Letter code="53944" name="uniD2B8" />  <!-- Æ® -->
-<Letter code="54000" name="uniD2F0" />  <!-- Æ¼ -->
-<Letter code="54021" name="uniD305" />  <!-- ÆÃ -->
-<Letter code="54028" name="uniD30C" />  <!-- ÆÄ -->
-<Letter code="54032" name="uniD310" />  <!-- ÆÇ -->
-<Letter code="54036" name="uniD314" />  <!-- ÆÈ -->
-<Letter code="54056" name="uniD328" />  <!-- ÆÐ -->
-<Letter code="54148" name="uniD384" />  <!-- Æî -->
-<Letter code="54252" name="uniD3EC" />  <!-- Æ÷ -->
-<Letter code="54364" name="uniD45C" />  <!-- Ç¥ -->
-<Letter code="54400" name="uniD480" />  <!-- Ç® -->
-<Letter code="54504" name="uniD4E8" />  <!-- Ç» -->
-<Letter code="54532" name="uniD504" />  <!-- ÇÁ -->
-<Letter code="54540" name="uniD50C" />  <!-- ÇÃ -->
-<Letter code="54588" name="uniD53C" />  <!-- ÇÇ -->
-<Letter code="54596" name="uniD544" />  <!-- ÇÊ -->
-<Letter code="54609" name="uniD551" />  <!-- ÇÎ -->
-<Letter code="54616" name="uniD558" />  <!-- ÇÏ -->
-<Letter code="54620" name="uniD55C" />  <!-- ÇÑ -->
-<Letter code="54624" name="uniD560" />  <!-- ÇÒ -->
-<Letter code="54644" name="uniD574" />  <!-- ÇØ -->
-<Letter code="54664" name="uniD588" />  <!-- Çß -->
-<Letter code="54665" name="uniD589" />  <!-- Çà -->
-<Letter code="54756" name="uniD5E4" />  <!-- Çì -->
-<Letter code="54764" name="uniD5EC" />  <!-- Çï -->
-<Letter code="54788" name="uniD604" />  <!-- Çö -->
-<Letter code="54840" name="uniD638" />  <!-- È£ -->
-<Letter code="54848" name="uniD640" />  <!-- È¦ -->
-<Letter code="54868" name="uniD654" />  <!-- È­ -->
-<Letter code="54869" name="uniD655" />  <!-- È® -->
-<Letter code="54876" name="uniD65C" />  <!-- È° -->
-<Letter code="55141" name="uniD765" />  <!-- Èï -->
-<Letter code="55176" name="uniD788" />  <!-- È÷ -->
+  <Letter code="163" name="pound" />
+  <Letter code="223" name="sharp s" />
+  <Letter code="952" name="conversation bubble" />
+
+  <Letter code="44032" name="uniAC00" />
+  <!-- ê°€ -->
+  <Letter code="44049" name="uniAC11" />
+  <!-- ê°‘ -->
+  <Letter code="44060" name="uniAC1C" />
+  <!-- ê°œ -->
+  <Letter code="44144" name="uniAC70" />
+  <!-- ê±° -->
+  <Letter code="44148" name="uniAC74" />
+  <!-- ê±´ -->
+  <Letter code="44160" name="uniAC80" />
+  <!-- ê²€ -->
+  <Letter code="44161" name="uniAC81" />
+  <!-- ê² -->
+  <Letter code="44163" name="uniAC83" />
+  <!-- ê²ƒ -->
+  <Letter code="44172" name="uniAC8C" />
+  <!-- ê²Œ -->
+  <Letter code="44191" name="uniAC9F" />
+  <!-- ê²Ÿ -->
+  <Letter code="44192" name="uniACA0" />
+  <!-- ê²  -->
+  <Letter code="44201" name="uniACA9" />
+  <!-- ê²© -->
+  <Letter code="44208" name="uniACB0" />
+  <!-- ê²° -->
+  <Letter code="44221" name="uniACBD" />
+  <!-- ê²½ -->
+  <Letter code="44228" name="uniACC4" />
+  <!-- ê³„ -->
+  <Letter code="44256" name="uniACE0" />
+  <!-- ê³  -->
+  <Letter code="44288" name="uniAD00" />
+  <!-- ê´€ -->
+  <Letter code="44305" name="uniAD11" />
+  <!-- ê´‘ -->
+  <Letter code="44368" name="uniAD50" />
+  <!-- êµ -->
+  <Letter code="44396" name="uniAD6C" />
+  <!-- êµ¬ -->
+  <Letter code="44400" name="uniAD70" />
+  <!-- êµ° -->
+  <Letter code="44536" name="uniADF8" />
+  <!-- ê·¸ -->
+  <Letter code="44540" name="uniADFC" />
+  <!-- ê·¼ -->
+  <Letter code="44552" name="uniAE08" />
+  <!-- ê¸ˆ -->
+  <Letter code="44592" name="uniAE30" />
+  <!-- ê¸° -->
+  <Letter code="44600" name="uniAE38" />
+  <!-- ê¸¸ -->
+  <Letter code="44624" name="uniAE50" />
+  <!-- ê¹ -->
+  <Letter code="44732" name="uniAEBC" />
+  <!-- êº¼ -->
+  <Letter code="44900" name="uniAF64" />
+  <!-- ê½¤ -->
+  <Letter code="45124" name="uniB044" />
+  <!-- ë„ -->
+  <Letter code="45149" name="uniB05D" />
+  <!-- ë -->
+  <Letter code="45208" name="uniB098" />
+  <!-- ë‚˜ -->
+  <Letter code="45216" name="uniB0A0" />
+  <!-- ë‚  -->
+  <Letter code="45224" name="uniB0A8" />
+  <!-- ë‚¨ -->
+  <Letter code="45225" name="uniB0A9" />
+  <!-- ë‚© -->
+  <Letter code="45236" name="uniB0B4" />
+  <!-- ë‚´ -->
+  <Letter code="45256" name="uniB0C8" />
+  <!-- ëƒˆ -->
+  <Letter code="45285" name="uniB0E5" />
+  <!-- ëƒ¥ -->
+  <Letter code="45324" name="uniB10C" />
+  <!-- ë„Œ -->
+  <Letter code="45328" name="uniB110" />
+  <!-- ë„ -->
+  <Letter code="45336" name="uniB118" />
+  <!-- ë„˜ -->
+  <Letter code="45347" name="uniB123" />
+  <!-- ë„£ -->
+  <Letter code="45348" name="uniB124" />
+  <!-- ë„¤ -->
+  <Letter code="45397" name="uniB155" />
+  <!-- ë…• -->
+  <Letter code="45459" name="uniB193" />
+  <!-- ë†“ -->
+  <Letter code="45544" name="uniB1E8" />
+  <!-- ë‡¨ -->
+  <Letter code="45589" name="uniB215" />
+  <!-- ëˆ• -->
+  <Letter code="45716" name="uniB294" />
+  <!-- ëŠ” -->
+  <Letter code="45733" name="uniB2A5" />
+  <!-- ëŠ¥ -->
+  <Letter code="45768" name="uniB2C8" />
+  <!-- ë‹ˆ -->
+  <Letter code="45785" name="uniB2D9" />
+  <!-- ë‹™ -->
+  <Letter code="45789" name="uniB2DD" />
+  <!-- ë‹ -->
+  <Letter code="45796" name="uniB2E4" />
+  <!-- ë‹¤ -->
+  <Letter code="45800" name="uniB2E8" />
+  <!-- ë‹¨ -->
+  <Letter code="45803" name="uniB2EB" />
+  <!-- ë‹« -->
+  <Letter code="45804" name="uniB2EC" />
+  <!-- ë‹¬ -->
+  <Letter code="45817" name="uniB2F9" />
+  <!-- ë‹¹ -->
+  <Letter code="45824" name="uniB300" />
+  <!-- ëŒ€ -->
+  <Letter code="45908" name="uniB354" />
+  <!-- ë” -->
+  <Letter code="45936" name="uniB370" />
+  <!-- ë° -->
+  <Letter code="46020" name="uniB3C4" />
+  <!-- ë„ -->
+  <Letter code="46028" name="uniB3CC" />
+  <!-- ëŒ -->
+  <Letter code="46041" name="uniB3D9" />
+  <!-- ë™ -->
+  <Letter code="46104" name="uniB418" />
+  <!-- ë˜ -->
+  <Letter code="46160" name="uniB450" />
+  <!-- ë‘ -->
+  <Letter code="46300" name="uniB4DC" />
+  <!-- ë“œ -->
+  <Letter code="46301" name="uniB4DD" />
+  <!-- ë“ -->
+  <Letter code="46304" name="uniB4E0" />
+  <!-- ë“  -->
+  <Letter code="46307" name="uniB4E3" />
+  <!-- ë“£ -->
+  <Letter code="46308" name="uniB4E4" />
+  <!-- ë“¤ -->
+  <Letter code="46356" name="uniB514" />
+  <!-- ë”” -->
+  <Letter code="46377" name="uniB529" />
+  <!-- ë”© -->
+  <Letter code="46385" name="uniB531" />
+  <!-- ë”± -->
+  <Letter code="46504" name="uniB5A8" />
+  <!-- ë–¨ -->
+  <Letter code="46608" name="uniB610" />
+  <!-- ë˜ -->
+  <Letter code="46609" name="uniB611" />
+  <!-- ë˜‘ -->
+  <Letter code="46888" name="uniB728" />
+  <!-- ëœ¨ -->
+  <Letter code="46972" name="uniB77C" />
+  <!-- ë¼ -->
+  <Letter code="46973" name="uniB77D" />
+  <!-- ë½ -->
+  <Letter code="46988" name="uniB78C" />
+  <!-- ëžŒ -->
+  <Letter code="47000" name="uniB798" />
+  <!-- ëž˜ -->
+  <Letter code="47001" name="uniB799" />
+  <!-- ëž™ -->
+  <Letter code="47004" name="uniB79C" />
+  <!-- ëžœ -->
+  <Letter code="47084" name="uniB7EC" />
+  <!-- ëŸ¬ -->
+  <Letter code="47085" name="uniB7ED" />
+  <!-- ëŸ­ -->
+  <Letter code="47088" name="uniB7F0" />
+  <!-- ëŸ° -->
+  <Letter code="47092" name="uniB7F4" />
+  <!-- ëŸ´ -->
+  <Letter code="47100" name="uniB7FC" />
+  <!-- ëŸ¼ -->
+  <Letter code="47112" name="uniB808" />
+  <!-- ë ˆ -->
+  <Letter code="47131" name="uniB81B" />
+  <!-- ë › -->
+  <Letter code="47140" name="uniB824" />
+  <!-- ë ¤ -->
+  <Letter code="47141" name="uniB825" />
+  <!-- ë ¥ -->
+  <Letter code="47196" name="uniB85C" />
+  <!-- ë¡œ -->
+  <Letter code="47204" name="uniB864" />
+  <!-- ë¡¤ -->
+  <Letter code="47308" name="uniB8CC" />
+  <!-- ë£Œ -->
+  <Letter code="47336" name="uniB8E8" />
+  <!-- ë£¨ -->
+  <Letter code="47449" name="uniB959" />
+  <!-- ë¥™ -->
+  <Letter code="47476" name="uniB974" />
+  <!-- ë¥´ -->
+  <Letter code="47480" name="uniB978" />
+  <!-- ë¥¸ -->
+  <Letter code="47484" name="uniB97C" />
+  <!-- ë¥¼ -->
+  <Letter code="47532" name="uniB9AC" />
+  <!-- ë¦¬ -->
+  <Letter code="47536" name="uniB9B0" />
+  <!-- ë¦° -->
+  <Letter code="47553" name="uniB9C1" />
+  <!-- ë§ -->
+  <Letter code="47560" name="uniB9C8" />
+  <!-- ë§ˆ -->
+  <Letter code="47561" name="uniB9C9" />
+  <!-- ë§‰ -->
+  <Letter code="47564" name="uniB9CC" />
+  <!-- ë§Œ -->
+  <Letter code="47582" name="uniB9DE" />
+  <!-- ë§ž -->
+  <Letter code="47585" name="uniB9E1" />
+  <!-- ë§¡ -->
+  <Letter code="47588" name="uniB9E4" />
+  <!-- ë§¤ -->
+  <Letter code="47589" name="uniB9E5" />
+  <!-- ë§¥ -->
+  <Letter code="47672" name="uniBA38" />
+  <!-- ë¨¸ -->
+  <Letter code="47673" name="uniBA39" />
+  <!-- ë¨¹ -->
+  <Letter code="47700" name="uniBA54" />
+  <!-- ë©” -->
+  <Letter code="47719" name="uniBA67" />
+  <!-- ë©§ -->
+  <Letter code="47732" name="uniBA74" />
+  <!-- ë©´ -->
+  <Letter code="47749" name="uniBA85" />
+  <!-- ëª… -->
+  <Letter code="47784" name="uniBAA8" />
+  <!-- ëª¨ -->
+  <Letter code="47924" name="uniBB34" />
+  <!-- ë¬´ -->
+  <Letter code="47928" name="uniBB38" />
+  <!-- ë¬¸ -->
+  <Letter code="47932" name="uniBB3C" />
+  <!-- ë¬¼ -->
+  <Letter code="48120" name="uniBBF8" />
+  <!-- ë¯¸ -->
+  <Letter code="48141" name="uniBC0D" />
+  <!-- ë° -->
+  <Letter code="48148" name="uniBC14" />
+  <!-- ë°” -->
+  <Letter code="48149" name="uniBC15" />
+  <!-- ë°• -->
+  <Letter code="48155" name="uniBC1B" />
+  <!-- ë°› -->
+  <Letter code="48156" name="uniBC1C" />
+  <!-- ë°œ -->
+  <Letter code="48169" name="uniBC29" />
+  <!-- ë°© -->
+  <Letter code="48176" name="uniBC30" />
+  <!-- ë°° -->
+  <Letter code="48260" name="uniBC84" />
+  <!-- ë²„ -->
+  <Letter code="48264" name="uniBC88" />
+  <!-- ë²ˆ -->
+  <Letter code="48268" name="uniBC8C" />
+  <!-- ë²Œ -->
+  <Letter code="48276" name="uniBC94" />
+  <!-- ë²” -->
+  <Letter code="48279" name="uniBC97" />
+  <!-- ë²— -->
+  <Letter code="48288" name="uniBCA0" />
+  <!-- ë²  -->
+  <Letter code="48320" name="uniBCC0" />
+  <!-- ë³€ -->
+  <Letter code="48372" name="uniBCF4" />
+  <!-- ë³´ -->
+  <Letter code="48420" name="uniBD24" />
+  <!-- ë´¤ -->
+  <Letter code="48512" name="uniBD80" />
+  <!-- ë¶€ -->
+  <Letter code="48520" name="uniBD88" />
+  <!-- ë¶ˆ -->
+  <Letter code="48624" name="uniBDF0" />
+  <!-- ë·° -->
+  <Letter code="48660" name="uniBE14" />
+  <!-- ë¸” -->
+  <Letter code="48708" name="uniBE44" />
+  <!-- ë¹„ -->
+  <Letter code="48736" name="uniBE60" />
+  <!-- ë¹  -->
+  <Letter code="49324" name="uniC0AC" />
+  <!-- ì‚¬ -->
+  <Letter code="49345" name="uniC0C1" />
+  <!-- ìƒ -->
+  <Letter code="49353" name="uniC0C9" />
+  <!-- ìƒ‰ -->
+  <Letter code="49436" name="uniC11C" />
+  <!-- ì„œ -->
+  <Letter code="49440" name="uniC120" />
+  <!-- ì„  -->
+  <Letter code="49444" name="uniC124" />
+  <!-- ì„¤ -->
+  <Letter code="49457" name="uniC131" />
+  <!-- ì„± -->
+  <Letter code="49464" name="uniC138" />
+  <!-- ì„¸ -->
+  <Letter code="49468" name="uniC13C" />
+  <!-- ì„¼ -->
+  <Letter code="49496" name="uniC158" />
+  <!-- ì…˜ -->
+  <Letter code="49512" name="uniC168" />
+  <!-- ì…¨ -->
+  <Letter code="49548" name="uniC18C" />
+  <!-- ì†Œ -->
+  <Letter code="49549" name="uniC18D" />
+  <!-- ì† -->
+  <Letter code="49556" name="uniC194" />
+  <!-- ì†” -->
+  <Letter code="49569" name="uniC1A1" />
+  <!-- ì†¡ -->
+  <Letter code="49660" name="uniC1FC" />
+  <!-- ì‡¼ -->
+  <Letter code="49688" name="uniC218" />
+  <!-- ìˆ˜ -->
+  <Letter code="49828" name="uniC2A4" />
+  <!-- ìŠ¤ -->
+  <Letter code="49832" name="uniC2A8" />
+  <!-- ìŠ¨ -->
+  <Letter code="49845" name="uniC2B5" />
+  <!-- ìŠµ -->
+  <Letter code="49884" name="uniC2DC" />
+  <!-- ì‹œ -->
+  <Letter code="49888" name="uniC2E0" />
+  <!-- ì‹  -->
+  <Letter code="49892" name="uniC2E4" />
+  <!-- ì‹¤ -->
+  <Letter code="49900" name="uniC2EC" />
+  <!-- ì‹¬ -->
+  <Letter code="49901" name="uniC2ED" />
+  <!-- ì‹­ -->
+  <Letter code="49910" name="uniC2F6" />
+  <!-- ì‹¶ -->
+  <Letter code="50416" name="uniC4F0" />
+  <!-- ì“° -->
+  <Letter code="50500" name="uniC544" />
+  <!-- ì•„ -->
+  <Letter code="50504" name="uniC548" />
+  <!-- ì•ˆ -->
+  <Letter code="50505" name="uniC549" />
+  <!-- ì•‰ -->
+  <Letter code="50506" name="uniC54A" />
+  <!-- ì•Š -->
+  <Letter code="50508" name="uniC54C" />
+  <!-- ì•Œ -->
+  <Letter code="50516" name="uniC554" />
+  <!-- ì•” -->
+  <Letter code="50520" name="uniC558" />
+  <!-- ì•˜ -->
+  <Letter code="50521" name="uniC559" />
+  <!-- ì•™ -->
+  <Letter code="50556" name="uniC57C" />
+  <!-- ì•¼ -->
+  <Letter code="50577" name="uniC591" />
+  <!-- ì–‘ -->
+  <Letter code="50612" name="uniC5B4" />
+  <!-- ì–´ -->
+  <Letter code="50630" name="uniC5C6" />
+  <!-- ì—† -->
+  <Letter code="50631" name="uniC5C7" />
+  <!-- ì—‡ -->
+  <Letter code="50632" name="uniC5C8" />
+  <!-- ì—ˆ -->
+  <Letter code="50640" name="uniC5D0" />
+  <!-- ì— -->
+  <Letter code="50644" name="uniC5D4" />
+  <!-- ì—” -->
+  <Letter code="50648" name="uniC5D8" />
+  <!-- ì—˜ -->
+  <Letter code="50668" name="uniC5EC" />
+  <!-- ì—¬ -->
+  <Letter code="50669" name="uniC5ED" />
+  <!-- ì—­ -->
+  <Letter code="50672" name="uniC5F0" />
+  <!-- ì—° -->
+  <Letter code="50676" name="uniC5F4" />
+  <!-- ì—´ -->
+  <Letter code="50724" name="uniC624" />
+  <!-- ì˜¤ -->
+  <Letter code="50725" name="uniC625" />
+  <!-- ì˜¥ -->
+  <Letter code="50732" name="uniC62C" />
+  <!-- ì˜¬ -->
+  <Letter code="50772" name="uniC654" />
+  <!-- ì™” -->
+  <Letter code="50780" name="uniC65C" />
+  <!-- ì™œ -->
+  <Letter code="50808" name="uniC678" />
+  <!-- ì™¸ -->
+  <Letter code="50836" name="uniC694" />
+  <!-- ìš” -->
+  <Letter code="50857" name="uniC6A9" />
+  <!-- ìš© -->
+  <Letter code="50864" name="uniC6B0" />
+  <!-- ìš° -->
+  <Letter code="50896" name="uniC6D0" />
+  <!-- ì› -->
+  <Letter code="50948" name="uniC704" />
+  <!-- ìœ„ -->
+  <Letter code="50976" name="uniC720" />
+  <!-- ìœ  -->
+  <Letter code="51004" name="uniC73C" />
+  <!-- ìœ¼ -->
+  <Letter code="51008" name="uniC740" />
+  <!-- ì€ -->
+  <Letter code="51012" name="uniC744" />
+  <!-- ì„ -->
+  <Letter code="51020" name="uniC74C" />
+  <!-- ìŒ -->
+  <Letter code="51032" name="uniC758" />
+  <!-- ì˜ -->
+  <Letter code="51060" name="uniC774" />
+  <!-- ì´ -->
+  <Letter code="51064" name="uniC778" />
+  <!-- ì¸ -->
+  <Letter code="51068" name="uniC77C" />
+  <!-- ì¼ -->
+  <Letter code="51076" name="uniC784" />
+  <!-- ìž„ -->
+  <Letter code="51077" name="uniC785" />
+  <!-- ìž… -->
+  <Letter code="51080" name="uniC788" />
+  <!-- ìžˆ -->
+  <Letter code="51088" name="uniC790" />
+  <!-- ìž -->
+  <Letter code="51089" name="uniC791" />
+  <!-- ìž‘ -->
+  <Letter code="51094" name="uniC796" />
+  <!-- ìž– -->
+  <Letter code="51104" name="uniC7A0" />
+  <!-- ìž  -->
+  <Letter code="51109" name="uniC7A5" />
+  <!-- ìž¥ -->
+  <Letter code="51116" name="uniC7AC" />
+  <!-- ìž¬ -->
+  <Letter code="51200" name="uniC800" />
+  <!-- ì € -->
+  <Letter code="51201" name="uniC801" />
+  <!-- ì  -->
+  <Letter code="51204" name="uniC804" />
+  <!-- ì „ -->
+  <Letter code="51216" name="uniC810" />
+  <!-- ì  -->
+  <Letter code="51217" name="uniC811" />
+  <!-- ì ‘ -->
+  <Letter code="51221" name="uniC815" />
+  <!-- ì • -->
+  <Letter code="51228" name="uniC81C" />
+  <!-- ì œ -->
+  <Letter code="51312" name="uniC870" />
+  <!-- ì¡° -->
+  <Letter code="51328" name="uniC880" />
+  <!-- ì¢€ -->
+  <Letter code="51333" name="uniC885" />
+  <!-- ì¢… -->
+  <Letter code="51339" name="uniC88B" />
+  <!-- ì¢‹ -->
+  <Letter code="51396" name="uniC8C4" />
+  <!-- ì£„ -->
+  <Letter code="51424" name="uniC8E0" />
+  <!-- ì£  -->
+  <Letter code="51452" name="uniC8FC" />
+  <!-- ì£¼ -->
+  <Letter code="51456" name="uniC900" />
+  <!-- ì¤€ -->
+  <Letter code="51473" name="uniC911" />
+  <!-- ì¤‘ -->
+  <Letter code="51480" name="uniC918" />
+  <!-- ì¤˜ -->
+  <Letter code="51592" name="uniC988" />
+  <!-- ì¦ˆ -->
+  <Letter code="51596" name="uniC98C" />
+  <!-- ì¦Œ -->
+  <Letter code="51613" name="uniC99D" />
+  <!-- ì¦ -->
+  <Letter code="51648" name="uniC9C0" />
+  <!-- ì§€ -->
+  <Letter code="51652" name="uniC9C4" />
+  <!-- ì§„ -->
+  <Letter code="51664" name="uniC9D0" />
+  <!-- ì§ -->
+  <Letter code="51665" name="uniC9D1" />
+  <!-- ì§‘ -->
+  <Letter code="51704" name="uniC9F8" />
+  <!-- ì§¸ -->
+  <Letter code="52264" name="uniCC28" />
+  <!-- ì°¨ -->
+  <Letter code="52265" name="uniCC29" />
+  <!-- ì°© -->
+  <Letter code="52280" name="uniCC38" />
+  <!-- ì°¸ -->
+  <Letter code="52284" name="uniCC3C" />
+  <!-- ì°¼ -->
+  <Letter code="52286" name="uniCC3E" />
+  <!-- ì°¾ -->
+  <Letter code="52292" name="uniCC44" />
+  <!-- ì±„ -->
+  <Letter code="52376" name="uniCC98" />
+  <!-- ì²˜ -->
+  <Letter code="52384" name="uniCCA0" />
+  <!-- ì²  -->
+  <Letter code="52395" name="uniCCAB" />
+  <!-- ì²« -->
+  <Letter code="52397" name="uniCCAD" />
+  <!-- ì²­ -->
+  <Letter code="52404" name="uniCCB4" />
+  <!-- ì²´ -->
+  <Letter code="52488" name="uniCD08" />
+  <!-- ì´ˆ -->
+  <Letter code="52628" name="uniCD94" />
+  <!-- ì¶” -->
+  <Letter code="52636" name="uniCD9C" />
+  <!-- ì¶œ -->
+  <Letter code="52824" name="uniCE58" />
+  <!-- ì¹˜ -->
+  <Letter code="52840" name="uniCE68" />
+  <!-- ì¹¨ -->
+  <Letter code="52880" name="uniCE90" />
+  <!-- ìº -->
+  <Letter code="52884" name="uniCE94" />
+  <!-- ìº” -->
+  <Letter code="52964" name="uniCEE4" />
+  <!-- ì»¤ -->
+  <Letter code="52968" name="uniCEE8" />
+  <!-- ì»¨ -->
+  <Letter code="52980" name="uniCEF4" />
+  <!-- ì»´ -->
+  <Letter code="53020" name="uniCF1C" />
+  <!-- ì¼œ -->
+  <Letter code="53076" name="uniCF54" />
+  <!-- ì½” -->
+  <Letter code="53080" name="uniCF58" />
+  <!-- ì½˜ -->
+  <Letter code="53248" name="uniD000" />
+  <!-- í€€ -->
+  <Letter code="53356" name="uniD06C" />
+  <!-- í¬ -->
+  <Letter code="53364" name="uniD074" />
+  <!-- í´ -->
+  <Letter code="53412" name="uniD0A4" />
+  <!-- í‚¤ -->
+  <Letter code="53440" name="uniD0C0" />
+  <!-- íƒ€ -->
+  <Letter code="53552" name="uniD130" />
+  <!-- í„° -->
+  <Letter code="53556" name="uniD134" />
+  <!-- í„´ -->
+  <Letter code="53568" name="uniD140" />
+  <!-- í…€ -->
+  <Letter code="53580" name="uniD14C" />
+  <!-- í…Œ -->
+  <Letter code="53596" name="uniD15C" />
+  <!-- í…œ -->
+  <Letter code="53944" name="uniD2B8" />
+  <!-- íŠ¸ -->
+  <Letter code="54000" name="uniD2F0" />
+  <!-- í‹° -->
+  <Letter code="54021" name="uniD305" />
+  <!-- íŒ… -->
+  <Letter code="54028" name="uniD30C" />
+  <!-- íŒŒ -->
+  <Letter code="54032" name="uniD310" />
+  <!-- íŒ -->
+  <Letter code="54036" name="uniD314" />
+  <!-- íŒ” -->
+  <Letter code="54056" name="uniD328" />
+  <!-- íŒ¨ -->
+  <Letter code="54148" name="uniD384" />
+  <!-- íŽ¼ -->
+  <Letter code="54252" name="uniD3EC" />
+  <!-- í¬ -->
+  <Letter code="54364" name="uniD45C" />
+  <!-- í‘œ -->
+  <Letter code="54400" name="uniD480" />
+  <!-- í’€ -->
+  <Letter code="54504" name="uniD4E8" />
+  <!-- í“¨ -->
+  <Letter code="54532" name="uniD504" />
+  <!-- í”„ -->
+  <Letter code="54540" name="uniD50C" />
+  <!-- í”Œ -->
+  <Letter code="54588" name="uniD53C" />
+  <!-- í”¼ -->
+  <Letter code="54596" name="uniD544" />
+  <!-- í•„ -->
+  <Letter code="54609" name="uniD551" />
+  <!-- í•‘ -->
+  <Letter code="54616" name="uniD558" />
+  <!-- í•˜ -->
+  <Letter code="54620" name="uniD55C" />
+  <!-- í•œ -->
+  <Letter code="54624" name="uniD560" />
+  <!-- í•  -->
+  <Letter code="54644" name="uniD574" />
+  <!-- í•´ -->
+  <Letter code="54664" name="uniD588" />
+  <!-- í–ˆ -->
+  <Letter code="54665" name="uniD589" />
+  <!-- í–‰ -->
+  <Letter code="54756" name="uniD5E4" />
+  <!-- í—¤ -->
+  <Letter code="54764" name="uniD5EC" />
+  <!-- í—¬ -->
+  <Letter code="54788" name="uniD604" />
+  <!-- í˜„ -->
+  <Letter code="54840" name="uniD638" />
+  <!-- í˜¸ -->
+  <Letter code="54848" name="uniD640" />
+  <!-- í™€ -->
+  <Letter code="54868" name="uniD654" />
+  <!-- í™” -->
+  <Letter code="54869" name="uniD655" />
+  <!-- í™• -->
+  <Letter code="54876" name="uniD65C" />
+  <!-- í™œ -->
+  <Letter code="55141" name="uniD765" />
+  <!-- í¥ -->
+  <Letter code="55176" name="uniD788" />
+  <!-- ížˆ -->
 
 </Font>
