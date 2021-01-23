@@ -121,6 +121,7 @@
 <Letter code="44288" name="uniAD00" />  <!-- °ü -->
 <Letter code="44305" name="uniAD11" />  <!-- ±¤ -->
 <Letter code="44368" name="uniAD50" />  <!-- ±³ -->
+<Letter code="44396" name="uniAD6C" />  <!-- Â³Â¡ -->
 <Letter code="44400" name="uniAD70" />  <!-- ±º -->
 <Letter code="44536" name="uniADF8" />  <!-- ±× -->
 <Letter code="44540" name="uniADFC" />  <!-- ±Ù -->
@@ -130,6 +131,7 @@
 <Letter code="44624" name="uniAE50" />  <!-- ±ñ -->
 <Letter code="44732" name="uniAEBC" />  <!-- ²¨ -->
 <Letter code="44900" name="uniAF64" />  <!-- ²Ï -->
+<Letter code="45124" name="uniB044" />  <!-- Â³Â¡ -->
 <Letter code="45149" name="uniB05D" />  <!-- ³¡ -->
 <Letter code="45208" name="uniB098" />  <!-- ³ª -->
 <Letter code="45216" name="uniB0A0" />  <!-- ³¯ -->
@@ -221,6 +223,7 @@
 <Letter code="47928" name="uniBB38" />  <!-- ¹® -->
 <Letter code="47932" name="uniBB3C" />  <!-- ¹° -->
 <Letter code="48120" name="uniBBF8" />  <!-- ¹Ì -->
+<Letter code="48141" name="uniBC0D" />  <!-- Â³Â¡ -->
 <Letter code="48148" name="uniBC14" />  <!-- ¹Ù -->
 <Letter code="48149" name="uniBC15" />  <!-- ¹Ú -->
 <Letter code="48155" name="uniBC1B" />  <!-- ¹Þ -->
@@ -356,6 +359,7 @@
 <Letter code="52397" name="uniCCAD" />  <!-- Ã» -->
 <Letter code="52404" name="uniCCB4" />  <!-- Ã¼ -->
 <Letter code="52488" name="uniCD08" />  <!-- ÃÊ -->
+<Letter code="52628" name="uniCD94" />  <!-- Â³Â¡ -->
 <Letter code="52636" name="uniCD9C" />  <!-- Ãâ -->
 <Letter code="52824" name="uniCE58" />  <!-- Ä¡ -->
 <Letter code="52840" name="uniCE68" />  <!-- Ä§ -->
