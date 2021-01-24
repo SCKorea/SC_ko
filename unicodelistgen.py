@@ -124,6 +124,9 @@ fp = open("configoutput.xml",'w')
 fp.write(orifrontface)
 s=list(s)
 s.sort()
+with open("3dglyphlist.txt","w") as ttxt:
+    for c in s:
+        ttxt.write(c)
 for c in s: fp.write('  <Letter code="%d" name="uni%04X"/>\t<!-- %s -->\n' % (ord(c),ord(c),c))
 fp.write("\n</Font>")
 fp.close()
