@@ -1,3 +1,11 @@
+# 3D 글꼴 글자 생성기
+# filterkeyword.txt에 찾을 키워드를 줄로 구분해 넣어주세요.
+#   i.e) interaction_ 가 파일에 적혀있다면 interaction_로 시작하는 글을 포함합니다.
+# global.ini을 읽어 키워드로 시작되는 문자열을 읽습니다.
+# 키워드에 해당하는 글자는 3dglyphlist.txt에 정리하고, 유니코드 목록 configoutput.xml를 생성합니다.
+
+# config.xml 앞 부분이 하드코딩된 관계로, 앞 부분에 변경사항이 있는 경우 아래 코드를 수정해야 합니다.
+
 import configparser
 INIPATH="./data/Localization/Korean/global.ini"
 with open(INIPATH, 'r') as f:
@@ -6,8 +14,11 @@ config = configparser.ConfigParser(delimiters='=',strict=False)
 config.optionxform=str
 config.read_string(config_string)
 
-targetfulllist=["interaction_","vehicle_interactor_","elevator_","Admin_","Bartender_Convo_","Eckhart_","Darneely_Convo_","Battaglia_convo_","Darneely_Convo_","Pacheco_convo_","mg_klim_invite_convo_","Ruto_Intro_"]
+targetfulllist=[]
 s=set()
+with open("filterkeyword.txt",'r') as ff:
+    for keyword in ff.readlines():
+        targetfulllist.append(keyword[:-1])
 for key in config['DEFAULT']:
     for filt in targetfulllist: 
         if key.startswith(filt):
