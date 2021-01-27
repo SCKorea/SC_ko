@@ -105,6 +105,7 @@
   <Letter code="44048" name="uniAC10"/>	<!-- 감 -->
   <Letter code="44049" name="uniAC11"/>	<!-- 갑 -->
   <Letter code="44060" name="uniAC1C"/>	<!-- 개 -->
+  <Letter code="44061" name="uniAC1D"/>	<!-- 객 -->
   <Letter code="44144" name="uniAC70"/>	<!-- 거 -->
   <Letter code="44148" name="uniAC74"/>	<!-- 건 -->
   <Letter code="44160" name="uniAC80"/>	<!-- 검 -->
@@ -118,19 +119,24 @@
   <Letter code="44221" name="uniACBD"/>	<!-- 경 -->
   <Letter code="44228" name="uniACC4"/>	<!-- 계 -->
   <Letter code="44256" name="uniACE0"/>	<!-- 고 -->
+  <Letter code="44277" name="uniACF5"/>	<!-- 공 -->
   <Letter code="44284" name="uniACFC"/>	<!-- 과 -->
   <Letter code="44288" name="uniAD00"/>	<!-- 관 -->
   <Letter code="44305" name="uniAD11"/>	<!-- 광 -->
   <Letter code="44368" name="uniAD50"/>	<!-- 교 -->
   <Letter code="44396" name="uniAD6C"/>	<!-- 구 -->
   <Letter code="44400" name="uniAD70"/>	<!-- 군 -->
+  <Letter code="44508" name="uniADDC"/>	<!-- 규 -->
   <Letter code="44536" name="uniADF8"/>	<!-- 그 -->
   <Letter code="44540" name="uniADFC"/>	<!-- 근 -->
   <Letter code="44552" name="uniAE08"/>	<!-- 금 -->
+  <Letter code="44553" name="uniAE09"/>	<!-- 급 -->
   <Letter code="44592" name="uniAE30"/>	<!-- 기 -->
   <Letter code="44600" name="uniAE38"/>	<!-- 길 -->
+  <Letter code="44608" name="uniAE40"/>	<!-- 김 -->
   <Letter code="44624" name="uniAE50"/>	<!-- 깐 -->
   <Letter code="44732" name="uniAEBC"/>	<!-- 꺼 -->
+  <Letter code="44788" name="uniAEF4"/>	<!-- 껴 -->
   <Letter code="44900" name="uniAF64"/>	<!-- 꽤 -->
   <Letter code="45124" name="uniB044"/>	<!-- 끄 -->
   <Letter code="45149" name="uniB05D"/>	<!-- 끝 -->
@@ -149,13 +155,16 @@
   <Letter code="45348" name="uniB124"/>	<!-- 네 -->
   <Letter code="45397" name="uniB155"/>	<!-- 녕 -->
   <Letter code="45432" name="uniB178"/>	<!-- 노 -->
+  <Letter code="45453" name="uniB18D"/>	<!-- 농 -->
   <Letter code="45459" name="uniB193"/>	<!-- 놓 -->
   <Letter code="45544" name="uniB1E8"/>	<!-- 뇨 -->
+  <Letter code="45572" name="uniB204"/>	<!-- 누 -->
   <Letter code="45589" name="uniB215"/>	<!-- 눕 -->
   <Letter code="45716" name="uniB294"/>	<!-- 는 -->
   <Letter code="45733" name="uniB2A5"/>	<!-- 능 -->
   <Letter code="45768" name="uniB2C8"/>	<!-- 니 -->
   <Letter code="45785" name="uniB2D9"/>	<!-- 닙 -->
+  <Letter code="45787" name="uniB2DB"/>	<!-- 닛 -->
   <Letter code="45789" name="uniB2DD"/>	<!-- 닝 -->
   <Letter code="45796" name="uniB2E4"/>	<!-- 다 -->
   <Letter code="45800" name="uniB2E8"/>	<!-- 단 -->
@@ -165,12 +174,15 @@
   <Letter code="45824" name="uniB300"/>	<!-- 대 -->
   <Letter code="45840" name="uniB310"/>	<!-- 댐 -->
   <Letter code="45908" name="uniB354"/>	<!-- 더 -->
+  <Letter code="45912" name="uniB358"/>	<!-- 던 -->
   <Letter code="45936" name="uniB370"/>	<!-- 데 -->
+  <Letter code="45937" name="uniB371"/>	<!-- 덱 -->
   <Letter code="46020" name="uniB3C4"/>	<!-- 도 -->
   <Letter code="46028" name="uniB3CC"/>	<!-- 돌 -->
   <Letter code="46041" name="uniB3D9"/>	<!-- 동 -->
   <Letter code="46104" name="uniB418"/>	<!-- 되 -->
   <Letter code="46160" name="uniB450"/>	<!-- 두 -->
+  <Letter code="46244" name="uniB4A4"/>	<!-- 뒤 -->
   <Letter code="46300" name="uniB4DC"/>	<!-- 드 -->
   <Letter code="46301" name="uniB4DD"/>	<!-- 득 -->
   <Letter code="46304" name="uniB4E0"/>	<!-- 든 -->
@@ -190,26 +202,32 @@
   <Letter code="47001" name="uniB799"/>	<!-- 랙 -->
   <Letter code="47004" name="uniB79C"/>	<!-- 랜 -->
   <Letter code="47016" name="uniB7A8"/>	<!-- 램 -->
+  <Letter code="47019" name="uniB7AB"/>	<!-- 랫 -->
+  <Letter code="47049" name="uniB7C9"/>	<!-- 량 -->
   <Letter code="47084" name="uniB7EC"/>	<!-- 러 -->
   <Letter code="47085" name="uniB7ED"/>	<!-- 럭 -->
   <Letter code="47088" name="uniB7F0"/>	<!-- 런 -->
   <Letter code="47092" name="uniB7F4"/>	<!-- 럴 -->
   <Letter code="47100" name="uniB7FC"/>	<!-- 럼 -->
   <Letter code="47112" name="uniB808"/>	<!-- 레 -->
+  <Letter code="47113" name="uniB809"/>	<!-- 렉 -->
   <Letter code="47131" name="uniB81B"/>	<!-- 렛 -->
   <Letter code="47140" name="uniB824"/>	<!-- 려 -->
   <Letter code="47141" name="uniB825"/>	<!-- 력 -->
   <Letter code="47196" name="uniB85C"/>	<!-- 로 -->
   <Letter code="47197" name="uniB85D"/>	<!-- 록 -->
+  <Letter code="47200" name="uniB860"/>	<!-- 론 -->
   <Letter code="47204" name="uniB864"/>	<!-- 롤 -->
   <Letter code="47308" name="uniB8CC"/>	<!-- 료 -->
   <Letter code="47336" name="uniB8E8"/>	<!-- 루 -->
+  <Letter code="47448" name="uniB958"/>	<!-- 류 -->
   <Letter code="47449" name="uniB959"/>	<!-- 륙 -->
   <Letter code="47476" name="uniB974"/>	<!-- 르 -->
   <Letter code="47480" name="uniB978"/>	<!-- 른 -->
   <Letter code="47484" name="uniB97C"/>	<!-- 를 -->
   <Letter code="47532" name="uniB9AC"/>	<!-- 리 -->
   <Letter code="47536" name="uniB9B0"/>	<!-- 린 -->
+  <Letter code="47540" name="uniB9B4"/>	<!-- 릴 -->
   <Letter code="47553" name="uniB9C1"/>	<!-- 링 -->
   <Letter code="47560" name="uniB9C8"/>	<!-- 마 -->
   <Letter code="47561" name="uniB9C9"/>	<!-- 막 -->
@@ -218,6 +236,7 @@
   <Letter code="47585" name="uniB9E1"/>	<!-- 맡 -->
   <Letter code="47588" name="uniB9E4"/>	<!-- 매 -->
   <Letter code="47589" name="uniB9E5"/>	<!-- 맥 -->
+  <Letter code="47605" name="uniB9F5"/>	<!-- 맵 -->
   <Letter code="47672" name="uniBA38"/>	<!-- 머 -->
   <Letter code="47673" name="uniBA39"/>	<!-- 먹 -->
   <Letter code="47700" name="uniBA54"/>	<!-- 메 -->
@@ -229,6 +248,7 @@
   <Letter code="47928" name="uniBB38"/>	<!-- 문 -->
   <Letter code="47932" name="uniBB3C"/>	<!-- 물 -->
   <Letter code="48120" name="uniBBF8"/>	<!-- 미 -->
+  <Letter code="48121" name="uniBBF9"/>	<!-- 믹 -->
   <Letter code="48128" name="uniBC00"/>	<!-- 밀 -->
   <Letter code="48141" name="uniBC0D"/>	<!-- 밍 -->
   <Letter code="48148" name="uniBC14"/>	<!-- 바 -->
@@ -243,22 +263,29 @@
   <Letter code="48276" name="uniBC94"/>	<!-- 범 -->
   <Letter code="48279" name="uniBC97"/>	<!-- 벗 -->
   <Letter code="48288" name="uniBCA0"/>	<!-- 베 -->
+  <Letter code="48292" name="uniBCA4"/>	<!-- 벤 -->
   <Letter code="48320" name="uniBCC0"/>	<!-- 변 -->
   <Letter code="48372" name="uniBCF4"/>	<!-- 보 -->
   <Letter code="48376" name="uniBCF8"/>	<!-- 본 -->
   <Letter code="48393" name="uniBD09"/>	<!-- 봉 -->
   <Letter code="48420" name="uniBD24"/>	<!-- 봤 -->
   <Letter code="48512" name="uniBD80"/>	<!-- 부 -->
+  <Letter code="48513" name="uniBD81"/>	<!-- 북 -->
   <Letter code="48520" name="uniBD88"/>	<!-- 불 -->
   <Letter code="48624" name="uniBDF0"/>	<!-- 뷰 -->
   <Letter code="48652" name="uniBE0C"/>	<!-- 브 -->
   <Letter code="48660" name="uniBE14"/>	<!-- 블 -->
   <Letter code="48708" name="uniBE44"/>	<!-- 비 -->
+  <Letter code="48709" name="uniBE45"/>	<!-- 빅 -->
+  <Letter code="48712" name="uniBE48"/>	<!-- 빈 -->
+  <Letter code="48716" name="uniBE4C"/>	<!-- 빌 -->
   <Letter code="48724" name="uniBE54"/>	<!-- 빔 -->
   <Letter code="48736" name="uniBE60"/>	<!-- 빠 -->
   <Letter code="49324" name="uniC0AC"/>	<!-- 사 -->
+  <Letter code="49332" name="uniC0B4"/>	<!-- 살 -->
   <Letter code="49345" name="uniC0C1"/>	<!-- 상 -->
   <Letter code="49353" name="uniC0C9"/>	<!-- 색 -->
+  <Letter code="49373" name="uniC0DD"/>	<!-- 생 -->
   <Letter code="49436" name="uniC11C"/>	<!-- 서 -->
   <Letter code="49437" name="uniC11D"/>	<!-- 석 -->
   <Letter code="49440" name="uniC120"/>	<!-- 선 -->
@@ -266,6 +293,7 @@
   <Letter code="49457" name="uniC131"/>	<!-- 성 -->
   <Letter code="49464" name="uniC138"/>	<!-- 세 -->
   <Letter code="49468" name="uniC13C"/>	<!-- 센 -->
+  <Letter code="49492" name="uniC154"/>	<!-- 셔 -->
   <Letter code="49496" name="uniC158"/>	<!-- 션 -->
   <Letter code="49512" name="uniC168"/>	<!-- 셨 -->
   <Letter code="49548" name="uniC18C"/>	<!-- 소 -->
@@ -275,6 +303,8 @@
   <Letter code="49660" name="uniC1FC"/>	<!-- 쇼 -->
   <Letter code="49688" name="uniC218"/>	<!-- 수 -->
   <Letter code="49692" name="uniC21C"/>	<!-- 순 -->
+  <Letter code="49696" name="uniC220"/>	<!-- 술 -->
+  <Letter code="49800" name="uniC288"/>	<!-- 슈 -->
   <Letter code="49828" name="uniC2A4"/>	<!-- 스 -->
   <Letter code="49832" name="uniC2A8"/>	<!-- 슨 -->
   <Letter code="49845" name="uniC2B5"/>	<!-- 습 -->
@@ -285,6 +315,7 @@
   <Letter code="49900" name="uniC2EC"/>	<!-- 심 -->
   <Letter code="49901" name="uniC2ED"/>	<!-- 십 -->
   <Letter code="49910" name="uniC2F6"/>	<!-- 싶 -->
+  <Letter code="50024" name="uniC368"/>	<!-- 써 -->
   <Letter code="50416" name="uniC4F0"/>	<!-- 쓰 -->
   <Letter code="50500" name="uniC544"/>	<!-- 아 -->
   <Letter code="50504" name="uniC548"/>	<!-- 안 -->
@@ -295,9 +326,14 @@
   <Letter code="50517" name="uniC555"/>	<!-- 압 -->
   <Letter code="50520" name="uniC558"/>	<!-- 았 -->
   <Letter code="50521" name="uniC559"/>	<!-- 앙 -->
+  <Letter code="50532" name="uniC564"/>	<!-- 앤 -->
   <Letter code="50556" name="uniC57C"/>	<!-- 야 -->
+  <Letter code="50557" name="uniC57D"/>	<!-- 약 -->
   <Letter code="50577" name="uniC591"/>	<!-- 양 -->
   <Letter code="50612" name="uniC5B4"/>	<!-- 어 -->
+  <Letter code="50616" name="uniC5B8"/>	<!-- 언 -->
+  <Letter code="50620" name="uniC5BC"/>	<!-- 얼 -->
+  <Letter code="50629" name="uniC5C5"/>	<!-- 업 -->
   <Letter code="50630" name="uniC5C6"/>	<!-- 없 -->
   <Letter code="50631" name="uniC5C7"/>	<!-- 엇 -->
   <Letter code="50632" name="uniC5C8"/>	<!-- 었 -->
@@ -315,6 +351,7 @@
   <Letter code="50725" name="uniC625"/>	<!-- 옥 -->
   <Letter code="50728" name="uniC628"/>	<!-- 온 -->
   <Letter code="50732" name="uniC62C"/>	<!-- 올 -->
+  <Letter code="50734" name="uniC62E"/>	<!-- 옮 -->
   <Letter code="50772" name="uniC654"/>	<!-- 왔 -->
   <Letter code="50780" name="uniC65C"/>	<!-- 왜 -->
   <Letter code="50808" name="uniC678"/>	<!-- 외 -->
@@ -322,8 +359,13 @@
   <Letter code="50836" name="uniC694"/>	<!-- 요 -->
   <Letter code="50857" name="uniC6A9"/>	<!-- 용 -->
   <Letter code="50864" name="uniC6B0"/>	<!-- 우 -->
+  <Letter code="50868" name="uniC6B4"/>	<!-- 운 -->
+  <Letter code="50880" name="uniC6C0"/>	<!-- 움 -->
   <Letter code="50883" name="uniC6C3"/>	<!-- 웃 -->
+  <Letter code="50892" name="uniC6CC"/>	<!-- 워 -->
+  <Letter code="50893" name="uniC6CD"/>	<!-- 웍 -->
   <Letter code="50896" name="uniC6D0"/>	<!-- 원 -->
+  <Letter code="50920" name="uniC6E8"/>	<!-- 웨 -->
   <Letter code="50948" name="uniC704"/>	<!-- 위 -->
   <Letter code="50976" name="uniC720"/>	<!-- 유 -->
   <Letter code="51004" name="uniC73C"/>	<!-- 으 -->
@@ -333,6 +375,7 @@
   <Letter code="51025" name="uniC751"/>	<!-- 응 -->
   <Letter code="51032" name="uniC758"/>	<!-- 의 -->
   <Letter code="51060" name="uniC774"/>	<!-- 이 -->
+  <Letter code="51061" name="uniC775"/>	<!-- 익 -->
   <Letter code="51064" name="uniC778"/>	<!-- 인 -->
   <Letter code="51068" name="uniC77C"/>	<!-- 일 -->
   <Letter code="51076" name="uniC784"/>	<!-- 임 -->
@@ -352,10 +395,12 @@
   <Letter code="51217" name="uniC811"/>	<!-- 접 -->
   <Letter code="51221" name="uniC815"/>	<!-- 정 -->
   <Letter code="51228" name="uniC81C"/>	<!-- 제 -->
+  <Letter code="51232" name="uniC820"/>	<!-- 젠 -->
   <Letter code="51312" name="uniC870"/>	<!-- 조 -->
   <Letter code="51328" name="uniC880"/>	<!-- 좀 -->
   <Letter code="51333" name="uniC885"/>	<!-- 종 -->
   <Letter code="51339" name="uniC88B"/>	<!-- 좋 -->
+  <Letter code="51340" name="uniC88C"/>	<!-- 좌 -->
   <Letter code="51396" name="uniC8C4"/>	<!-- 죄 -->
   <Letter code="51424" name="uniC8E0"/>	<!-- 죠 -->
   <Letter code="51452" name="uniC8FC"/>	<!-- 주 -->
@@ -385,42 +430,66 @@
   <Letter code="52395" name="uniCCAB"/>	<!-- 첫 -->
   <Letter code="52397" name="uniCCAD"/>	<!-- 청 -->
   <Letter code="52404" name="uniCCB4"/>	<!-- 체 -->
+  <Letter code="52432" name="uniCCD0"/>	<!-- 쳐 -->
   <Letter code="52488" name="uniCD08"/>	<!-- 초 -->
+  <Letter code="52509" name="uniCD1D"/>	<!-- 총 -->
   <Letter code="52628" name="uniCD94"/>	<!-- 추 -->
   <Letter code="52636" name="uniCD9C"/>	<!-- 출 -->
+  <Letter code="52649" name="uniCDA9"/>	<!-- 충 -->
+  <Letter code="52712" name="uniCDE8"/>	<!-- 취 -->
+  <Letter code="52768" name="uniCE20"/>	<!-- 츠 -->
+  <Letter code="52769" name="uniCE21"/>	<!-- 측 -->
   <Letter code="52789" name="uniCE35"/>	<!-- 층 -->
   <Letter code="52824" name="uniCE58"/>	<!-- 치 -->
   <Letter code="52840" name="uniCE68"/>	<!-- 침 -->
   <Letter code="52852" name="uniCE74"/>	<!-- 카 -->
+  <Letter code="52856" name="uniCE78"/>	<!-- 칸 -->
   <Letter code="52880" name="uniCE90"/>	<!-- 캐 -->
   <Letter code="52884" name="uniCE94"/>	<!-- 캔 -->
+  <Letter code="52899" name="uniCEA3"/>	<!-- 캣 -->
   <Letter code="52964" name="uniCEE4"/>	<!-- 커 -->
   <Letter code="52968" name="uniCEE8"/>	<!-- 컨 -->
+  <Letter code="52972" name="uniCEEC"/>	<!-- 컬 -->
   <Letter code="52980" name="uniCEF4"/>	<!-- 컴 -->
+  <Letter code="52992" name="uniCF00"/>	<!-- 케 -->
   <Letter code="53020" name="uniCF1C"/>	<!-- 켜 -->
   <Letter code="53076" name="uniCF54"/>	<!-- 코 -->
   <Letter code="53080" name="uniCF58"/>	<!-- 콘 -->
   <Letter code="53248" name="uniD000"/>	<!-- 퀀 -->
+  <Letter code="53328" name="uniD050"/>	<!-- 큐 -->
   <Letter code="53356" name="uniD06C"/>	<!-- 크 -->
   <Letter code="53364" name="uniD074"/>	<!-- 클 -->
   <Letter code="53412" name="uniD0A4"/>	<!-- 키 -->
+  <Letter code="53431" name="uniD0B7"/>	<!-- 킷 -->
   <Letter code="53440" name="uniD0C0"/>	<!-- 타 -->
+  <Letter code="53444" name="uniD0C4"/>	<!-- 탄 -->
+  <Letter code="53448" name="uniD0C8"/>	<!-- 탈 -->
   <Letter code="53457" name="uniD0D1"/>	<!-- 탑 -->
   <Letter code="53552" name="uniD130"/>	<!-- 터 -->
   <Letter code="53556" name="uniD134"/>	<!-- 턴 -->
   <Letter code="53568" name="uniD140"/>	<!-- 텀 -->
   <Letter code="53580" name="uniD14C"/>	<!-- 테 -->
   <Letter code="53596" name="uniD15C"/>	<!-- 템 -->
+  <Letter code="53664" name="uniD1A0"/>	<!-- 토 -->
+  <Letter code="53685" name="uniD1B5"/>	<!-- 통 -->
   <Letter code="53944" name="uniD2B8"/>	<!-- 트 -->
+  <Letter code="53952" name="uniD2C0"/>	<!-- 틀 -->
   <Letter code="54000" name="uniD2F0"/>	<!-- 티 -->
+  <Letter code="54001" name="uniD2F1"/>	<!-- 틱 -->
   <Letter code="54021" name="uniD305"/>	<!-- 팅 -->
   <Letter code="54028" name="uniD30C"/>	<!-- 파 -->
   <Letter code="54032" name="uniD310"/>	<!-- 판 -->
   <Letter code="54036" name="uniD314"/>	<!-- 팔 -->
   <Letter code="54056" name="uniD328"/>	<!-- 패 -->
   <Letter code="54140" name="uniD37C"/>	<!-- 퍼 -->
+  <Letter code="54148" name="uniD384"/>	<!-- 펄 -->
+  <Letter code="54168" name="uniD398"/>	<!-- 페 -->
+  <Letter code="54172" name="uniD39C"/>	<!-- 펜 -->
+  <Letter code="54196" name="uniD3B4"/>	<!-- 펴 -->
   <Letter code="54204" name="uniD3BC"/>	<!-- 펼 -->
   <Letter code="54252" name="uniD3EC"/>	<!-- 포 -->
+  <Letter code="54253" name="uniD3ED"/>	<!-- 폭 -->
+  <Letter code="54268" name="uniD3FC"/>	<!-- 폼 -->
   <Letter code="54364" name="uniD45C"/>	<!-- 표 -->
   <Letter code="54400" name="uniD480"/>	<!-- 풀 -->
   <Letter code="54408" name="uniD488"/>	<!-- 품 -->
@@ -431,21 +500,28 @@
   <Letter code="54596" name="uniD544"/>	<!-- 필 -->
   <Letter code="54609" name="uniD551"/>	<!-- 핑 -->
   <Letter code="54616" name="uniD558"/>	<!-- 하 -->
+  <Letter code="54617" name="uniD559"/>	<!-- 학 -->
   <Letter code="54620" name="uniD55C"/>	<!-- 한 -->
   <Letter code="54624" name="uniD560"/>	<!-- 할 -->
   <Letter code="54632" name="uniD568"/>	<!-- 함 -->
+  <Letter code="54637" name="uniD56D"/>	<!-- 항 -->
   <Letter code="54644" name="uniD574"/>	<!-- 해 -->
   <Letter code="54664" name="uniD588"/>	<!-- 했 -->
   <Letter code="54665" name="uniD589"/>	<!-- 행 -->
+  <Letter code="54744" name="uniD5D8"/>	<!-- 험 -->
   <Letter code="54756" name="uniD5E4"/>	<!-- 헤 -->
   <Letter code="54764" name="uniD5EC"/>	<!-- 헬 -->
   <Letter code="54788" name="uniD604"/>	<!-- 현 -->
+  <Letter code="54805" name="uniD615"/>	<!-- 형 -->
   <Letter code="54840" name="uniD638"/>	<!-- 호 -->
   <Letter code="54848" name="uniD640"/>	<!-- 홀 -->
   <Letter code="54868" name="uniD654"/>	<!-- 화 -->
   <Letter code="54869" name="uniD655"/>	<!-- 확 -->
   <Letter code="54872" name="uniD658"/>	<!-- 환 -->
   <Letter code="54876" name="uniD65C"/>	<!-- 활 -->
+  <Letter code="54924" name="uniD68C"/>	<!-- 회 -->
+  <Letter code="54925" name="uniD68D"/>	<!-- 획 -->
+  <Letter code="54980" name="uniD6C4"/>	<!-- 후 -->
   <Letter code="55141" name="uniD765"/>	<!-- 흥 -->
   <Letter code="55176" name="uniD788"/>	<!-- 히 -->
 
