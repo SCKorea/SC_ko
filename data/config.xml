@@ -106,6 +106,7 @@
   <Letter code="44049" name="uniAC11"/>	<!-- 갑 -->
   <Letter code="44060" name="uniAC1C"/>	<!-- 개 -->
   <Letter code="44061" name="uniAC1D"/>	<!-- 객 -->
+  <Letter code="44081" name="uniAC31"/>	<!-- 갱 -->
   <Letter code="44144" name="uniAC70"/>	<!-- 거 -->
   <Letter code="44148" name="uniAC74"/>	<!-- 건 -->
   <Letter code="44160" name="uniAC80"/>	<!-- 검 -->
@@ -139,6 +140,7 @@
   <Letter code="44788" name="uniAEF4"/>	<!-- 껴 -->
   <Letter code="44900" name="uniAF64"/>	<!-- 꽤 -->
   <Letter code="45124" name="uniB044"/>	<!-- 끄 -->
+  <Letter code="45132" name="uniB04C"/>	<!-- 끌 -->
   <Letter code="45149" name="uniB05D"/>	<!-- 끝 -->
   <Letter code="45208" name="uniB098"/>	<!-- 나 -->
   <Letter code="45212" name="uniB09C"/>	<!-- 난 -->
@@ -424,6 +426,7 @@
   <Letter code="52286" name="uniCC3E"/>	<!-- 찾 -->
   <Letter code="52292" name="uniCC44"/>	<!-- 채 -->
   <Letter code="52293" name="uniCC45"/>	<!-- 책 -->
+  <Letter code="52313" name="uniCC59"/>	<!-- 챙 -->
   <Letter code="52376" name="uniCC98"/>	<!-- 처 -->
   <Letter code="52380" name="uniCC9C"/>	<!-- 천 -->
   <Letter code="52384" name="uniCCA0"/>	<!-- 철 -->
