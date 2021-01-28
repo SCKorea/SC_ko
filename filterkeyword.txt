@@ -14,3 +14,4 @@ Ruto_Intro_
 innerthought_lift_ORIG_890Jump
 Inner_Thought_
 shop_ui_item_action_try_
+ui_bodydrag
