@@ -1,10 +1,9 @@
-
 beforeset=set()
 afterset=set()
-with open("3dglyphlist.txt",'r') as ff:
+with open("3dglyphlist_old.txt",'r') as ff:
     before=ff.read()
     beforeset=set(before)
-with open("3dglyphlist2.txt",'r') as ff:
+with open("3dglyphlist.txt",'r') as ff:
     after=ff.read()
     afterset=set(after)
 #print(before)

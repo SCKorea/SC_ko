@@ -6,21 +6,25 @@
 # 키워드에 해당하는 글자는 3dglyphlist.txt에 정리하고, 유니코드 목록 configoutput.xml를 생성합니다.
 ## config.xml로 이름을 수정해 적용합니다.
 # .dat파일을 위한 fontdim.xml 도 생성합니다.
-## fontdimentioneditor로 orbitron_light.dat을 생성해주세요.
 
 # config.xml 앞 부분이 하드코딩된 관계로, 앞 부분에 변경사항이 있는 경우 아래 코드를 수정해야 합니다.
-
+import os
 import configparser
 INIPATH="./data/Localization/Korean/global.ini"
+
+if os.path.exists("3dglyphlist.txt"):
+    os.rename('3dglyphlist.txt','3dglyphlist_old.txt')
+
 with open(INIPATH, 'r') as f:
     config_string = '[DEFAULT]\n' + f.read()
-config = configparser.ConfigParser(delimiters='=',strict=False)
+config = configparser.ConfigParser(delimiters='=',strict=True)
 config.optionxform=str
 config.read_string(config_string)
 
 targetfulllist=[]
 
 s=set()
+m=set()
 with open("filterkeyword.txt",'r') as ff:
     for keyword in ff.readlines():
         targetfulllist.append(keyword[:-1])
@@ -34,7 +38,7 @@ for key in config['DEFAULT']:
 with open("manualinput.txt",'r') as ff:
     manin=ff.read()
     for ch in manin:
-        s.add(ch)
+        m.add(ch)
 
 
 orifrontface="""<?xml version="1.0" encoding="utf-8"?>
@@ -241,8 +245,10 @@ dimfrontface="""<?xml version="1.0" encoding="utf-8"?>
     <glyph index="223" dimentions="0.6642743 0.04545455 0.03907496" />
 
 """
-
-s=list(s)
+print("manual input only: ")
+for c in sorted(list(m-s)): print(c,end='')
+print('')
+s=list(s.union(m))
 s.sort()
 
 with open("configoutput.xml",'w') as fp:
