@@ -101,6 +101,7 @@
   <Letter code="163" name="pound" />
   <Letter code="223" name="sharp s" />
   <Letter code="952" name="conversation bubble" />
+
   <Letter code="44032" name="uniAC00"/>	<!-- 가 -->
   <Letter code="44048" name="uniAC10"/>	<!-- 감 -->
   <Letter code="44049" name="uniAC11"/>	<!-- 갑 -->
@@ -444,6 +445,7 @@
   <Letter code="52769" name="uniCE21"/>	<!-- 측 -->
   <Letter code="52789" name="uniCE35"/>	<!-- 층 -->
   <Letter code="52824" name="uniCE58"/>	<!-- 치 -->
+  <Letter code="52828" name="uniCE5C"/>	<!-- 친 -->
   <Letter code="52840" name="uniCE68"/>	<!-- 침 -->
   <Letter code="52852" name="uniCE74"/>	<!-- 카 -->
   <Letter code="52856" name="uniCE78"/>	<!-- 칸 -->
@@ -483,6 +485,7 @@
   <Letter code="54028" name="uniD30C"/>	<!-- 파 -->
   <Letter code="54032" name="uniD310"/>	<!-- 판 -->
   <Letter code="54036" name="uniD314"/>	<!-- 팔 -->
+  <Letter code="54044" name="uniD31C"/>	<!-- 팜 -->
   <Letter code="54056" name="uniD328"/>	<!-- 패 -->
   <Letter code="54140" name="uniD37C"/>	<!-- 퍼 -->
   <Letter code="54148" name="uniD384"/>	<!-- 펄 -->
