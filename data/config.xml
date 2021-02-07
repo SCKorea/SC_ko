@@ -101,7 +101,6 @@
   <Letter code="163" name="pound" />
   <Letter code="223" name="sharp s" />
   <Letter code="952" name="conversation bubble" />
-
   <Letter code="44032" name="uniAC00"/>	<!-- 가 -->
   <Letter code="44048" name="uniAC10"/>	<!-- 감 -->
   <Letter code="44049" name="uniAC11"/>	<!-- 갑 -->
@@ -466,6 +465,7 @@
   <Letter code="53364" name="uniD074"/>	<!-- 클 -->
   <Letter code="53412" name="uniD0A4"/>	<!-- 키 -->
   <Letter code="53431" name="uniD0B7"/>	<!-- 킷 -->
+  <Letter code="53433" name="uniD0B9"/>	<!-- 킹 -->
   <Letter code="53440" name="uniD0C0"/>	<!-- 타 -->
   <Letter code="53444" name="uniD0C4"/>	<!-- 탄 -->
   <Letter code="53448" name="uniD0C8"/>	<!-- 탈 -->
