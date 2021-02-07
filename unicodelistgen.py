@@ -8,6 +8,10 @@
 # .dat파일을 위한 fontdim.xml 도 생성합니다.
 
 # config.xml 앞 부분이 하드코딩된 관계로, 앞 부분에 변경사항이 있는 경우 아래 코드를 수정해야 합니다.
+def isfortrans(cha):
+    if ord('가') <= ord(cha) <= ord('힣'): return True
+    else: return False
+
 import os
 import configparser
 INIPATH="./data/Localization/Korean/global.ini"
@@ -32,13 +36,13 @@ for key in config['DEFAULT']:
     for filt in targetfulllist: 
         if key.startswith(filt):
             for cha in config['DEFAULT'][key]:
-                if ord('가') <= ord(cha) <= ord('힣') :
+                if isfortrans(cha) :
                     s.add(cha)
             break
 with open("manualinput.txt",'r') as ff:
     manin=ff.read()
     for ch in manin:
-        m.add(ch)
+        if isfortrans(ch) : m.add(ch)
 
 
 orifrontface="""<?xml version="1.0" encoding="utf-8"?>
