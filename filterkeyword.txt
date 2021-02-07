@@ -18,3 +18,5 @@ ui_bodydrag
 group_add_to_contacts
 ui_PromptPressUnlock
 ui_PromptPressLock
+CommArray_Hack
+airlock_CYCLE
