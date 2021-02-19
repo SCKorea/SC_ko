@@ -11,12 +11,13 @@
 /Bin64
 /Tools
 /USER
+/EPICS
 /screenshots
 /logbackups
 /DebugLogs
 /__pycache__
 configoutput.xml
 fontdim.xml
-3dglyphlist.txt
-3dglyphlist_old.txt
+3dglyphlist*.txt
 difflist.txt
+3dglyph.txt

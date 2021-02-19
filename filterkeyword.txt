@@ -23,3 +23,4 @@ airlock_CYCLE
 usable_
 Greeter_
 text_music_
+BarMenu_beer_
