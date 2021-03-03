@@ -1,21 +1,23 @@
 ## 패치
 스타 시티즌 유저 한국어 프로젝트의 저작물인 ```유저 한국어 패치```(이하 패치)는 [스타시티즌 유저 번역팀](https://sc.galaxyhub.kr/)의 공동 저작물입니다. 패치는 현재 아래 조건 하에 배포되고 있습니다:  
-- 저작자 표시  
-- 비영리  
+- 저작자(출처) 표시  
+- 비영리 목적의 사용  
+    - 영리적 목적 사용 시 사전 허락이 필요합니다
 - 변경금지  
 - 무단 전재 및 재배포 금지  
-#### CC 라이센스가 아님에 주의해주세요. 모든 배포는 [공식 홈페이지](https://sc.galaxyhub.kr/) 또는 [커뮤니티 디스코드](https://discord.gg/starcitizenkr)에서 이루어져야 합니다. 이외의 장소에서 재배포가 확인될 시, 배포가 중단될 수 있습니다.
+#### CC 라이센스가 아님에 주의해주세요. 모든 배포는 [공식 홈페이지](https://sc.galaxyhub.kr/) 또는 [커뮤니티 디스코드](https://discord.gg/starcitizenkr)에서 이루어져야 합니다. 이외의 장소에서 재배포가 확인될 시, 배포 중단 및 불명예의 전당에 등재 될 수 있습니다.
 ## 패쳐
 패쳐는 오픈소스 라이센스를 기반으로, 깃헙에서 관리되고 있습니다. 각 리포지토리의 관리자는 다음과 같습니다.
 #### SCTools
 [h0useRus](https://github.com/h0useRus), [defterai](https://github.com/defterai)
 #### Shatagon Patcher
+샤타곤 패쳐의 경우 공개배포시까지 패치와 동등한 라이센스가 적용됩니다.
 [marona42](https://github.com/marona42), [Laeng](https://github.com/Laeng)  
 문의 사항이 있을 시 [디스코드](https://discord.gg/starcitizenkr)에서 Maro, Laeng에게 연락 주세요.
 ## 글꼴
 #### 한글은 아름답습니다.
-한글을 미려하고 스타시티즌의 세계와 어울리도록 표현하기 위해, 여러 글꼴을 사용하고 있습니다. 여기 그 노력과 감사함을 조금이나마 표현합니다.  
-번역 패쳐, 패치에 사용된 글꼴은 공개 라이센스를 기반으로 재배포가 허용된 글꼴을 사용하고 있습니다. 한글 글꼴을 공개 라이센스로 배포해주신 모든 저작권자분들께 감사드리며, 사용하고 있는 글꼴과 그 저작권자, 그리고 그 출처를 여기에 밝힙니다. 사용을 원치않는 저작권자는 디스코드의 번역팀에 연락해주세요. 즉시 조처하겠습니다.  
+아름다운 한글을 스타시티즌의 세계와 어울리도록 표현하기 위해, 여러 글꼴을 사용하고 있습니다. 여기 그 노력과 감사함을 조금이나마 표현합니다.  
+번역 패쳐, 패치에 사용된 글꼴은 공개 라이센스를 기반으로 재배포가 허용된 글꼴을 사용하고 있습니다. 한글 글꼴을 공개 라이센스로 배포해주신 모든 저작권자분들께 감사드리며, 사용하고 있는 글꼴과 그 저작권자, 그리고 그 출처를 여기에 밝힙니다. 사용을 원치않는 저작권자는 번역팀에게 연락해주세요. 즉시 조처하겠습니다.  
 ### 패쳐
 번역 패쳐에 사용하고 있는 글꼴과 그 저작권자는 다음과 같습니다.  
 - G마켓산스 : [지마켓](http://company.gmarket.co.kr/company/about/company/company--font.asp)
@@ -26,7 +28,7 @@
 - Kopub월드돋움 : [문화체육관광부, 한국출판인회의](http://www.kopus.org/biz/electronic/font.aspx)
 - 서울남산체 : [서울특별시](https://www.seoul.go.kr/seoul/font.do)
 - Mapo당인리발전소 : [마포구](https://www.mapo.go.kr/site/main/content/mapo04010201)
-- 나눔고딕, 나눔바른고딕, 나눔스퀘어, D2coding : [네이버, 네이버 문화재단: 한글한글 아름답게](https://hangeul.naver.com/)
+- 나눔고딕, 나눔바른고딕, 나눔스퀘어, D2coding : [네이버, 네이버 문화재단](https://hangeul.naver.com/)
 - 인피니티산스 : [위메이드](https://www.wemade.com/Company/Ci)
 - 위메프 : [(주)위메프](http://company.wemakeprice.com/wmp/brand)
 - 아리따 돋움 : [아모레퍼시픽](https://www.apgroup.com/int/ko/about-us/visual-identity/arita-typeface/arita-typeface.html)
