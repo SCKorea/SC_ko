@@ -1,38 +1,36 @@
-# 크기 1
-[대충 링크](sc.galaxyhub.kr)  
-대충 내용
-- 대충 체크리스트 1
-    - 체크리스트 수준 2
-        - 체크리스트 수준 3  
-[x] 체크박스  
-[ ] 구현예정  
-~~새벽에 왜 이걸 켰는진 모르겠지만 배고파요~~  
-## 크기 2
-"크아아아아"  
-//  
-드래곤중에서도 최강의 투명드래곤이 울부짓었다 투명드래곤은 졸라짱쎄서 드래곤중에서 최강이엇다 신이나 마족도 이겼따 다덤벼도 이겼따 투명드래곤은 새상에서 하나였다 어쨌든 걔가 울부짓었다  
-//  
-"으악 제기랄 도망가자"  
-//  
-발록들이 도망갔다 투명드래곤이 짱이었따 그래서 발록들은 도망간 것이다  
-//  
-꼐속
-### 크기 3
-❌ 표, 체크박스  
-✅ 링크/문단 수준/글머리숫자
-#### 크기 4
-1. 업데이트 체크  
-    1. 업데이트 시도
-    2. 재시작으로 업데이트 적용 
-1. 프로그램 언어 선택
-2. 패치 언어 선택 
-3. 설치/제거/비활성화+노트 표시 
-    1. Auth 시도 
-4. 디렉토리 선택 
-5. 버전 선택 
-6. 설치 중...
-    1. 설치 
-    2. 비활성화 
-    3. 제거 
-7. 설치 완료
-8. 프로그램 종료
+## 패치
+스타 시티즌 유저 한국어 프로젝트의 저작물인 ```유저 한국어 패치```(이하 패치)는 [스타시티즌 유저 번역팀](https://sc.galaxyhub.kr/)의 공동 저작물입니다. 패치는 현재 아래 조건 하에 배포되고 있습니다:  
+- 저작자 표시  
+- 비영리  
+- 변경금지  
+- 무단 전재 및 재배포 금지  
+#### CCL 라이센스가 아님에 주의해주세요. 모든 배포는 [공식 홈페이지](https://sc.galaxyhub.kr/) 및 [커뮤니티 디스코드](https://discord.gg/starcitizenkr)에서 이루어져야 합니다. 이외의 장소에서 재배포가 확인될 시, 배포가 중단될 수 있습니다.
+## 패쳐
+패쳐는 오픈소스 라이센스를 기반으로, 깃헙에서 관리되고 있습니다. 각 리포지토리의 관리자는 다음과 같습니다.
+#### SCTools
+[h0useRus](https://github.com/h0useRus), [defterai](https://github.com/defterai)
+#### Shatagon Patcher
+[marona42](https://github.com/marona42), [Laeng](https://github.com/Laeng)
+## 글꼴
+#### 한글은 아름답습니다.
+한글을 미려하고 스타시티즌의 세계와 어울리도록 표현하기 위해, 여러 글꼴을 사용하고 있습니다. 여기 그 노력과 감사함을 조금이나마 표현합니다.  
+번역 패쳐, 패치에 사용된 글꼴은 공개 라이센스를 기반으로 재배포가 허용된 글꼴을 사용하고 있습니다. 한글 글꼴을 공개 라이센스로 배포해주신 모든 저작권자분들께 감사드리며, 사용하고 있는 글꼴과 그 저작권자, 그리고 그 출처를 여기에 밝힙니다. 사용을 원치않는 저작권자는 디스코드의 번역팀에 연락해주세요. 즉시 조처하겠습니다.  
+### 패쳐
+번역 패쳐에 사용하고 있는 글꼴과 그 저작권자는 다음과 같습니다.  
+- G마켓산스 : [지마켓](http://company.gmarket.co.kr/company/about/company/company--font.asp)
+- 에스코어 드림 : [에스코어](https://www.s-core.co.kr/company/font/)
+### 패치
+번역 패치에 적용된 글꼴들과 그 저작권자, 출처는 다음과 같습니다.  
+- 청소년체 : [한국청소년활동진흥원](https://www.kywa.or.kr/about/about08.jsp)
+- Kopub월드돋움 : [문화체육관광부, 한국출판인회의](http://www.kopus.org/biz/electronic/font.aspx)
+- 서울남산체 : [서울특별시](https://www.seoul.go.kr/seoul/font.do)
+- Mapo당인리발전소 : [마포구](https://www.mapo.go.kr/site/main/content/mapo04010201)
+- 나눔고딕, 나눔바른고딕, 나눔스퀘어, D2coding : [네이버, 네이버 문화재단: 한글한글 아름답게](https://hangeul.naver.com/)
+- 인피니티산스 : [위메이드](https://www.wemade.com/Company/Ci)
+- 위메프 : [(주)위메프](http://company.wemakeprice.com/wmp/brand)
+- 아리따 돋움 : [아모레퍼시픽](https://www.apgroup.com/int/ko/about-us/visual-identity/arita-typeface/arita-typeface.html)
+- 빙그레 메로나, 따옴 : [빙그레](http://bingfont.co.kr/index.html)
+- G마켓산스 : [지마켓](http://company.gmarket.co.kr/company/about/company/company--font.asp)
+- 인터파크고딕 : [인터파크](http://incorp.interpark.com/gate/company_info/info_ci.html)
+- Neo둥근모 : [Neo둥근모 프로젝트](https://neodgm.dalgona.dev/)
+- 송성훈 옹달샘 : 퍼블릭 도메인
