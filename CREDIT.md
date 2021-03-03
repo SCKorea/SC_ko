@@ -4,13 +4,14 @@
 - 비영리  
 - 변경금지  
 - 무단 전재 및 재배포 금지  
-#### CCL 라이센스가 아님에 주의해주세요. 모든 배포는 [공식 홈페이지](https://sc.galaxyhub.kr/) 및 [커뮤니티 디스코드](https://discord.gg/starcitizenkr)에서 이루어져야 합니다. 이외의 장소에서 재배포가 확인될 시, 배포가 중단될 수 있습니다.
+#### CCL 라이센스가 아님에 주의해주세요. 모든 배포는 [공식 홈페이지](https://sc.galaxyhub.kr/) 또는 [커뮤니티 디스코드](https://discord.gg/starcitizenkr)에서 이루어져야 합니다. 이외의 장소에서 재배포가 확인될 시, 배포가 중단될 수 있습니다.
 ## 패쳐
 패쳐는 오픈소스 라이센스를 기반으로, 깃헙에서 관리되고 있습니다. 각 리포지토리의 관리자는 다음과 같습니다.
 #### SCTools
 [h0useRus](https://github.com/h0useRus), [defterai](https://github.com/defterai)
 #### Shatagon Patcher
-[marona42](https://github.com/marona42), [Laeng](https://github.com/Laeng)
+[marona42](https://github.com/marona42), [Laeng](https://github.com/Laeng)  
+문의 사항이 있을 시 [디스코드](https://discord.gg/starcitizenkr)에서 Maro, Laeng에게 연락 주세요.
 ## 글꼴
 #### 한글은 아름답습니다.
 한글을 미려하고 스타시티즌의 세계와 어울리도록 표현하기 위해, 여러 글꼴을 사용하고 있습니다. 여기 그 노력과 감사함을 조금이나마 표현합니다.  
