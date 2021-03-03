@@ -1,17 +1,21 @@
 ## 패치
 스타 시티즌 유저 한국어 프로젝트의 저작물인 ```유저 한국어 패치```(이하 패치)는 [스타시티즌 유저 번역팀](https://sc.galaxyhub.kr/)의 공동 저작물입니다. 패치는 현재 아래 조건 하에 배포되고 있습니다:  
-- 저작자(출처) 표시  
+- 저작자(출처) 표시 권장  
+    - 저작자는 출처 표시를 요구할 수 있습니다.
 - 비영리 목적의 사용  
     - 영리적 목적 사용 시 사전 허락이 필요합니다
 - 변경금지  
 - 무단 전재 및 재배포 금지  
-#### CC 라이센스가 아님에 주의해주세요. 모든 배포는 [공식 홈페이지](https://sc.galaxyhub.kr/) 또는 [커뮤니티 디스코드](https://discord.gg/starcitizenkr)에서 이루어져야 합니다. 이외의 장소에서 재배포가 확인될 시, 배포 중단 및 불명예의 전당에 등재 될 수 있습니다.
+#### CC 라이센스가 아님에 주의해주세요. 모든 배포는 [공식 홈페이지](https://sc.galaxyhub.kr/) 또는 [커뮤니티 디스코드](https://discord.gg/starcitizenkr)에서 이루어져야 합니다. 이외의 장소에서 재배포가 확인되거나 영리적 목적의 사용이 포착될 시, 배포 중단 및 [수치의 전당](https://sc.galaxyhub.kr/)에 등재 될 수 있습니다.
+본 패치는 국내 저작권법 제 5조에 의거한 2차 저작물이며 저작권법에 의거하여 보호받습니다. 본 패치의 적용 대상인 스타시티즌(StarCitizen)의 원 저작권은 Cloud Imperium이 소유하고 있습니다. 
+  
+영리적 목적의 사용은 반드시 디스코드의 번역채널 또는 팀장 Shatagon#7777으로 연락주십시오.
 ## 패쳐
 패쳐는 오픈소스 라이센스를 기반으로, 깃헙에서 관리되고 있습니다. 각 리포지토리의 관리자는 다음과 같습니다.
 #### SCTools
 [h0useRus](https://github.com/h0useRus), [defterai](https://github.com/defterai)
 #### Shatagon Patcher
-샤타곤 패쳐의 경우 공개배포시까지 패치와 동등한 라이센스가 적용됩니다.
+샤타곤 패쳐의 경우 공개배포시까지 패치와 동등한 라이센스가 적용됩니다.  
 [marona42](https://github.com/marona42), [Laeng](https://github.com/Laeng)  
 문의 사항이 있을 시 [디스코드](https://discord.gg/starcitizenkr)에서 Maro, Laeng에게 연락 주세요.
 ## 글꼴
