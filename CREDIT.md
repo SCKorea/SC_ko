@@ -20,7 +20,7 @@
 [h0useRus](https://github.com/h0useRus), [defterai](https://github.com/defterai)
 #### Shatagon Patcher
 샤타곤 패쳐의 경우 공개 배포시까지 패치와 동등한 라이센스가 적용됩니다.  
-문의 사항이 있을 시 [디스코드](https://discord.gg/starcitizenkr)를 통해 아래 관리자에게 연락하십시오.
+문의 사항이 있을 시 [디스코드](https://discord.gg/starcitizenkr)를 통해 아래 관리자에게 연락하십시오.  
 [marona42](https://github.com/marona42), [Laeng](https://github.com/Laeng)  
 ## 글꼴
 #### 한글은 아름답습니다.
