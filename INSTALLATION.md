@@ -3,7 +3,7 @@
 본 문서는 Windows 10 한국어 버전 기준으로 작성되었으며 스타 시티즌 유저 한국어 적용을 전제로 작성되었습니다. 운영체재의 버전 및 사용자 설정에 따라 본 문서와 일치하지 않을 수 있습니다.  
   
 ### STEP 1 - 패치 프로그램 다운로드
-![이미지 000](https://user-images.githubusercontent.com/11701767/110105603-ef451280-7deb-11eb-80b6-4c923c20b0aa.png) 
+![이미지 000](https://user-images.githubusercontent.com/11701767/110105603-ef451280-7deb-11eb-80b6-4c923c20b0aa.png)  
 유저 한국어 프로젝트 [공식 웹사이트](https://sc.galaxyhub.kr)에 접속하여 패치 프로그램을 다운로드 받습니다.  
   
 ### STEP 2 - 다운로드 오류 해결
