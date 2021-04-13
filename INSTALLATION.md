@@ -51,18 +51,21 @@
 ![이미지 011](https://user-images.githubusercontent.com/11701767/110098385-793cad80-7de3-11eb-801e-0b6c4587b681.png)  
 **5-1.** 왼편 `패치 설치`버튼을 누릅니다.  
   
+![image](https://user-images.githubusercontent.com/11701767/114548528-db1dec00-9c9a-11eb-8de7-7b7cadb44eaf.png)  
+**5-2.** [번역 디스코드](https://)에 접속하여 `키발급`채널을 확인하여 OTP코드를 확인합니다. OTP 코드는 외부 유출 금지입니다.
+
 ![이미지 012](https://user-images.githubusercontent.com/11701767/110098491-9d988a00-7de3-11eb-868b-a29a21535f14.png)
 ![이미지 013](https://user-images.githubusercontent.com/11701767/110099065-39c29100-7de4-11eb-97b8-8f3523070224.png)  
-**5-2.** 인증 코드를 입력 후 `코드 입력`을 눌러주십시오. 인증 코드는 매일 변경되며 [공식 디스코드](https://discord.gg/starcitizenkr)에서 확인할 수 있습니다.  
+**5-3.** `5-2`를 통해 확인한 OTP 코드를 입력 후 `코드 입력`을 눌러주십시오.
   
 ![이미지 014](https://user-images.githubusercontent.com/11701767/110099208-65457b80-7de4-11eb-89ba-f35e3f4b39f2.png)  
-**5-3.** 위 이미지처럼 `변경버튼을 눌러 경로를 지정해주십시오.`메세지가 출력된다면 `변경`을 눌러주십시오. 만일 메세지 대신 파일 경로가 등록이 되어있다면 **5-5**를 확인해 주십시오.  
+**5-4.** 위 이미지처럼 `변경버튼을 눌러 경로를 지정해주십시오.`메세지가 출력된다면 `변경`을 눌러주십시오. 만일 메세지 대신 파일 경로가 등록이 되어있다면 **5-5**를 확인해 주십시오.  
   
 ![이미지 015](https://user-images.githubusercontent.com/11701767/110099366-90c86600-7de4-11eb-87b2-23b6f9638984.png)  
-**5-4.** 위 그림처럼 `StarCitizen`폴더가 보인다면 `StarCitizen`을 선택 후 `폴더 선택`버튼을 눌러주시고 만일 `StarCitizen`폴더가 없다면 `StarCitizen`폴더를 찾고 선택해 주십시오.  
+**5-5.** 위 그림처럼 `StarCitizen`폴더가 보인다면 `StarCitizen`을 선택 후 `폴더 선택`버튼을 눌러주시고 만일 `StarCitizen`폴더가 없다면 `StarCitizen`폴더를 찾고 선택해 주십시오.  
   
 ![이미지 016](https://user-images.githubusercontent.com/11701767/110099480-b2295200-7de4-11eb-93c8-1b00a308e73c.png)  
-**5-5.** 게임 폴더가 올바르게 설정되면 `다음`버튼이 활성화됩니다. `다음`을 눌러주십시오. 
+**5-6.** 게임 폴더가 올바르게 설정되면 `다음`버튼이 활성화됩니다. `다음`을 눌러주십시오. 
   
 ![이미지 017](https://user-images.githubusercontent.com/11701767/110099550-c40af500-7de4-11eb-9ef4-5cc620d4910e.png)  
 **5-6.** `버전 갱신`버튼 왼쪽에 위치한 콤보 박스를 클릭하여 설치할 패치 버전을 바꿀 수 있습니다. 현재 설치된 게임 버전을 패치가 지원하는지 확인 한 후 `설치`버튼을 눌러주십시오.
