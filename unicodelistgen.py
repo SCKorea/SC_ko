@@ -46,9 +46,6 @@ with open("manualinput.txt",'r') as ff:
 
 
 orifrontface="""<?xml version="1.0" encoding="utf-8"?>
-<Bugfix enabled="true">
-  <StackCorruption1 />
-</Bugfix>
 <Font enabled="true">
   <Letter code="33" name="exclamation mark" />
   <Letter code="34" name="quotation mark" />
