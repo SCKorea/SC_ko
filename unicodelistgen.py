@@ -7,6 +7,11 @@
 ## config.xml로 이름을 수정해 적용합니다.
 # .dat파일을 위한 fontdim.xml 도 생성합니다.
 
+# => 1. .dae 파일을 cgf converter로 .cga, .cgam 파일 생성
+# => 2. configoutput.xml을 /data/config.xml로 넣기
+# => 3. fontdim.xml을 fontdimensionseditor로 orbitron-light.dat로 변환해 \data\UI\GlyphMetrics 에 넣기
+# => 4.
+
 # config.xml 앞 부분이 하드코딩된 관계로, 앞 부분에 변경사항이 있는 경우 아래 코드를 수정해야 합니다.
 def isfortrans(cha):
     if ord('가') <= ord(cha) <= ord('힣'): return True
