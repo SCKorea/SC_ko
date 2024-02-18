@@ -9,14 +9,15 @@ master, canary 삭제 예정 (임시 브랜치)
 # 개발 계획
 ## Phase 1
 ### 필수 요구 기능 구현/설정, 프로세스 반자동 처리
-- github repo 브랜치 설정
-  - orig: 전처리된 원문 global.ini 업로드, pull branch로 설정
-  - working: 번역 global.ini 업로드, push branch로 설정
-  - ~~nightly~~
-  - stable: official release를 위한 후처리된 파일이 올라가는 브랜치
-- 대사 파트를 [dialog] 섹션으로 분리(기존 파일 분리), 기본 섹션 [general] 삽입
-  - weblate내 파일 처리 속도가 느리면 파일 분리도 고려
-- 섹션 분리된 파일을 다시 원본 .ini파일과 같은 형식으로 변환하는 스크립트
+#### github repo 브랜치 설정
+  - [ ] orig: 전처리된 원문 global.ini 업로드, pull branch로 설정
+  - [ ] working: 번역 global.ini 업로드, push branch로 설정
+  - [ ] ~~nightly~~: Phase 1에서는 고려하지 않음
+  - [ ] stable: official release를 위한 후처리된 파일이 올라가는 브랜치
+#### 스크립트 제작
+- [x] 대사 파트를 [dialog] 섹션으로 분리(기존 파일 분리), 기본 섹션 [general] 삽입
+  - weblate내 파일 처리 속도가 느리면 파일 분리도 고려  
+- [x] 섹션 분리된 파일을 다시 원본 .ini파일과 같은 형식으로 변환하는 스크립트
 ## Phase 2
 ### 프로세스 자동화
 - src 브랜치 자동화
