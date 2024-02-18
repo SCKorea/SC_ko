@@ -27,7 +27,7 @@ for line in tmp_str.splitlines():
     if not context.startswith(LINES_KEYWORDS):      # split sections by LINES_KEYWORDS
         data['General'][context]=text
     else:
-        data['Lines'][context]=text
+        data['Dialog'][context]=text
 
 
 # writes into file
