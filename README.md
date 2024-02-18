@@ -2,16 +2,16 @@
 Weblate 플랫폼 전환 작업용 레포지토리입니다.
 ## 브랜치 계획
 master, canary 삭제 예정 (임시 브랜치)
-### src
-### work (default)
+### orig
+### working (default)
 ### nightly
 ### stable
 # 개발 계획
 ## Phase 1
 ### 필수 요구 기능 구현/설정, 프로세스 반자동 처리
 - github repo 브랜치 설정
-  - src: 전처리된 원문 global.ini 업로드, pull branch로 설정
- - work: 번역 global.ini 업로드, push branch로 설정
+  - orig: 전처리된 원문 global.ini 업로드, pull branch로 설정
+  - working: 번역 global.ini 업로드, push branch로 설정
   - ~~nightly~~
   - stable: official release를 위한 후처리된 파일이 올라가는 브랜치
 - 대사 파트를 [dialog] 섹션으로 분리(기존 파일 분리), 기본 섹션 [general] 삽입
