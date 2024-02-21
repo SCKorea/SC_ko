@@ -11,7 +11,7 @@ EXCLUDE_KEYWORDS=("[PH]","WIP","(PH)","*DELETE THIS*","DO NOT USE,PLACEHOLDER","
 OCCASIONAL_KEYWORDS=("IAE2951","FleetWeek2950")
 LINES_KEYWORDS=("PH_PU_","PU_","Dlg_SC_","SC_ac_","SC_lz_")
 
-data = {'General':{},'Lines':{}}
+data = {'General':{},'Dialog':{}}
 with open(DATAPATH + INPUT_FILENAME, "r", encoding="utf​-8-sig") as f:
     tmp_str = f.read()
 
