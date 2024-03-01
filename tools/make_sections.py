@@ -1,9 +1,8 @@
-DATAPATH = "../Data/Localization/korean_(south_korea)/"
+INPUT_DATAPATH = "../Weblate/ko/"
+OUTPUT_DATAPATH = "../Data/Localization/korean_(south_korea)/"
+
 INPUT_FILENAME = "global.ini"
-OUTPUT_FILENAME = "global_ref.ini"
-## FOR DEBUG
-#INPUT_FILENAME = "sample.ini"
-#OUTPUT_FILENAME = "sample_med.ini"
+OUTPUT_FILENAME = "global.ini"
 
 
 # originated from mconfig.ini, temporary configurations.
@@ -12,9 +11,11 @@ OCCASIONAL_KEYWORDS=("IAE2951","FleetWeek2950")
 LINES_KEYWORDS=("PH_PU_","PU_","Dlg_SC_","SC_ac_","SC_lz_")
 
 data = {'General':{},'Dialog':{}}
-with open(DATAPATH + INPUT_FILENAME, "r", encoding="utf​-8-sig") as f:
+with open(INPUT_DATAPATH + INPUT_FILENAME, "r", encoding="utf-8-sig") as f:
     tmp_str = f.read()
 
+
+placeholder_cnt = 0
 for line in tmp_str.splitlines():
     (context,text)=line.split('=',1)
 
@@ -22,7 +23,8 @@ for line in tmp_str.splitlines():
         context.endswith(',P')                                                      # New Placeholder format since 3.20
         or  any(exclude_keyword in text for exclude_keyword in EXCLUDE_KEYWORDS)    # Old Placeholder formats for legacy
     ):
-        continue            # exclude segments for 
+        placeholder_cnt += 1
+        continue                                    # exclude segments 
 
     if not context.startswith(LINES_KEYWORDS):      # split sections by LINES_KEYWORDS
         data['General'][context]=text
@@ -31,8 +33,10 @@ for line in tmp_str.splitlines():
 
 
 # writes into file
-with open(DATAPATH + OUTPUT_FILENAME, "w", encoding="utf​-8-sig") as f:
+with open(OUTPUT_DATAPATH + OUTPUT_FILENAME, "w", encoding="utf-8-sig") as f:
     for section in data.keys():
         f.write(f'[{section}]\n')
         for keyword in data[section]:
             f.write(f'{keyword}={data[section][keyword]}\n')
+
+print(f"Processed with excluding {placeholder_cnt} Placeholders")

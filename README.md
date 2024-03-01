@@ -6,6 +6,24 @@ master, canary 삭제 예정 (임시 브랜치)
 ### working (default)
 ### nightly
 ### stable
+## 디렉토리 구조
+1. Data/Localization/english/: 게임 원본 데이터, 영어 원문
+2. Data/Localization/korean_(south_korea)/: 게임 패치 데이터, 한국어 공개본
+3. Weblate/en/global.ini: 전처리 후 데이터, weblate의 source string
+4. Weblate/ko/global.ini: 번역 작업 데이터, weblate에서 작업한 target string
+## 프로세스
+1. 게임 데이터팩에서 (1)로 텍스트 데이터 추출
+2. 데이터 전처리
+   1. 섹션 분리
+   2. Placeholder 제외, 수동 삽입
+   3. 이전 버전과의 추가변경점 생성
+3. weblate 업데이트
+4. 번역 작업
+5. weblate push
+6. (4)의 데이터 후처리, (2) 생성
+   1. 섹션 병합
+   2. 변수 검사
+7. 패치 릴리즈
 # 개발 계획
 ## Phase 1
 ### 필수 요구 기능 구현/설정, 프로세스 반자동 처리
