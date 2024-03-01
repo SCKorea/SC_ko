@@ -1,5 +1,5 @@
-INPUT_DATAPATH = "../Weblate/ko/"
-OUTPUT_DATAPATH = "../Data/Localization/korean_(south_korea)/"
+INPUT_DATAPATH = "../Data/Localization/english/"
+OUTPUT_DATAPATH = "../Weblate/en/"
 
 INPUT_FILENAME = "global.ini"
 OUTPUT_FILENAME = "global.ini"
@@ -16,6 +16,7 @@ with open(INPUT_DATAPATH + INPUT_FILENAME, "r", encoding="utf-8-sig") as f:
 
 
 placeholder_cnt = 0
+empty_cnt = 0
 for line in tmp_str.splitlines():
     (context,text)=line.split('=',1)
 
@@ -25,6 +26,9 @@ for line in tmp_str.splitlines():
     ):
         placeholder_cnt += 1
         continue                                    # exclude segments 
+    if len(text) < 1:
+        empty_cnt += 1
+        continue
 
     if not context.startswith(LINES_KEYWORDS):      # split sections by LINES_KEYWORDS
         data['General'][context]=text
@@ -39,4 +43,4 @@ with open(OUTPUT_DATAPATH + OUTPUT_FILENAME, "w", encoding="utf-8-sig") as f:
         for keyword in data[section]:
             f.write(f'{keyword}={data[section][keyword]}\n')
 
-print(f"Processed with excluding {placeholder_cnt} Placeholders")
+print(f"Processed with excluding {placeholder_cnt} Placeholders, {empty_cnt} empty strings")
