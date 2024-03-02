@@ -11,7 +11,8 @@ OCCASIONAL_KEYWORDS=("IAE2951","FleetWeek2950")
 LINES_KEYWORDS=("PH_PU_","PU_","Dlg_SC_","SC_ac_","SC_lz_")
 
 data = {'General':{},'Dialog':{}}
-with open(INPUT_DATAPATH + INPUT_FILENAME, "r", encoding="utf-8-sig") as f:
+with open(INPUT_DATAPATH + INPUT_FILENAME, "r", encoding="utf-8-sig", errors='ignore') as f:
+#with open(INPUT_DATAPATH + INPUT_FILENAME, "r", encoding="windows-1254") as f:
     tmp_str = f.read()
 
 
