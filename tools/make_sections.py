@@ -6,7 +6,7 @@ OUTPUT_FILENAME = "global.ini"
 
 
 # originated from mconfig.ini, temporary configurations.
-EXCLUDE_KEYWORDS=("[PH]","WIP","(PH)","*DELETE THIS*","DO NOT USE,PLACEHOLDER","[DEBUG]","placeholder","Placeholder","@","*DEPRECIATED*")
+EXCLUDE_KEYWORDS=("[PH]","WIP","(PH)","*DELETE THIS*","DO NOT USE,PLACEHOLDER","[DEBUG]","placeholder","Placeholder","*DEPRECIATED*")
 OCCASIONAL_KEYWORDS=("IAE2951","FleetWeek2950")
 LINES_KEYWORDS=("PH_PU_","PU_","Dlg_SC_","SC_ac_","SC_lz_")
 
@@ -23,6 +23,7 @@ for line in tmp_str.splitlines():
 
     if (
         context.endswith(',P')                                                      # New Placeholder format since 3.20
+        or text.startswith('@')                                                      # Old Placeholder format for very legacy
         or  any(exclude_keyword in text for exclude_keyword in EXCLUDE_KEYWORDS)    # Old Placeholder formats for legacy
     ):
         placeholder_cnt += 1
