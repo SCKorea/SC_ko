@@ -31,20 +31,10 @@ for line in tmp_str.splitlines():
     (context,text)=line.split('=',1)
     original_data[context]=text
 
-# workaround - exclude keywords related with 3d glyphs
-exclude_keywords=[]
-with open("3dkeywords.txt", "r", encoding="utf-8-sig", errors='ignore') as f:
-    for line in f.readlines():
-        exclude_keywords.append(line[:-1])
-exclude_keywords = tuple(exclude_keywords)
-
 # writes into file
 with open(OUTPUT_DATAPATH + OUTPUT_FILENAME, "w", encoding="utf-8-sig") as f:
     for keyword in sorted(original_data.keys()):
-        if keyword.startswith(exclude_keywords):    # workaround - exclude keywords related with 3d glyphs
-            print(keyword)
-            f.write(f"{keyword}={original_data[keyword]}\n")
-        elif keyword in translated_data.keys() and len(translated_data[keyword])>0:
+        if keyword in translated_data.keys() and len(translated_data[keyword])>0:
             f.write(f"{keyword}={translated_data[keyword]}\n")
         else:
             f.write(f"{keyword}={original_data[keyword]}\n")
