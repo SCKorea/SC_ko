@@ -1,5 +1,6 @@
 import json
 import os
+import shutil
 from pathlib import Path
 from scdatatools.sc import StarCitizen
 
@@ -8,6 +9,10 @@ SC_LIVE = 'LIVE'
 SC_EPTU = 'EPTU'
 SC_PTU  = 'PTU'
 SC_TECHPREVIEW  = 'TECH-PREVIEW'
+
+# TODO: Get path from config
+PATH_LOC = Path("../Data/Localization")
+LANG_LOC_SRC = "english"
 
 sc_channel = SC_EPTU
 
@@ -41,11 +46,22 @@ def get_versioninfo() -> (str):
         print(f"Warning: Unable to determine version of StarCitizen\n")
     return version_label
 
-sc = StarCitizen(SC_PATH / sc_channel)
-print(f"Opening {sc_channel}")
-# global_str = sc.add_file_to_extract('/Data/Localization/English/global.ini')
-# print(f"Try extracting {global_str}")
-# sc.p4k.extract(global_str,save_to=True)
-sc.p4k.extractall(members = sc.p4k.search("Data/Localization/english/global.ini"), save_to=True)
-os.rename('global.ini',f'global_ref_{get_versioninfo()}.ini')
-print(f"Extracted global.ini of {sc_channel}")
+def get_global():
+    locfilepath = PATH_LOC/LANG_LOC_SRC
+    version_label = get_versioninfo()
+    archive_filepath = locfilepath/f'archive/global_ref_{version_label}.ini'
+
+    sc = StarCitizen(SC_PATH / sc_channel)
+    print(f"Opening {sc_channel} datapack")
+    sc.p4k.extractall(members = sc.p4k.search("Data/Localization/english/global.ini"), save_to=True, path = locfilepath)
+    if archive_filepath.is_file():
+        print(f"Warning: There is already file named {archive_filepath.name}.",end=" ")
+        archive_filepath = archive_filepath.with_name(archive_filepath.stem+"_newer"+archive_filepath.suffix)
+        print(f"write file {archive_filepath.name} instead.")
+        shutil.copy(locfilepath/"global.ini",archive_filepath)
+    else:
+        shutil.copy(locfilepath/"global.ini",archive_filepath)
+    print(f"Extracted global.ini of {sc_channel}. version = {version_label}")
+
+if __name__ == "__main__":
+    get_global()

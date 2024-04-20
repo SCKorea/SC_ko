@@ -19,5 +19,5 @@ Cargo.lock
 __pycache__
 
 # translation related
-Data/Localization/english/old
+Data/Localization/english/archive
 tools/external
