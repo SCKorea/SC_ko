@@ -1,5 +1,5 @@
-import sciniparser
+import scini.parser
 
 if __name__ == "__main__":
-    src_data = sciniparser.read_from_source_file(sectioned=True)
-    sciniparser.write_file_for_weblate(src_data)
+    src_data = scini.parser.read_from_source_file(sectioned=True)
+    scini.parser.write_file_for_weblate(src_data)

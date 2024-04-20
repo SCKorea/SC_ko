@@ -54,6 +54,8 @@ def get_global():
     sc = StarCitizen(SC_PATH / sc_channel)
     print(f"Opening {sc_channel} datapack")
     sc.p4k.extractall(members = sc.p4k.search("Data/Localization/english/global.ini"), save_to=True, path = locfilepath)
+    if not archive_filepath.parent.is_dir():
+        Path.mkdir(archive_filepath.parent)
     if archive_filepath.is_file():
         print(f"Warning: There is already file named {archive_filepath.name}.",end=" ")
         archive_filepath = archive_filepath.with_name(archive_filepath.stem+"_newer"+archive_filepath.suffix)
