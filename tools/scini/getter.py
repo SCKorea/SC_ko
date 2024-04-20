@@ -1,23 +1,23 @@
 import json
 import os
 import shutil
+from enum import Enum
 from pathlib import Path
 from scdatatools.sc import StarCitizen
 
 SC_PATH = Path('/mnt/e/Games/StarCitizen')
-SC_LIVE = 'LIVE'
-SC_EPTU = 'EPTU'
-SC_PTU  = 'PTU'
-SC_TECHPREVIEW  = 'TECH-PREVIEW'
+class SC_Channel(Enum):
+    LIVE = 'LIVE'
+    EPTU = 'EPTU'
+    PTU  = 'PTU'
+    TECHPREVIEW  = 'TECH-PREVIEW'
 
 # TODO: Get path from config
 PATH_LOC = Path("../Data/Localization")
 LANG_LOC_SRC = "english"
 
-sc_channel = SC_EPTU
 
-
-def get_versioninfo() -> (str):
+def get_versioninfo(sc_channel: SC_Channel) -> (str):
     """Got insights from StarFab sources
     Get version and build number string
     """
@@ -31,8 +31,8 @@ def get_versioninfo() -> (str):
 
     version_label = f"{sc_channel}-UNKNOWN" # failsafe string
     for ver_file in TRY_VERSION_FILES:
-        if (Path(SC_PATH) / sc_channel / ver_file).is_file():
-            with (SC_PATH / sc_channel / ver_file).open("r") as f:
+        if (SC_PATH / sc_channel.value / ver_file).is_file():
+            with (SC_PATH / sc_channel.value / ver_file).open("r") as f:
                 # try to read the version info out of the file
                 try:
                     data = json.loads(f.read())["Data"]
@@ -46,13 +46,13 @@ def get_versioninfo() -> (str):
         print(f"Warning: Unable to determine version of StarCitizen\n")
     return version_label
 
-def get_global():
+def get_global(sc_channel: SC_Channel) -> str:
     locfilepath = PATH_LOC/LANG_LOC_SRC
-    version_label = get_versioninfo()
+    version_label = get_versioninfo(sc_channel)
     archive_filepath = locfilepath/f'archive/global_ref_{version_label}.ini'
 
-    sc = StarCitizen(SC_PATH / sc_channel)
-    print(f"Opening {sc_channel} datapack")
+    sc = StarCitizen(SC_PATH / sc_channel.value)
+    print(f"Opening {sc_channel.value} datapack")
     sc.p4k.extractall(members = sc.p4k.search("Data/Localization/english/global.ini"), save_to=True, path = locfilepath)
     if not archive_filepath.parent.is_dir():
         Path.mkdir(archive_filepath.parent)
@@ -63,7 +63,7 @@ def get_global():
         shutil.copy(locfilepath/"global.ini",archive_filepath)
     else:
         shutil.copy(locfilepath/"global.ini",archive_filepath)
-    print(f"Extracted global.ini of {sc_channel}. version = {version_label}")
-
+    print(f"Extracted global.ini of {sc_channel.value}. version = {version_label}")
+    return str(archive_filepath)
 if __name__ == "__main__":
     get_global()

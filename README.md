@@ -16,7 +16,6 @@ master, canary 삭제 예정 (임시 브랜치)
 2. 데이터 전처리
    1. 섹션 분리
    2. Placeholder 제외, 수동 삽입
-   3. 이전 버전과의 추가변경점 생성
 3. weblate 업데이트
 4. 번역 작업
 5. weblate push
@@ -37,11 +36,11 @@ master, canary 삭제 예정 (임시 브랜치)
 - [x] 섹션 분리된 파일을 다시 원본 .ini파일과 같은 형식으로 변환하는 스크립트
 ## Phase 2
 ### 프로세스 자동화
-- translate에 푸시
-  - 원본 파일 추출 (1)
-  - 섹션 추가 전처리 (2)
-- github action: stable rebase
-  - 데이터 후처리 (6)
+- tools/update_src.py
+  - 데이터팩에서 파일 추출
+  - 데이터 전처리
+  - Weblate repo에 커밋
+  - ~~업데이트 라벨링~~: 현재는 수동으로 해야함
 ## Phase 3
 ### fail-safe 및 부수 기능 추가
 - 파일 정합성 테스트 추가

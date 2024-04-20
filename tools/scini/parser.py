@@ -13,7 +13,7 @@ LANG_LOC_TARG = "korean_(south_korea)"
 LANG_WLT_SRC = "en"
 LANG_WLT_TARG = "ko"
 
-def read_from_source_file(path=PATH_LOC/LANG_LOC_SRC, filename="global.ini", sectioned=True) -> dict:
+def read_from_source_file(path: Path=PATH_LOC/LANG_LOC_SRC, filename: str="global.ini", sectioned: bool=True) -> dict:
     """read original source file
     @sectioned: split into sections by its prefixes, used for making a readable .ini file
     """
@@ -51,7 +51,7 @@ def read_from_source_file(path=PATH_LOC/LANG_LOC_SRC, filename="global.ini", sec
     print(f"Processing with excluding {placeholder_cnt} Placeholders, {empty_cnt} empty strings")
     return sectioned_data
 
-def read_from_weblate_file(path=PATH_WEBLATE/LANG_WLT_TARG, filename = "global.ini") -> dict:
+def read_from_weblate_file(path: Path=PATH_WEBLATE/LANG_WLT_TARG, filename: str="global.ini") -> dict:
     """reads from weblate translation file"""
     result_data = {}
     with open(path / filename, "r", encoding="utf-8-sig") as f:
@@ -68,7 +68,7 @@ def read_from_weblate_file(path=PATH_WEBLATE/LANG_WLT_TARG, filename = "global.i
 
     return result_data
 
-def write_file_for_weblate(data,path=PATH_WEBLATE/LANG_WLT_SRC, filename="global.ini") -> str:
+def write_file_for_weblate(data: dict,path: Path=PATH_WEBLATE/LANG_WLT_SRC, filename: str="global.ini") -> str:
     # writes into file
     with open(path / filename, "w", encoding="utf-8-sig") as f:
         for section in data.keys():
@@ -77,7 +77,7 @@ def write_file_for_weblate(data,path=PATH_WEBLATE/LANG_WLT_SRC, filename="global
                 f.write(f'{keyword}={data[section][keyword]}\n')
     return str(path/filename)
 
-def write_file_for_game(target_data, fallback_data, path=PATH_LOC/LANG_LOC_TARG, filename = "global.ini") -> str:
+def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_LOC/LANG_LOC_TARG, filename: str="global.ini") -> str:
     """writes into file for game localized"""
 
     with open(path / filename, "w", encoding="utf-8-sig") as f:
