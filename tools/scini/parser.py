@@ -68,15 +68,16 @@ def read_from_weblate_file(path=PATH_WEBLATE/LANG_WLT_TARG, filename = "global.i
 
     return result_data
 
-def write_file_for_weblate(data,path=PATH_WEBLATE/LANG_WLT_SRC, filename="global.ini"):
+def write_file_for_weblate(data,path=PATH_WEBLATE/LANG_WLT_SRC, filename="global.ini") -> str:
     # writes into file
     with open(path / filename, "w", encoding="utf-8-sig") as f:
         for section in data.keys():
             f.write(f'[{section}]\n')
             for keyword in data[section]:
                 f.write(f'{keyword}={data[section][keyword]}\n')
+    return str(path/filename)
 
-def write_file_for_game(target_data, fallback_data, path=PATH_LOC/LANG_LOC_TARG, filename = "global.ini"):
+def write_file_for_game(target_data, fallback_data, path=PATH_LOC/LANG_LOC_TARG, filename = "global.ini") -> str:
     """writes into file for game localized"""
 
     with open(path / filename, "w", encoding="utf-8-sig") as f:
@@ -85,6 +86,7 @@ def write_file_for_game(target_data, fallback_data, path=PATH_LOC/LANG_LOC_TARG,
                 f.write(f"{keyword}={target_data[keyword]}\n")
             else:
                 f.write(f"{keyword}={fallback_data[keyword]}\n")
+    return str(path/filename)
 
 if __name__ == "__main__":
     print("library for make_sections, merge_sections\nUse them!")
