@@ -16,6 +16,7 @@ Cargo.lock
 
 # python related
 **/venv
+__pycache__
 
 # translation related
 Data/Localization/english/old

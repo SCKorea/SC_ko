@@ -1,0 +1,90 @@
+from pathlib import Path
+
+# TODO: move these configs to .ini file
+# originated from mconfig.ini, temporary configurations.
+EXCLUDE_KEYWORDS=("[PH]","WIP","(PH)","*DELETE THIS*","DO NOT USE,PLACEHOLDER","[DEBUG]","placeholder","Placeholder","*DEPRECIATED*")
+# OCCASIONAL_KEYWORDS=("IAE2951","FleetWeek2950")   # currently unused
+LINES_KEYWORDS=("PH_PU_","PU_","Dlg_SC_","SC_ac_","SC_lz_")
+
+PATH_WEBLATE = Path("../Weblate")
+PATH_LOC = Path("../Data/Localization")
+LANG_LOC_SRC = "english"
+LANG_LOC_TARG = "korean_(south_korea)"
+LANG_WLT_SRC = "en"
+LANG_WLT_TARG = "ko"
+
+def read_from_source_file(path=PATH_LOC/LANG_LOC_SRC, filename="global.ini", sectioned=True) -> dict:
+    """read original source file
+    @sectioned: split into sections by its prefixes, used for making a readable .ini file
+    """
+
+    with open(path / filename, "r", encoding="utf-8-sig", errors='ignore') as f:
+        tmp_str = f.read()
+
+    raw_data = {}
+    for line in tmp_str.splitlines():
+        (context,text)=line.split('=',1)
+        raw_data[context]=text
+
+    if not sectioned:
+        return raw_data
+
+    sectioned_data = {'General':{},'Dialog':{}}
+    placeholder_cnt = 0
+    empty_cnt = 0
+    for context,text in raw_data.items():
+        if (
+            context.endswith(',P')                                                      # New Placeholder format since 3.20
+            or text.startswith('@')                                                     # Old Placeholder format for very legacy
+            or  any(exclude_keyword in text for exclude_keyword in EXCLUDE_KEYWORDS)    # Old Placeholder formats for legacy
+        ):
+            placeholder_cnt += 1
+            continue                                    # exclude placeholder segments  TODO: make config for this condition
+        if len(text) < 1:                               # exclude empty segments
+            empty_cnt += 1
+            continue
+
+        if not context.startswith(LINES_KEYWORDS):      # split sections by LINES_KEYWORDS
+            sectioned_data['General'][context]=text
+        else:
+            sectioned_data['Dialog'][context]=text
+    print(f"Processing with excluding {placeholder_cnt} Placeholders, {empty_cnt} empty strings")
+    return sectioned_data
+
+def read_from_weblate_file(path=PATH_WEBLATE/LANG_WLT_TARG, filename = "global.ini") -> dict:
+    """reads from weblate translation file"""
+    result_data = {}
+    with open(path / filename, "r", encoding="utf-8-sig") as f:
+        tmp_str = f.read()
+
+    for line in tmp_str.splitlines():
+        if line.startswith('['):        # exclude section name
+            continue
+
+        (context,text)=line.split('=',1)
+        if context[-1] == ' ' and text[0] == ' ':       # WORKAROUND: weblate's new segment bug!!
+            context,text=context[:-1],text[1:]
+        result_data[context] = text
+
+    return result_data
+
+def write_file_for_weblate(data,path=PATH_WEBLATE/LANG_WLT_SRC, filename="global.ini"):
+    # writes into file
+    with open(path / filename, "w", encoding="utf-8-sig") as f:
+        for section in data.keys():
+            f.write(f'[{section}]\n')
+            for keyword in data[section]:
+                f.write(f'{keyword}={data[section][keyword]}\n')
+
+def write_file_for_game(target_data, fallback_data, path=PATH_LOC/LANG_LOC_TARG, filename = "global.ini"):
+    """writes into file for game localized"""
+
+    with open(path / filename, "w", encoding="utf-8-sig") as f:
+        for keyword in sorted(fallback_data.keys()):
+            if keyword in target_data.keys() and len(target_data[keyword]) > 0:
+                f.write(f"{keyword}={target_data[keyword]}\n")
+            else:
+                f.write(f"{keyword}={fallback_data[keyword]}\n")
+
+if __name__ == "__main__":
+    print("library for make_sections, merge_sections\nUse them!")
