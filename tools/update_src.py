@@ -17,12 +17,14 @@ datefmt = datetime.date.today().isoformat()
 print(f"Please Bulk edit -> add label")
 print(f"added:{datefmt} or (changed:{datefmt} and change_action:\"Source string changed\")")
 
+# TODO: add argv options
 repo = Repo('../')
 repo.git.pull()
 repo.git.add(file_updated)
 repo.git.add(file_source)
-repo.git.commit('-m', f'Update source text to {scini.getter.get_versioninfo(sc_channel)}')
-repo.git.push('origin','orig')
+# repo.git.commit('-m', f'Update source text to {scini.getter.get_versioninfo(sc_channel)}')
+print(f'Commit message: Update source text to {scini.getter.get_versioninfo(sc_channel)}')
+# repo.git.push('origin','orig')
 
 # TODO:
 # weblate API to pull repo, labeling
