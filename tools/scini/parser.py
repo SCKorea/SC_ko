@@ -29,26 +29,26 @@ def read_from_source_file(path: Path=PATH_LOC/LANG_LOC_SRC, filename: str="globa
     if not sectioned:
         return raw_data
 
-    sectioned_data = {'General':{},'Dialog':{}}
+    sectioned_data = {'General':{},'Dialog':{},'Placeholder':{}}
     placeholder_cnt = 0
     empty_cnt = 0
     for context,text in raw_data.items():
+        if len(text) < 1:                               # exclude empty segments
+            empty_cnt += 1
+            continue
+
         if (
             context.endswith(',P')                                                      # New Placeholder format since 3.20
             or text.startswith('@')                                                     # Old Placeholder format for very legacy
             or  any(exclude_keyword in text for exclude_keyword in EXCLUDE_KEYWORDS)    # Old Placeholder formats for legacy
         ):
             placeholder_cnt += 1
-            continue                                    # exclude placeholder segments  TODO: make config for this condition
-        if len(text) < 1:                               # exclude empty segments
-            empty_cnt += 1
-            continue
-
-        if not context.startswith(LINES_KEYWORDS):      # split sections by LINES_KEYWORDS
+            sectioned_data['Placeholder'][context]=text
+        elif not context.startswith(LINES_KEYWORDS):      # split sections by LINES_KEYWORDS
             sectioned_data['General'][context]=text
         else:
             sectioned_data['Dialog'][context]=text
-    print(f"Processing with excluding {placeholder_cnt} Placeholders, {empty_cnt} empty strings")
+    print(f"Processing with {placeholder_cnt} Placeholders, excluding {empty_cnt} empty strings")
     return sectioned_data
 
 def read_from_weblate_file(path: Path=PATH_WEBLATE/LANG_WLT_TARG, filename: str="global.ini") -> dict:
