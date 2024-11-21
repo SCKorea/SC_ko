@@ -60,14 +60,19 @@ def read_from_weblate_file(path: Path=PATH_WEBLATE/LANG_WLT_TARG, filename: str=
     for line in tmp_str.splitlines():
         if line.startswith('['):        # exclude section name
             continue
-
-        (context,text)=line.split('=',1)
-        if len(text) == 0:
-            # pass the empty strings
+        elif len(line) < 1:             # exclude empty line
             continue
-        if context[-1] == ' ' and text[0] == ' ':       # WORKAROUND: weblate's new segment bug!!
-            context,text=context[:-1],text[1:]
-        result_data[context] = text
+        try:
+            (context,text)=line.split('=',1)
+        except ValueError:
+            print(f"ERROR! may be empty string at \"{line}\", ignore this")
+        else:
+            if len(text) == 0:
+                # pass the empty strings
+                continue
+            if context[-1] == ' ' and text[0] == ' ':       # WORKAROUND: weblate's new segment bug!!
+                context,text=context[:-1],text[1:]
+            result_data[context] = text
 
     return result_data
 
