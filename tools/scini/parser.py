@@ -91,7 +91,10 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
     with open(path / filename, "w", encoding="utf-8-sig") as f:
         for keyword in sorted(fallback_data.keys()):
             if keyword in target_data.keys() and len(target_data[keyword]) > 0:
-                f.write(f"{keyword}={target_data[keyword]}\n")
+                if 'text_ui_list_separator' in keyword:          # SEPARATOR has SPACES around text
+                    f.write(f"{keyword}= {target_data[keyword]} \n")
+                else:
+                    f.write(f"{keyword}={target_data[keyword]}\n")
             else:
                 f.write(f"{keyword}={fallback_data[keyword]}\n")
     return str(path/filename)

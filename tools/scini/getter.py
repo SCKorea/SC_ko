@@ -5,7 +5,7 @@ from enum import Enum
 from pathlib import Path
 from scdatatools.sc import StarCitizen
 
-SC_PATH = Path('/mnt/e/Games/StarCitizen')
+SC_PATH = Path('/mnt/c/Games/StarCitizen')
 class SC_Channel(Enum):
     LIVE = 'LIVE'
     EPTU = 'EPTU'
