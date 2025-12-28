@@ -13,6 +13,8 @@ LANG_LOC_TARG = "korean_(south_korea)"
 LANG_WLT_SRC = "en"
 LANG_WLT_TARG = "ko"
 
+LOCATION_FILENAME = "locations.txt"
+
 def read_from_source_file(path: Path=PATH_LOC/LANG_LOC_SRC, filename: str="global.ini", sectioned: bool=True) -> dict:
     """read original source file
     @sectioned: split into sections by its prefixes, used for making a readable .ini file
@@ -85,19 +87,45 @@ def write_file_for_weblate(data: dict,path: Path=PATH_WEBLATE/LANG_WLT_SRC, file
                 f.write(f'{keyword}={data[section][keyword]}\n')
     return str(path/filename)
 
-def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_LOC/LANG_LOC_TARG, filename: str="global.ini") -> str:
+def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_LOC/LANG_LOC_TARG, filename: str="global.ini", with_english: bool=False) -> str:
     """writes into file for game localized"""
+    loc_data = {}
+    if with_english:
+        with open(LOCATION_FILENAME, "r", encoding="utf-8-sig") as f:
+            # if there are '=' and data, use them. otherwise use fallback_data
+            loc_data = {
+                k: (v if sep else fallback_data[k])
+                for line in f.read().splitlines()
+                if line.strip() and not line.startswith('#')
+                for k, sep, v in [line.partition('=')]
+            }
 
     with open(path / filename, "w", encoding="utf-8-sig") as f:
         for keyword in sorted(fallback_data.keys()):
-            if keyword in target_data.keys() and len(target_data[keyword]) > 0:
+            if keyword in target_data and len(target_data[keyword]) > 0:
                 if 'text_ui_list_separator' in keyword:          # SEPARATOR has SPACES around text
                     f.write(f"{keyword}= {target_data[keyword]} \n")
                 else:
-                    f.write(f"{keyword}={target_data[keyword]}\n")
+                    if with_english:
+                        if _is_shipname(keyword):
+                            f.write("{}={} [{}]\n".format(keyword, target_data[keyword].strip(' \n'), fallback_data[keyword].strip(' \n')))
+                        elif keyword in loc_data:
+                            f.write("{}={} [{}]\n".format(keyword, target_data[keyword], loc_data[keyword].strip()))
+                        else:
+                            f.write("{}={}\n".format(keyword, target_data[keyword]))
+                    else:
+                        f.write("{}={}\n".format(keyword, target_data[keyword]))
             else:
-                f.write(f"{keyword}={fallback_data[keyword]}\n")
+                f.write("{}={}\n".format(keyword, fallback_data[keyword]))
     return str(path/filename)
+
+def _is_shipname(context: str) -> bool:
+    shipname_keywords = ("vehicle_Name","vehicle_name", "VehicleName")
+    for keyword in shipname_keywords:
+        if (context.startswith(keyword) and not context.endswith("_short"))\
+            or (keyword in context and not context.endswith("Short")):          # TheCollector_ShipMod_F7_Hornet_VehicleName
+            return True
+    return False
 
 if __name__ == "__main__":
     print("library for make_sections, merge_sections\nUse them!")

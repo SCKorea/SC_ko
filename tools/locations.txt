@@ -1,0 +1,508 @@
+stanton2_Shipping_Covalex
+#stanton2_housing_grimhex
+ui_pregame_port_GrimHex_name
+Collector_Station_01_Name=Emporium Dasi
+Collector_Station_02_Name=Emporium Selo
+Collector_Station_03_Name=Emporium Kinga
+FOB_Abandoned_Stanton1_FOB1
+FOB_Abandoned_Stanton1_FOB2
+FOB_Abandoned_Stanton1_FOB3
+FOB_Abandoned_Stanton1_FOB4
+FOB_Abandoned_Stanton1a_FOB1
+FOB_Abandoned_Stanton1a_FOB2
+FOB_Abandoned_Stanton1a_FOB3
+FOB_Abandoned_Stanton1b_FOB1
+FOB_Abandoned_Stanton1b_FOB2
+FOB_Abandoned_Stanton1c_FOB1
+FOB_Abandoned_Stanton1c_FOB2
+FOB_Abandoned_Stanton1d_FOB1
+FOB_Abandoned_Stanton1d_FOB2
+FOB_Abandoned_Stanton2a_FOB1
+FOB_Abandoned_Stanton2a_FOB2
+FOB_Abandoned_Stanton2a_FOB3
+FOB_Abandoned_Stanton2a_FOB4
+FOB_Abandoned_Stanton2b_FOB1
+FOB_Abandoned_Stanton2b_FOB2,P
+FOB_Abandoned_Stanton2b_FOB3,P
+FOB_Abandoned_Stanton2c_FOB1
+FOB_Abandoned_Stanton2c_FOB2
+FOB_Abandoned_Stanton2c_FOB3
+FOB_Abandoned_Stanton3a_FOB1
+FOB_Abandoned_Stanton3a_FOB2
+FOB_Abandoned_Stanton3a_FOB3
+FOB_Abandoned_Stanton3a_FOB4
+FOB_Abandoned_Stanton3a_FOB5
+FOB_Abandoned_Stanton3a_FOB6
+FOB_Abandoned_Stanton3b_FOB1
+FOB_Abandoned_Stanton3b_FOB2
+FOB_Abandoned_Stanton3b_FOB3
+FOB_Abandoned_Stanton3b_FOB4
+FOB_Abandoned_Stanton4_FOB1
+FOB_Abandoned_Stanton4_FOB2
+FOB_Abandoned_Stanton4_FOB3
+FOB_Abandoned_Stanton4_FOB4
+FOB_Abandoned_Stanton4a_FOB1
+FOB_Abandoned_Stanton4a_FOB2
+FOB_Abandoned_Stanton4a_FOB3
+FOB_Abandoned_Stanton4a_FOB4
+FOB_Abandoned_Stanton4b_FOB1
+FOB_Abandoned_Stanton4b_FOB2
+FOB_Abandoned_Stanton4c_FOB1
+FOB_Abandoned_Stanton4c_FOB2
+stanton2_security_kareah=Kareah
+stanton2_transfer_Port_Olisar
+Stanton_Magnus_JPStation
+Stanton_Nyx_JPStation
+Stanton_Pyro_JPStation
+Stanton_Terra_JPStation
+Stanton1
+Stanton1_DerelictSettlement_CuttersRig
+Stanton1_DerelictSettlement_FinnsFolly
+Stanton1_DerelictSettlement_Ludlow
+Stanton1_DerelictSettlement_MakersPoint
+Stanton1_DerelictSettlement_PickersField
+Stanton1_DerelictSettlement_Rappel
+Stanton1_DerelictSettlement_WeepingCove
+Stanton1_DerelictSettlement_Zephyr
+#Stanton1_DistributionCenter_Covalex_01=Covalex Distribution Centre
+Stanton1_DistributionCenter_Criminal_01=Dupree
+#Stanton1_DistributionCenter_Greycat_01
+#Stanton1_DistributionCenter_Greycat_02
+Stanton1_DistributionCenter_Hurston_01=Farnesway
+Stanton1_DistributionCenter_Hurston_02=Cassillo
+Stanton1_DistributionCenter_Sakura_01=Magnolia
+Stanton1_DrugLab_001,P
+Stanton1_HurDynMining_001=Edmond
+Stanton1_HurDynMining_002=Oparei
+Stanton1_HurDynMining_003=Pinewood
+Stanton1_HurDynMining_004=Thedus
+Stanton1_HurDynMining_005=Hadley
+Stanton1_HurDynMining_006=Stanhope
+#Stanton1_HurDynUGF_001=Adlai
+mission_location_stanton_0166=Adlai
+#Stanton1_HurDynUGF_002=Hendricks
+mission_location_stanton_0168=Hendricks
+#Stanton1_HurDynUGF_003=Colfax
+mission_location_stanton_0170=Colfax
+#Stanton1_HurDynUGF_004=Sherman
+mission_location_stanton_0172=Sherman
+#Stanton1_HurDynUGF_005=Elbridge
+mission_location_stanton_0174=Elbridge
+#Stanton1_HurDynUGF_006=Hobart
+mission_location_stanton_0176=Hobart
+#Stanton1_HurDynUGF_007=Millerand
+mission_location_stanton_0178=Millerand
+#Stanton1_HurDynUGF_008=Tompkins
+mission_location_stanton_0180=Tompkins
+#Stanton1_HurDynUGF_009=Breckinridge
+mission_location_stanton_0182=Breckinridge
+#Stanton1_HurDynUGF_010=Zacharias
+mission_location_stanton_0184=Zacharias
+#Stanton1_HurDynUGF_011=Rufus
+mission_location_stanton_0186=Rufus
+#Stanton1_HurDynUGF_012=Tamar
+mission_location_stanton_0188=Tamar
+#Stanton1_HurDynUGF_013=Ishmael
+mission_location_stanton_0190=Ishmael
+#Stanton1_HurDynUGF_014=Damaris
+mission_location_stanton_0192=Damaris
+#Stanton1_HurDynUGF_015=Hiram
+mission_location_stanton_0194=Hiram
+#Stanton1_HurDynUGF_016=Barnabas
+mission_location_stanton_0196=Barnabas
+#Stanton1_Lorville
+ui_pregame_port_Lorville_name
+Stanton1_Racetrack_LorvilleOutskirts
+Stanton1_SalvageYard_001
+Stanton1_SecUGF_001=Bramen
+Stanton1_SecUGF_002=Walker
+Stanton1_SecUGF_003=Brel
+Stanton1_SecUGF_004=McKuen
+Stanton1_SecUGF_005=Stott
+Stanton1_SecUGF_006=Olliff
+Stanton1_SecUGF_007=Franz
+Stanton1_SecUGF_008=Malloy
+Stanton1_SecUGF_009=Sheppard
+Stanton1_SecUGF_010=Cronshaw
+Stanton1_SecUGF_011=Pearce
+Stanton1_SecUGF_012=Bowes
+Stanton1_SecUGF_013=Foster
+Stanton1_SecUGF_014=Giblin
+Stanton1_SecUGF_015=Tillman
+Stanton1_SecUGF_016=Marling
+Stanton1_SecUGF_017=Sims
+Stanton1_SecUGF_018=Baier
+Stanton1_SecUGF_019=Wyatt
+Stanton1_SecUGF_020=Bardie
+Stanton1_SecUGF_021=Newman
+Stanton1_SecUGF_022=Hosley
+Stanton1_SecUGF_023=Bersch
+Stanton1_Transfer
+Stanton1_UGF_secdep_name=Palomar
+Stanton1a
+Stanton1a_HurDynMining_001=Bezdek
+Stanton1a_HurDynMining_002=Lathan
+Stanton1b=Aberdeen
+Stanton1b_Aberdeen_Prison=Klescher
+Stanton1b_Cave_Aband_01=Dobbs
+Stanton1b_EMShelter_Prison=Barton Flats
+Stanton1b_HurDynMining_001=Norgaard
+Stanton1b_HurDynMining_002=Anderson
+Stanton1b_MiningCompound_drlct_001_a=Sloane
+Stanton1b_MiningCompound_drlct_001_b=Sloane
+Stanton1b_MiningCompound_drlct_001_c=Sloane
+Stanton1b_MiningCompound_drlct_001_d=Sloane
+Stanton1b_MiningCompound_drlct_002_a=Reyes
+Stanton1b_MiningCompound_drlct_002_b=Reyes
+Stanton1b_MiningCompound_drlct_002_c=Reyes
+Stanton1b_MiningCompound_drlct_002_d=Reyes
+Stanton1b_OLP_001,P=Ruptura
+Stanton1b_OLP_002=Vivere
+Stanton1c
+Stanton1c_HurDynMining_001=Hahn
+Stanton1c_HurDynMining_002=Perlman
+Stanton1d
+Stanton1d_HurDynMining_001=Woodruff
+Stanton1d_HurDynMining_002=Ryder
+Stanton2
+#Stanton2_Orison
+Stanton2_ProspectPointCluster
+Stanton2_EmpyreanParkCluster
+Stanton2_CloudrestRetreatCluster
+Stanton2_Racetrack_CaplanCircuit
+ui_pregame_port_Orison_name
+Stanton2_Transfer_Seraphim
+Stanton2a
+Stanton2a_EMShelter_001=Julep Ravine
+Stanton2a_EMShelter_002=Flanagan's Ravine
+Stanton2a_EMShelter_003=Ashburn Channel
+Stanton2a_EMShelter_004=Mogote
+Stanton2a_IndyFarmer_001=Gallete Family Farms
+Stanton2a_IndyMine_001=Tram & Myers Mining
+Stanton2a_Rayari_001=Hickes
+Stanton2a_SecUGF_001=Dipur
+Stanton2a_SecUGF_002=Lespin
+Stanton2a_SecUGF_003=Criska
+Stanton2a_SecUGF_004=Birbari
+Stanton2a_SecUGF_005=Chilad
+Stanton2a_SecUGF_006=Saktigar
+Stanton2a_SecUGF_007=Pakote
+Stanton2a_SecUGF_008=Awala
+Stanton2a_SecUGF_009=Kota
+Stanton2a_SecUGF_010=Sharga
+Stanton2a_SecUGF_011=Gandan
+Stanton2a_Stash_001
+Stanton2a_TerraMills_001
+Stanton2b
+Stanton2b_600iSettlement
+#Stanton2b_ArcCorp_001
+#Stanton2b_CRUS_UGF_001
+Stanton2b_Cave_Aband_01=Kudre
+#Stanton2b_DrugUGF_001
+Stanton2b_DrugUGF_002
+#Stanton2b_DrugUGF_003
+Stanton2b_EMShelter_001=Tamdon Plains
+Stanton2b_EMShelter_002=Eager Flats
+Stanton2b_EMShelter_003=Dunlow Ridge
+Stanton2b_EMShelter_004=Wolf Point
+Stanton2b_IndyFarmer_001=Bountiful Harvest Hydroponics
+Stanton2b_IndyMine_001=Kudre
+Stanton2b_OLP_001=Lamina
+Stanton2b_OLP_002=Attritus
+Stanton2b_Racetrack_YadarValley=Yadar
+Stanton2b_SalvageYard_001
+Stanton2b_SecUGF_001=Thaquray
+Stanton2b_SecUGF_002=Moluto
+Stanton2b_SecUGF_003=Prashad
+Stanton2b_SecUGF_004=Tavan
+Stanton2b_SecUGF_005=Ulaga
+Stanton2b_SecUGF_006=Dawu
+Stanton2b_SecUGF_007=Menian
+Stanton2b_SecUGF_008=Yafa
+Stanton2b_SecUGF_009=Erden
+Stanton2b_SecUGF_010=Reawick
+#Stanton2b_Shubin_001
+Stanton2b_Stash_001
+Stanton2c
+Stanton2c_DrugLab_001
+Stanton2c_DrugUGF_002
+Stanton2c_DrugUGF_003
+Stanton2c_DrugUGF_004
+Stanton2c_EMShelter_001=Aston Ridge
+Stanton2c_EMShelter_002=Kosso Basin
+Stanton2c_EMShelter_003=Nakamura Valley
+Stanton2c_EMShelter_004=Talarine Divide
+Stanton2c_IndyMine_001=Benson
+Stanton2c_Racetrack_MinersLament
+Stanton2c_Rayari_001=Deakins
+Stanton2c_SecUGF_001=Opal
+Stanton2c_SecUGF_002=Wan
+Stanton2c_SecUGF_003=Hasik
+Stanton2c_SecUGF_004=Peska
+Stanton2c_SecUGF_005=Iteke
+Stanton2c_SecUGF_006=Walvis
+Stanton2c_SecUGF_007=Klipra
+Stanton2c_SecUGF_008=Moka
+Stanton2c_SecUGF_009=Triolet
+Stanton3
+#Stanton3_Area18
+ui_pregame_port_Area18_name
+Stanton3_Racetrack_SkyScraper
+Stanton3_Transfer
+Stanton3a
+Stanton3a_DrugLab_001
+Stanton3a_DrugUGF_001
+Stanton3a_DrugUGF_002
+#Stanton3a_GRIN_UGF_001,P
+Stanton3a_IndyMine_001
+Stanton3a_IndyMine_002
+#Stanton3a_SecUGF_001
+#Stanton3a_SecUGF_002
+#Stanton3a_SecUGF_003
+#Stanton3a_SecUGF_004
+#Stanton3a_SecUGF_005
+#Stanton3a_SecUGF_006
+#Stanton3a_SecUGF_007
+#Stanton3a_SecUGF_008
+#Stanton3a_SecUGF_009
+#Stanton3a_SecUGF_010
+#Stanton3a_SecUGF_011
+#Stanton3a_Shubin_001
+#Stanton3a_Shubin_002
+Stanton3a_Stash_001
+#Stanton3a_UFG_006
+#Stanton3a_UFG_007
+#Stanton3a_UFG_008
+#Stanton3a_UGF_001
+mission_location_stanton_0223=The Pit
+#Stanton3a_UGF_002
+mission_location_stanton_0224=Wheeler's
+Stanton3a_UGF_003
+Stanton3a_UGF_004
+#Stanton3a_UGF_005
+#Stanton3a_UGF_009
+#Stanton3a_UGF_010
+#Stanton3a_UGF_011
+Stanton3b
+#Stanton3b_ARCC_UGF_001,P
+#Stanton3b_ArcCorp_001
+#Stanton3b_ArcCorp_002
+#Stanton3b_ArcCorp_003
+#Stanton3b_ArcCorp_004
+Stanton3b_DrugUGF_001
+Stanton3b_DrugUGF_002
+Stanton3b_IndyFarmer_001
+Stanton3b_SalvageYard_001
+#Stanton3b_SecUGF_001
+#Stanton3b_SecUGF_002
+#Stanton3b_SecUGF_003
+#Stanton3b_SecUGF_004
+#Stanton3b_SecUGF_005
+#Stanton3b_SecUGF_006
+#Stanton3b_SecUGF_007
+#Stanton3b_SecUGF_008
+#Stanton3b_SecUGF_009
+#Stanton3b_SecUGF_010
+#Stanton3b_UGF_001
+#Stanton3b_UGF_002
+Stanton4
+#Stanton4_CRAS_UGF_001,P
+#Stanton4_CVLX_UGF_001,P
+Stanton4_DerelictSettlement_AstorsClearing
+Stanton4_DerelictSettlement_BloodshotRidge
+Stanton4_DerelictSettlement_Dunboro
+Stanton4_DerelictSettlement_Frostbite
+Stanton4_DerelictSettlement_HarpersPoint
+Stanton4_DerelictSettlement_MorelandHills
+Stanton4_DerelictSettlement_RazorsEdge
+#Stanton4_DistributionCenter_Covalex_01
+#Stanton4_DistributionCenter_CryAstro_01
+#Stanton4_DistributionCenter_CryAstro_02
+#Stanton4_DistributionCenter_Greycat_01
+Stanton4_DistributionCenter_Sakura_01=Goldenrod
+#Stanton4_DistributionCenter_microTech_01
+#Stanton4_DistributionCenter_microTech_02
+#Stanton4_EMShelter_001=Calhoun Pass
+mission_location_stanton_341=Calhoun Pass
+#Stanton4_EMShelter_002=Point Wain
+mission_location_stanton_343=Point Wain
+#Stanton4_EMShelter_003=Nuiqsut
+mission_location_stanton_345=Nuiqsut
+#Stanton4_EMShelter_004=Clear View
+mission_location_stanton_347=Clear View
+#Stanton4_NewBabbage
+ui_pregame_port_NewBabbage_name
+#Stanton4_Rayari_001=Deltana
+mission_location_stanton_353=Deltana
+#Stanton4_Rayari_002=Livengood
+mission_location_stanton_355=Livengood
+Stanton4_ReclaimerSettlement
+#Stanton4_SecUGF_001
+#Stanton4_SecUGF_002
+#Stanton4_SecUGF_003
+#Stanton4_SecUGF_004
+#Stanton4_SecUGF_005
+#Stanton4_SecUGF_006
+#Stanton4_SecUGF_007
+#Stanton4_SecUGF_008
+#Stanton4_SecUGF_009
+#Stanton4_SecUGF_010
+#Stanton4_SecUGF_011
+#Stanton4_SecUGF_012
+#Stanton4_Shubin_001
+#Stanton4_Shubin_002
+#Stanton4_Shubin_003
+#Stanton4_Shubin_004
+Stanton4_Stash_001
+Stanton4_Stash_002
+Stanton4_Transfer
+#Stanton4_UGF_001
+#Stanton4_UGF_002
+#Stanton4_UGF_003
+#Stanton4_UGF_004
+#Stanton4_UGF_005
+#Stanton4_UGF_006
+#Stanton4_UGF_007
+#Stanton4_UGF_008
+#Stanton4_UGF_009
+#Stanton4_UGF_010
+#Stanton4_UGF_011
+Stanton4a
+Stanton4a_DrugLab_001
+#Stanton4a_Rayari_001=Kaltag
+mission_location_stanton_365=Kaltag
+#Stanton4a_Rayari_002=Anvik
+mission_location_stanton_367=Anvik
+#Stanton4a_SecUGF_001=MT SecurityCenter VD9-87R-P
+#Stanton4a_SecUGF_002=MT SecurityCenter 6EE-GVH-9
+#Stanton4a_SecUGF_003=MT SecurityCenter PLM-9YW-Q
+#Stanton4a_SecUGF_004=MT SecurityCenter CTB-B3U-1
+#Stanton4a_SecUGF_005=MT SecurityCenter DXC-25G-L
+#Stanton4a_SecUGF_006=MT SecurityCenter KWS-GPZ-5
+#Stanton4a_SecUGF_007=MT SecurityCenter JWB-D9L-4
+#Stanton4a_SecUGF_008=MT SecurityCenter H36-YBG-R
+#Stanton4a_SecUGF_009=MT SecurityCenter FQ5-URX-8
+#Stanton4a_Shubin_001=Shubin Mining Facility SMCa-6
+#Stanton4a_Shubin_002=Shubin Mining Facility SMCa-8
+#Stanton4a_UGF_001=Shubin Processing Facility SPMC-3 [CLOSED]
+#Stanton4a_UGF_002=Shubin Processing Facility SPMC-5 [CLOSED]
+#Stanton4a_UGF_003=Shubin Processing Facility SPMC-10
+#Stanton4a_UGF_004=Shubin Processing Facility SPMC-11 [CLOSED]
+#Stanton4a_UGF_005=Shubin Processing Facility SPMC-14 [CLOSED]
+#Stanton4a_UGF_006=Shubin Processing Facility SPMC-1
+Stanton4b
+Stanton4b_Racetrack_SnakePit
+#Stanton4b_Rayari_001=McGrath
+mission_location_stanton_373=McGrath
+#Stanton4b_Rayari_002=Cantwell
+mission_location_stanton_375=Cantwell
+Stanton4c=Euterpe
+Stanton4c_IndyFarmer_001
+Stanton4c_Racetrack_Icebreaker
+Stanton4c_SalvageYard_001
+RR_ARC_L1=Wide Forest
+RR_ARC_L2=Lively Pathway
+RR_ARC_L3=Modern Express
+RR_ARC_L4=Faint Glen
+RR_ARC_L5=Yellow Core
+RR_CRU_L1=Ambitious Dream
+RR_CRU_L4=Shallow Fields
+RR_CRU_L5=Beautiful Glen
+RR_HUR_L1=Green Glade
+RR_HUR_L2=Faithful Dream
+RR_HUR_L3=Thundering Express
+RR_HUR_L4=Melodic Fields
+RR_HUR_L5=High Course
+RR_MIC_L1=Shallow Frontier
+RR_MIC_L2=Long Forest
+RR_MIC_L3=Endless Odyssey
+RR_MIC_L4=Red Crossroads
+RR_MIC_L5=Modern Icarus
+#RR_P2_L4
+ui_pregame_port_Checkmate_name
+RR_P3
+RR_P3_L1
+RR_P3_L3
+RR_P5_L2
+RR_P5_L4
+RR_P5_L5
+RR_P6
+RR_P6_L3
+RR_P6_L4
+RR_P6_L5
+#Delamar
+#Delamar_Levski
+ui_pregame_port_Levski_name
+Nyx_Pyro_JPStation
+Nyx_Stanton_JPStation
+Pyro_Nyx_JPStation
+Pyro_Stanton_JPStation
+Pyro1_ASD_Monorail_Compound_1A=Phoenix-I
+Pyro1_ASD_Monorail_Compound_1B=Phoenix-II
+Pyro1_ASD_Monorail_Compound_1C=Phoenix-III
+Pyro1_ASD_Monorail_Compound_2A=Tithonus-I
+Pyro1_ASD_Monorail_Compound_2B=Tithonus-II
+Pyro1_ASD_Monorail_Compound_2C=Tithonus-III
+Pyro1_Outpost_col_m_scrp_otlw_001
+Pyro1_Outpost_col_s_mng_indy_001
+Pyro1_Outpost_col_xs_dpt_otlw_001
+Pyro2
+Pyro2_Outpost_col_m_mng_otlw_002
+Pyro2_Outpost_col_m_scrp_indy_001
+Pyro2_Outpost_col_m_trdp_indy_001
+Pyro2_Outpost_col_s_mng_indy_001
+Pyro2_Outpost_col_s_mng_otlw_001
+Pyro2_Outpost_col_s_trdpst_otlw_001
+Pyro2_Outpost_col_xs_dpt_otlw_001
+Pyro2_Racetrack_FoolsRun
+Pyro3
+Pyro3_Outpost_col_m_frm_indy_001
+Pyro3_Outpost_col_m_hmstd_otlw_001
+Pyro3_Outpost_col_m_mng_indy_001
+Pyro3_Outpost_col_m_trdpst_otlw_006
+Pyro3_Outpost_col_s_frm_otlw_002
+Pyro3_Outpost_col_s_mng_otlw_001
+Pyro3_Outpost_col_s_scrp_otlw_002
+Pyro3_Outpost_col_s_trdpst_indy_002
+Pyro3_Outpost_col_xs_dpt_otlw_001
+Pyro3_outpost_col_m_hmstd_indy_001
+Pyro4_Outpost_col_m_scrp_indy_001
+Pyro4_Outpost_col_m_trdpst_indy_001
+Pyro4_Outpost_col_m_trdpst_otlw_001
+Pyro4_Outpost_col_s_trdpst_otlw_001
+Pyro4_Outpost_col_xs_dpt_otlw_001
+Pyro4_ASD_Data_Facility_1=Farro I
+Pyro4_ASD_Data_Facility_10=Farro X
+Pyro4_ASD_Data_Facility_2=Farro II
+Pyro4_ASD_Data_Facility_3=Farro III
+Pyro4_ASD_Data_Facility_4=Farro IV
+Pyro4_ASD_Data_Facility_5=Farro V
+Pyro4_ASD_Data_Facility_6=Farro VI
+Pyro4_ASD_Data_Facility_7=Farro VII
+Pyro4_ASD_Data_Facility_8=Farro VIII
+Pyro4_ASD_Data_Facility_9=Farro IX
+Pyro5a_Ignis
+Pyro5a_OLP_001=Lamina
+Pyro5a_Outpost_col_m_trdpst_otlw_001
+Pyro5a_Outpost_col_s_trdpst_indy_001
+Pyro5b_Outpost_col_m_scrp_otlw_001
+Pyro5b_Vatra
+Pyro5c_Adir
+Pyro5c_Outpost_col_m_hmstd_indy_001
+Pyro5d_Fairo
+Pyro5d_Outpost_col_xs_dpt_otlw_001
+Pyro5e_Fuego
+Pyro5f_Vuur
+Pyro6
+Pyro6_Outpost_col_m_frm_otlw_001
+Pyro6_Outpost_col_m_scrp_otlw_001
+Pyro6_Outpost_col_m_trdpst_indy_001
+Pyro6_Outpost_col_s_frm_indy_001
+Pyro6_Outpost_col_s_frm_otlw_001
+Pyro6_Outpost_col_s_hmstd_otlw_001
+Pyro6_Outpost_col_s_scrp_indy_001
+Pyro6_Outpost_col_s_trdpst_indy_001
+Pyro6_Outpost_col_s_trdpst_otlw_001
+Pyro6_Outpost_col_xs_dpt_otlw_001
+Pyro_asteroidbeltA
+Pyro_ruinstation,P
