@@ -177,8 +177,8 @@ Stanton2a_EMShelter_001=Julep Ravine
 Stanton2a_EMShelter_002=Flanagan's Ravine
 Stanton2a_EMShelter_003=Ashburn Channel
 Stanton2a_EMShelter_004=Mogote
-Stanton2a_IndyFarmer_001=Gallete Family Farms
-Stanton2a_IndyMine_001=Tram & Myers Mining
+Stanton2a_IndyFarmer_001
+Stanton2a_IndyMine_001
 Stanton2a_Rayari_001=Hickes
 Stanton2a_SecUGF_001=Dipur
 Stanton2a_SecUGF_002=Lespin
