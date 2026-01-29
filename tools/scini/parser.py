@@ -98,6 +98,7 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
                 for line in f.read().splitlines()
                 if line.strip() and not line.startswith('#')
                 for k, sep, v in [line.partition('=')]
+                if k in fallback_data   # only use keywords exists in fallback_data
             }
 
     with open(path / filename, "w", encoding="utf-8-sig") as f:
