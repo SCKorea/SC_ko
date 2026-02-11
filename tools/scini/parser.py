@@ -108,8 +108,8 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
                     f.write(f"{keyword}= {target_data[keyword]} \n")
                 else:
                     if with_english:
-                        if _is_shipname(keyword):
-                            f.write("{}={} [{}]\n".format(keyword, target_data[keyword].strip(' \n'), fallback_data[keyword].strip(' \n')))
+                        if _is_shipname(keyword) and target_data[keyword]:
+                            f.write("{}={} [{}]\n".format(keyword, target_data[keyword].strip().replace('\\n', ''), fallback_data[keyword].strip().replace('\\n', '')))
                         elif keyword in loc_data:
                             f.write("{}={} [{}]\n".format(keyword, target_data[keyword], loc_data[keyword].strip()))
                         else:
@@ -124,7 +124,7 @@ def _is_shipname(context: str) -> bool:
     shipname_keywords = ("vehicle_Name","vehicle_name", "VehicleName")
     for keyword in shipname_keywords:
         if (context.startswith(keyword) and not context.endswith("_short"))\
-            or (keyword in context and not context.endswith("Short")):          # TheCollector_ShipMod_F7_Hornet_VehicleName
+            or (context.startswith("TheCollector_ShipMod") and keyword in context and not context.endswith("Short")):          # TheCollector_ShipMod_F7_Hornet_VehicleName
             return True
     return False
 
