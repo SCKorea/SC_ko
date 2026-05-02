@@ -88,7 +88,9 @@ def write_file_for_weblate(data: dict,path: Path=PATH_WEBLATE/LANG_WLT_SRC, file
     return str(path/filename)
 
 def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_LOC/LANG_LOC_TARG, filename: str="global.ini", with_english: bool=False) -> str:
-    """writes into file for game localized"""
+    """writes into file for game localized
+    @with_english: if True, add English text in brackets for ship and location names.
+    """
     loc_data = {}
     if with_english:
         with open(LOCATION_FILENAME, "r", encoding="utf-8-sig") as f:
@@ -106,6 +108,8 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
             if keyword in target_data and len(target_data[keyword]) > 0:
                 if 'text_ui_list_separator' in keyword:          # SEPARATOR has SPACES around text
                     f.write(f"{keyword}= {target_data[keyword]} \n")
+                elif 'text_ui_currency_UEC' in keyword:          # CURRENCY mark have to SPACES AFTER text
+                    f.write(f"{keyword}={target_data[keyword]}   \n")
                 else:
                     if with_english:
                         if _is_shipname(keyword) and target_data[keyword]:
