@@ -3,7 +3,19 @@ import os
 import shutil
 from enum import Enum
 from pathlib import Path
-from scdatatools.sc import StarCitizen
+# from scdatatools.sc import StarCitizen # DEPRICATED: this module is no longer maintained, causing parsing error on p4k. rather use unp4k library.
+import subprocess
+
+def wsl_to_windows(wsl_path_str):
+    """Convert WSL path (/mnt/c/...) to Windows path (C:\\...)"""
+    if isinstance(wsl_path_str, Path):
+        wsl_path_str = str(wsl_path_str)
+    if wsl_path_str.startswith('/mnt/'):
+        parts = wsl_path_str.split('/')
+        drive = parts[2].upper()
+        rest = '\\'.join(parts[3:])
+        return f"{drive}:\\{rest}"
+    return wsl_path_str
 
 SC_PATH = Path('/mnt/c/Games/StarCitizen')
 class SC_Channel(Enum):
@@ -15,6 +27,9 @@ class SC_Channel(Enum):
 # TODO: Get path from config
 PATH_LOC = Path("../Data/Localization")
 LANG_LOC_SRC = "english"
+INI_PATH = Path("Data/Localization/english/global.ini") 
+
+DLL_PATH = Path(__file__).parent.parent / "unp4k/win_release"
 
 
 def get_versioninfo(sc_channel: SC_Channel) -> (str):
@@ -46,24 +61,37 @@ def get_versioninfo(sc_channel: SC_Channel) -> (str):
         print(f"Warning: Unable to determine version of StarCitizen\n")
     return version_label
 
-def get_global(sc_channel: SC_Channel) -> str:
+def get_global(sc_channel: SC_Channel = SC_Channel.LIVE) -> str:
     locfilepath = PATH_LOC/LANG_LOC_SRC
     version_label = get_versioninfo(sc_channel)
     archive_filepath = locfilepath/f'archive/global_ref_{version_label}.ini'
 
-    sc = StarCitizen(SC_PATH / sc_channel.value)
+    p4k_file = SC_PATH / sc_channel.value / "Data.p4k"
+    unp4k_exe = DLL_PATH / "unp4k.exe"
+    
+    # Convert to Windows format for exe
+    p4k_windows = wsl_to_windows(p4k_file)
+    unp4k_windows = wsl_to_windows(unp4k_exe)
+    
     print(f"Opening {sc_channel.value} datapack")
-    sc.p4k.extractall(members = sc.p4k.search("Data/Localization/english/global.ini"), save_to=True, path = locfilepath)
-    if not archive_filepath.parent.is_dir():
-        Path.mkdir(archive_filepath.parent)
-    if archive_filepath.is_file():
-        print(f"Warning: There is already file named {archive_filepath.name}.",end=" ")
-        archive_filepath = archive_filepath.with_name(archive_filepath.stem+"_newer"+archive_filepath.suffix)
-        print(f"write file {archive_filepath.name} instead.")
-        shutil.copy(locfilepath/"global.ini",archive_filepath)
+    result = subprocess.run([unp4k_exe, p4k_windows, str(INI_PATH) ],
+    # result = subprocess.run([unp4k_exe, p4k_windows, "global.ini" ],
+                    capture_output=True, text=True)
+    if result.stderr:
+        print(f"Error extracting global.ini from {sc_channel.value}:\n{result.stderr}")
+        return ""
     else:
-        shutil.copy(locfilepath/"global.ini",archive_filepath)
-    print(f"Extracted global.ini of {sc_channel.value}. version = {version_label}")
-    return str(archive_filepath)
+        if archive_filepath.is_file():
+            print(f"Warning: There is already file named {archive_filepath.name}.",end=" ")
+            archive_filepath = archive_filepath.with_name(archive_filepath.stem+"_newer"+archive_filepath.suffix)
+            print(f"write file {archive_filepath.name} instead.")
+        
+        shutil.move(str(INI_PATH), archive_filepath)
+        shutil.copy(archive_filepath, locfilepath/"global.ini")
+        shutil.rmtree(str(Path(os.getcwd()) / "Data"))
+        print(f"Extracted global.ini of {sc_channel.value}. version = {version_label}")
+        return str(archive_filepath)
+
+
 if __name__ == "__main__":
     get_global()

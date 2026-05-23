@@ -36,7 +36,7 @@ def add_weblate_label(token, query):
     else:
         print(f"Error adding label in Weblate: {response.status_code} - {response.text}")
 
-sc_channel = SC_Channel.PTU
+sc_channel = SC_Channel.LIVE
 use_autocommit = True
 inipath = scini.getter.get_global(sc_channel)
 if inipath.endswith("_newer.ini"):
@@ -48,7 +48,7 @@ file_source = str(scini.parser.PATH_LOC / scini.parser.LANG_LOC_SRC)[3:]
 
 # datefmt = datetime.date.today().isoformat()
 # weblate_query = f"added:{datefmt} or (changed:{datefmt} and change_action:\"Source string changed\")"
-weblate_query = f"added:today or (changed:today and change_action:\"Source string changed\")"       # recent weblate feature: today alias
+weblate_query = f"added:today or (changed:today and change_action:\"Source string changed\")"       # recent weblate feature: today alias added:today or (changed:today and change_action:"Source string changed")
 print(f"Weblate query: \n{weblate_query}")
 
 # Git operations

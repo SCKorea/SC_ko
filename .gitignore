@@ -23,3 +23,6 @@ Data/Localization/english/archive
 tools/external
 Data/Localization/korean_(south_korea)/global.ini
 .weblate_token
+
+# 3rd party program
+tools/unp4k
