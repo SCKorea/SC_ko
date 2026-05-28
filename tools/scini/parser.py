@@ -1,11 +1,11 @@
 from pathlib import Path
+import pickle
 
 # TODO: move these configs to .ini file
 # originated from mconfig.ini, temporary configurations.
 EXCLUDE_KEYWORDS=("[PH]","WIP","(PH)","*DELETE THIS*","DO NOT USE,PLACEHOLDER","[DEBUG]","placeholder","Placeholder","*DEPRECIATED*")
 # OCCASIONAL_KEYWORDS=("IAE2951","FleetWeek2950")   # currently unused
 LINES_KEYWORDS=("PH_PU_","PU_","Dlg_SC_","SC_ac_","SC_lz_")
-
 PATH_WEBLATE = Path("../Weblate")
 PATH_LOC = Path("../Data/Localization")
 LANG_LOC_SRC = "english"
@@ -24,6 +24,7 @@ def read_from_source_file(path: Path=PATH_LOC/LANG_LOC_SRC, filename: str="globa
         tmp_str = f.read()
 
     raw_data = {}
+    leading_trailing_space_text = {}
     for line in tmp_str.splitlines():
         (context,text)=line.split('=',1)
         raw_data[context]=text
@@ -38,6 +39,11 @@ def read_from_source_file(path: Path=PATH_LOC/LANG_LOC_SRC, filename: str="globa
         if len(text) < 1:                               # exclude empty segments
             empty_cnt += 1
             continue
+        
+        if text != text.strip():                        # Check for leading/trailing spaces
+            lstripped = text.lstrip()
+            rstripped = text.rstrip()
+            leading_trailing_space_text[context] = (len(text) - len(lstripped), len(text) - len(rstripped))  # (leading_spaces, trailing_spaces)
 
         if (
             context.endswith(',P')                                                      # New Placeholder format since 3.20
@@ -51,6 +57,11 @@ def read_from_source_file(path: Path=PATH_LOC/LANG_LOC_SRC, filename: str="globa
         else:
             sectioned_data['Dialog'][context]=text
     print(f"Processing with {placeholder_cnt} Placeholders, excluding {empty_cnt} empty strings")
+
+    # Save leading/trailing space info for later use
+    with open("leading_trailing_space_info.pkl", "wb") as f:
+        pickle.dump(leading_trailing_space_text, f)
+
     return sectioned_data
 
 def read_from_weblate_file(path: Path=PATH_WEBLATE/LANG_WLT_TARG, filename: str="global.ini") -> dict:
@@ -72,8 +83,7 @@ def read_from_weblate_file(path: Path=PATH_WEBLATE/LANG_WLT_TARG, filename: str=
             if len(text) == 0:
                 # pass the empty strings
                 continue
-            if context[-1] == ' ' and text[0] == ' ':       # WORKAROUND: weblate's new segment bug!!
-                context,text=context[:-1],text[1:]
+            context,text=context.strip(),text.strip()
             result_data[context] = text
 
     return result_data
@@ -92,6 +102,14 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
     @with_english: if True, add English text in brackets for ship and location names.
     """
     loc_data = {}
+
+    # load leading/trailing space info
+    try:
+        with open("leading_trailing_space_info.pkl", "rb") as f:
+            leading_trailing_space_info = pickle.load(f)
+    except FileNotFoundError:
+        leading_trailing_space_info = {}
+
     if with_english:
         with open(LOCATION_FILENAME, "r", encoding="utf-8-sig") as f:
             # if there are '=' and data, use them. otherwise use fallback_data
@@ -106,8 +124,9 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
     with open(path / filename, "w", encoding="utf-8-sig") as f:
         for keyword in sorted(fallback_data.keys()):
             if keyword in target_data and len(target_data[keyword]) > 0:
-                if 'text_ui_list_separator' in keyword:          # SEPARATOR has SPACES around text
-                    f.write(f"{keyword}= {target_data[keyword]} \n")
+                if keyword in leading_trailing_space_info.keys():          # revert trimmed text to original text with leading/trailing spaces
+                    leading_spaces, trailing_spaces = leading_trailing_space_info[keyword]
+                    f.write(f"{keyword}=" + ' ' * leading_spaces + target_data[keyword] + ' ' * trailing_spaces + "\n")
                 elif 'text_ui_currency_UEC' in keyword:          # CURRENCY mark have to SPACES AFTER text
                     f.write(f"{keyword}={target_data[keyword]}   \n")
                 else:
