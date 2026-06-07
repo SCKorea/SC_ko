@@ -15,6 +15,9 @@ LANG_WLT_TARG = "ko"
 
 LOCATION_FILENAME = "locations.txt"
 
+# Default path for pre-generated mission-rewards BP patch file.
+BP_INI_PATH = PATH_LOC / "mission_rewards_enhancements.ini"
+
 def read_from_source_file(path: Path=PATH_LOC/LANG_LOC_SRC, filename: str="global.ini", sectioned: bool=True) -> dict:
     """read original source file
     @sectioned: split into sections by its prefixes, used for making a readable .ini file
@@ -97,10 +100,44 @@ def write_file_for_weblate(data: dict,path: Path=PATH_WEBLATE/LANG_WLT_SRC, file
                 f.write(f'{keyword}={data[section][keyword]}\n')
     return str(path/filename)
 
-def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_LOC/LANG_LOC_TARG, filename: str="global.ini", with_english: bool=False) -> str:
+def _parse_bp_file(bp_path: Path) -> dict:
+    """Read a pre-generated mission-rewards BP INI file into a dict.
+
+    Each line is ``key=value``; blank lines and ``;``-comment lines are skipped.
+    Returns an empty dict if the file is missing.
+    """
+    if not bp_path.exists():
+        return {}
+    result = {}
+    with open(bp_path, "r", encoding="utf-8-sig") as f:
+        for line in f:
+            line = line.rstrip("\r\n")
+            if not line.strip() or line.strip().startswith(";"):
+                continue
+            if "=" not in line:
+                continue
+            k, _, v = line.partition("=")
+            look_key = k.strip().split(",")[0].strip()
+            if look_key:
+                result[look_key] = v.strip()
+    return result
+
+
+def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_LOC/LANG_LOC_TARG, filename: str="global.ini", with_english: bool=False, bp: Path | str | None=None) -> str:
     """writes into file for game localized
     @with_english: if True, add English text in brackets for ship and location names.
+    @bp: if provided, path to a pre-generated mission_rewards_enhancements.ini
+         whose key→value patches override target_data for those keys.
+         Also accepts a pre-parsed dict for backwards compatibility.
     """
+    # Resolve bp patches
+    if bp is None:
+        bp_patches: dict = {}
+    elif isinstance(bp, dict):
+        bp_patches = bp
+    else:
+        bp_patches = _parse_bp_file(Path(bp))
+
     loc_data = {}
 
     # load leading/trailing space info
@@ -124,21 +161,22 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
     with open(path / filename, "w", encoding="utf-8-sig") as f:
         for keyword in sorted(fallback_data.keys()):
             if keyword in target_data and len(target_data[keyword]) > 0:
+                resolved_text = bp_patches[keyword] if keyword in bp_patches else target_data[keyword]
                 if keyword in leading_trailing_space_info.keys():          # revert trimmed text to original text with leading/trailing spaces
                     leading_spaces, trailing_spaces = leading_trailing_space_info[keyword]
-                    f.write(f"{keyword}=" + ' ' * leading_spaces + target_data[keyword] + ' ' * trailing_spaces + "\n")
+                    f.write(f"{keyword}=" + ' ' * leading_spaces + resolved_text + ' ' * trailing_spaces + "\n")
                 elif 'text_ui_currency_UEC' in keyword:          # CURRENCY mark have to SPACES AFTER text
-                    f.write(f"{keyword}={target_data[keyword]}   \n")
+                    f.write(f"{keyword}={resolved_text}   \n")
                 else:
                     if with_english:
-                        if _is_shipname(keyword) and target_data[keyword]:
-                            f.write("{}={} [{}]\n".format(keyword, target_data[keyword].strip().replace('\\n', ''), fallback_data[keyword].strip().replace('\\n', '')))
+                        if _is_shipname(keyword) and resolved_text:
+                            f.write("{}={} [{}]\n".format(keyword, resolved_text.strip().replace('\\n', ''), fallback_data[keyword].strip().replace('\\n', '')))
                         elif keyword in loc_data:
-                            f.write("{}={} [{}]\n".format(keyword, target_data[keyword], loc_data[keyword].strip()))
+                            f.write("{}={} [{}]\n".format(keyword, resolved_text, loc_data[keyword].strip()))
                         else:
-                            f.write("{}={}\n".format(keyword, target_data[keyword]))
+                            f.write("{}={}\n".format(keyword, resolved_text))
                     else:
-                        f.write("{}={}\n".format(keyword, target_data[keyword]))
+                        f.write("{}={}\n".format(keyword, resolved_text))
             else:
                 f.write("{}={}\n".format(keyword, fallback_data[keyword]))
     return str(path/filename)
@@ -150,6 +188,45 @@ def _is_shipname(context: str) -> bool:
             or (context.startswith("TheCollector_ShipMod") and keyword in context and not context.endswith("Short")):          # TheCollector_ShipMod_F7_Hornet_VehicleName
             return True
     return False
+
+def write_mission_rewards_file(dataforge_dir: Path, base_ini_path: Path | str | None = None,
+                                output_path: Path | str | None = None) -> str:
+    """Generate mission-rewards BP patch INI from DataForge XMLs and write it.
+
+    Reads the English source global.ini from *base_ini_path* (default:
+    ``PATH_LOC / LANG_LOC_SRC / "global.ini"``), passes it to
+    ``missions.build_mission_rewards()``, and writes the result as a flat
+    ``key=value`` INI to *output_path* (default: ``BP_INI_PATH``).
+
+    Returns the path to the written file.
+    """
+    import scini.missions
+
+    if base_ini_path is None:
+        base_ini_path = PATH_LOC / LANG_LOC_SRC / "global.ini"
+    if output_path is None:
+        output_path = BP_INI_PATH
+
+    base_ini_path = Path(base_ini_path)
+    output_path = Path(output_path)
+
+    # Read the English source as a flat dict
+    base_ini = read_from_source_file(path=base_ini_path.parent,
+                                     filename=base_ini_path.name,
+                                     sectioned=False)
+
+    # Generate patches
+    patches = scini.missions.build_mission_rewards(dataforge_dir, base_ini)
+
+    # Write as flat INI
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(output_path, "w", encoding="utf-8-sig") as f:
+        for k in sorted(patches.keys()):
+            f.write(f"{k}={patches[k]}\n")
+
+    print(f"Written {len(patches)} mission-reward entries → {output_path}")
+    return str(output_path)
+
 
 if __name__ == "__main__":
     print("library for make_sections, merge_sections\nUse them!")

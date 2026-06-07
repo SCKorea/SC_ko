@@ -37,11 +37,15 @@ def add_weblate_label(token, query):
         print(f"Error adding label in Weblate: {response.status_code} - {response.text}")
 
 sc_channel = SC_Channel.LIVE
-use_autocommit = True
+use_autocommit = False
 inipath = scini.getter.get_global(sc_channel)
 if inipath.endswith("_newer.ini"):
     print("The Game data did not updated! aborting updates data.")
     exit(0)
+
+# Extract DataForge cache (for mission-reward BP enhancements)
+scini.getter.get_datacore(sc_channel)
+
 orig_data = scini.parser.read_from_source_file(sectioned=True)          # this line can be executed manually by calling make_sections.py
 file_updated = scini.parser.write_file_for_weblate(data=orig_data)[3:]  # exclude '../'
 file_source = str(scini.parser.PATH_LOC / scini.parser.LANG_LOC_SRC)[3:]

@@ -1,0 +1,113 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Overview
+
+This is a toolset for the SCKorea Weblate localization project — extracting, processing, and publishing Korean translations of Star Citizen's `global.ini` localization file. Scripts run from the `tools/` directory (this repo root) and operate on sibling directories: `../Data/Localization/` (game files) and `../Weblate/` (translation files).
+
+## Setup
+
+```bash
+# Activate the virtual environment (always required)
+source venv/bin/activate
+
+# Install dependencies (if needed)
+pip install -r requirements.txt
+```
+
+The `.weblate_token` file in the repo root holds the Weblate API token. It must exist for `update_src.py`.
+
+## Key Scripts and Their Role
+
+**Source update pipeline** (run in order when a new SC patch releases):
+
+1. `python update_src.py` — Extracts `global.ini` from the game's `Data.p4k` archive via `unp4k`, writes source strings to `../Weblate/en/global.ini`, and generates a git commit message. Also extracts DataForge entity XMLs (via `unforge.cli.exe` → `../Data/Datacore/`). Set `sc_channel` and `use_autocommit` at the top of the file.
+
+
+**Translation export pipeline** (run when building a game-ready Korean file):
+
+2. `python merge_sections.py` — Reads the Weblate Korean translation (`../Weblate/ko/global.ini`) and English source, then writes `../Data/Localization/korean_(south_korea)/global.ini` for use in-game. Uses `leading_trailing_space_info.pkl` to restore original spacing. Pass `with_english=True` in the function call to append English names in brackets for ships/locations. Pass `--bp` to apply mission reward enhancements (details, blueprint lists, XP tags).
+
+**Utilities:**
+
+- `python sanitize_original.py` — Removes untranslated (identical to English source) strings from the Korean Weblate file, outputting `global_out.ini`.
+- `for_smartcat-make_tbx_from_xls.py` — One-off script to convert an Excel glossary export from Smartcat into TBX format.
+- `pretranslate/ollama-pretranslate.py` — Stub for Ollama-based pre-translation (incomplete).
+
+## Architecture
+
+### `scini/` package
+
+The core library. All scripts above import from it.
+
+- **`getter.py`** — Extracts raw data from `Data.p4k` using bundled binaries in `unp4k/win_release/`. Handles WSL↔Windows path conversion.
+  - `get_global(sc_channel)` — extracts `global.ini` from p4k. Archives versioned snapshots, copies to active location.
+  - `get_datacore(sc_channel)` —  using `get_datacore_raw` and `unforge_datacore`, make filtered cache at `DATAFORGE_PATH/archive/<version>/`. Skips if version directory already exists.
+  - `get_datacore_raw(sc_channel, out_dir)` — extracts DataForge entity XMLs: `unp4k.exe .dcb` at `DATAFORGE_PATH/extracted`
+  - `unforge_datacore(dcb_path)` — use `unforge.cli.exe` to extract dcb file to xml 
+  - `is_datacore_processed(sc_channel)` — datacore version check.
+  - `DATAFORGE_PATH` / `DATAFORGE_KEEP_SUBPATHS` — cache location and subtree filter.
+- **`parser.py`** — Reads/writes `.ini` files and orchestrates BP generation. Key functions:
+  - `read_from_source_file()` — parses `global.ini`, splits into `General`/`Dialog`/`Placeholder` sections, saves spacing metadata
+  - `read_from_weblate_file()` — reads the translated Weblate `.ini`
+  - `write_file_for_weblate()` — writes the sectioned source for Weblate ingestion
+  - `write_file_for_game(bp=...)` — merges Korean + English fallbacks for game use; `bp` accepts a path to `mission_rewards_enhancements.ini` (or a pre-parsed dict) whose patches override translated text. Restores leading/trailing spaces, optionally appends `[English]` labels
+  - `write_mission_rewards_file(dataforge_dir, base_ini_path, output_path)` — reads English source, calls `missions.build_mission_rewards()`, writes the result as flat `key=value` INI
+  - `_parse_bp_file(path)` — reads a BP INI file into a dict
+  - `BP_INI_PATH` — default path (`../Data/Localization/mission_rewards_enhancements.ini`)
+- **`missions.py`** — Standalone mission-reward enhancement generator (adapted from external/smart-citizen). ~1500 lines, 40 functions, no external dependencies beyond `lxml`.
+  - `build_mission_rewards(dataforge_dir, base_ini) -> dict` — returns `{loc_key: augmented_text}` patches. Reads DataForge XMLs, builds lookups (scitem, reputation, standings, blueprint pools), scans contract generators, augments mission titles with `[BP]`/`[N XP]` tags and descriptions with `MISSION DETAILS`/`POTENTIAL BLUEPRINTS`/`ITEM REWARDS` sections
+  - Internal helpers: spawn classification (75+ keyword table), difficulty parsing, XP extraction, contract generator scanning, blueprint pool lookup, pickle-cached lookups (scitem names/tags, reputation, standings)
+- **`checker.py`** — Django/Weblate check classes deployed to the Weblate server to validate SC-specific variable and parameter formats.
+
+### BP feature — mission reward enhancements
+
+When enabled, mission title and description keys in the game `global.ini` are augmented with gameplay metadata derived from DataForge entity XMLs:
+
+- **Titles** get inline tags: `<EM4>[BP]</EM4>` (blueprint rewards available), `<EM4>[N Rep]</EM4>` (XP range)
+- **Descriptions** get appended sections: Engagement Type, Mission Type (Chain/Starter/Unique), Difficulty, Hostiles/Friendlies/Objectives, Turrets, Reputation XP, Blueprint Reward chance, plus a `POTENTIAL BLUEPRINTS` bullet list per-system/rank-tier
+
+**Workflow:**
+1. `update_src.py` runs → extracts DataForge XMLs
+2. `merge_sections.py --bp` generates BP INI and patches the game output
+
+### Directory layout (relative to `tools/`)
+
+NEVER ATTEMPTS READ those files and their files at directories. they don't have codes and provides the raw texts for the codes.
+
+```
+../Data/Localization/english/global.ini               # Game source (English)
+../Data/Localization/english/archive/                 # Versioned source snapshots
+../Data/Localization/korean_(south_korea)/            # Output for game
+../Data/Localization/mission_rewards_enhancements.ini # BP patch file (pre-generated by update_src.py)
+../Data/Datacore/archive/<version>/libs/foundry/records/            # Cached DataForge entity XMLs
+../Data/Datacore/.lookups/                            # Pickle-cached derived lookups
+../Weblate/en/global.ini                              # Source for Weblate (sectioned)
+../Weblate/ko/global.ini                              # Korean translations from Weblate
+```
+
+### Section classification rules (`parser.py`)
+
+- **Placeholder**: key ends with `,P`, value starts with `@`, or value contains any `EXCLUDE_KEYWORDS`
+- **Dialog**: key starts with `PH_PU_`, `PU_`, `Dlg_SC_`, `SC_ac_`, or `SC_lz_`
+- **General**: everything else
+
+### `locations.txt`
+
+List of in-game location keys whose English names should appear in brackets in the Korean output. Lines with `key=value` override the English; plain lines use the source value; lines starting with `#` are comments.
+
+### `unp4k/`
+
+Submodule/copy of the [unp4k](https://github.com/dolkensp/unp4k) tool. The compiled Windows binaries (`win_release/unp4k.exe`, `win_release/unforge.cli.exe`) are invoked via `subprocess` from WSL with Windows-format paths.
+
+### Rust stubs
+
+`rust_make_sections/` and `rust_merge_sections/` are placeholder Rust rewrites of the Python scripts — currently only contain `Hello, world!` and are not used.
+
+
+### future plans for ai aided pre-translation
+
+This directory is not used currently. don't refer them.
+
+- pretranslate/
