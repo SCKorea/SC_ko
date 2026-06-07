@@ -1568,10 +1568,11 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
                         f"<EM4>청사진 확률:</EM4> {chance_pct}%"
                         if chance_pct < 100 else "<EM4>청사진 확률:</EM4> 확정"
                     )
-                else:
-                    variant_note = ", ".join(bp_variant_names) if bp_variant_names else "버전"
-                    bp_header = f"<EM4>청사진 확률:</EM4> {chance_pct}% ({variant_note})"
-                details_lines.append(bp_header)
+                elif len(bp_variant_names) > 1:
+                    variant_note = ", ".join(bp_variant_names)
+                    bp_header = f"<EM4>청사진 확률:</EM4> {chance_pct}% ({variant_note} 한정)"
+                if bp_header:
+                    details_lines.append(bp_header)
 
                 pools_by_system = mission_blueprints.get(title_key, {})
                 desc_systems = {v[0] for v in desc_variants if v[7]}
@@ -1617,12 +1618,12 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
                 sections.append(f"<{mh_em}>{hdr_details}</{mh_em}>\\n{details_block}")
 
             if any_variant_has_bp and has_blueprints and not all_variants_have_bp and _show("blueprints"):
-                if bp_variant_names:
+                if len(bp_variant_names) > 1:
                     quoted = ", ".join(bp_variant_names)
                     sections.append(
                         f"<EM4>? = {quoted} 버전 임무 보상</EM4>"
                     )
-                else:
+                elif not len(bp_variant_names):
                     sections.append("<EM4>일부 버전의 임무만 청사진 보상 존재</EM4>")
 
             if len(sections) > 1:       # exclude base description-only case
