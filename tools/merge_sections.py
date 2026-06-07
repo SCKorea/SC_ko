@@ -13,17 +13,19 @@ if __name__ == "__main__":
     translated_data = scini.parser.read_from_weblate_file()
 
     if args.bp: #Blueprint release
-    # Generate mission-reward BP patch INI from DataForge cache
-        scini.parser.write_mission_rewards_file(
-            dataforge_dir= scini.getter.DATACORE_PATH / "archive" / scini.getter.get_versioninfo(scini.getter.SC_Channel.LIVE),       # change SC_Channel if you want to generate from other channel
-            base_ini_path=scini.parser.PATH_LOC / scini.parser.LANG_LOC_SRC / "global.ini",
+        # Generate mission-reward BP patches from DataForge cache, using Korean base text
+        mission_patch_data = scini.parser.write_mission_rewards_file(
+            dataforge_dir=scini.getter.DATACORE_PATH / "archive" / scini.getter.get_versioninfo(scini.getter.SC_Channel.LIVE),
+            original_data=original_data,
+            translated_data=translated_data,
         )
 
         scini.parser.write_file_for_game(
             target_data=translated_data,
             fallback_data=original_data,
             with_english=True,
-            bp=scini.parser.BP_INI_PATH,
+            bp=mission_patch_data,
+            filename="global_BP.ini",
         )
     else:   # original release
         scini.parser.write_file_for_game(

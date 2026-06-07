@@ -16,7 +16,7 @@ LANG_WLT_TARG = "ko"
 LOCATION_FILENAME = "locations.txt"
 
 # Default path for pre-generated mission-rewards BP patch file.
-BP_INI_PATH = PATH_LOC / "mission_rewards_enhancements.ini"
+BP_INI_PATH = PATH_LOC / LANG_LOC_TARG / "mission_rewards_enhancements.ini"
 
 def read_from_source_file(path: Path=PATH_LOC/LANG_LOC_SRC, filename: str="global.ini", sectioned: bool=True) -> dict:
     """read original source file
@@ -123,7 +123,7 @@ def _parse_bp_file(bp_path: Path) -> dict:
     return result
 
 
-def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_LOC/LANG_LOC_TARG, filename: str="global.ini", with_english: bool=False, bp: Path | str | None=None) -> str:
+def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_LOC/LANG_LOC_TARG, filename: str="global.ini", with_english: bool=False, bp: dict | Path | str | None=None) -> str:
     """writes into file for game localized
     @with_english: if True, add English text in brackets for ship and location names.
     @bp: if provided, path to a pre-generated mission_rewards_enhancements.ini
@@ -189,43 +189,36 @@ def _is_shipname(context: str) -> bool:
             return True
     return False
 
-def write_mission_rewards_file(dataforge_dir: Path, base_ini_path: Path | str | None = None,
-                                output_path: Path | str | None = None) -> str:
-    """Generate mission-rewards BP patch INI from DataForge XMLs and write it.
+def write_mission_rewards_file(dataforge_dir: Path,
+                               original_data: dict,
+                               translated_data: dict,
+                               output_path: Path | str | None = None) -> dict:
+    """Generate mission-rewards BP patches from DataForge XMLs.
 
-    Reads the English source global.ini from *base_ini_path* (default:
-    ``PATH_LOC / LANG_LOC_SRC / "global.ini"``), passes it to
-    ``missions.build_mission_rewards()``, and writes the result as a flat
-    ``key=value`` INI to *output_path* (default: ``BP_INI_PATH``).
-
-    Returns the path to the written file.
+    Uses *translated_data* (Korean) as the base text for mission entries,
+    falling back to *original_data* (English) for untranslated keys.
+    Writes the result as a flat ``key=value`` INI to *output_path*
+    (default: ``BP_INI_PATH``) and returns the patches dict.
     """
     import scini.missions
 
-    if base_ini_path is None:
-        base_ini_path = PATH_LOC / LANG_LOC_SRC / "global.ini"
     if output_path is None:
         output_path = BP_INI_PATH
-
-    base_ini_path = Path(base_ini_path)
     output_path = Path(output_path)
 
-    # Read the English source as a flat dict
-    base_ini = read_from_source_file(path=base_ini_path.parent,
-                                     filename=base_ini_path.name,
-                                     sectioned=False)
-
-    # Generate patches
+    # Merge: Korean preferred, English fallback for untranslated keys
+    base_ini = {**original_data, **translated_data}
+    # Generate patches using Korean-base text
     patches = scini.missions.build_mission_rewards(dataforge_dir, base_ini)
 
-    # Write as flat INI
+    # Write as flat INI (for caching / inspection)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     with open(output_path, "w", encoding="utf-8-sig") as f:
         for k in sorted(patches.keys()):
             f.write(f"{k}={patches[k]}\n")
 
     print(f"Written {len(patches)} mission-reward entries → {output_path}")
-    return str(output_path)
+    return patches
 
 
 if __name__ == "__main__":

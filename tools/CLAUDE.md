@@ -53,7 +53,7 @@ The core library. All scripts above import from it.
   - `read_from_weblate_file()` — reads the translated Weblate `.ini`
   - `write_file_for_weblate()` — writes the sectioned source for Weblate ingestion
   - `write_file_for_game(bp=...)` — merges Korean + English fallbacks for game use; `bp` accepts a path to `mission_rewards_enhancements.ini` (or a pre-parsed dict) whose patches override translated text. Restores leading/trailing spaces, optionally appends `[English]` labels
-  - `write_mission_rewards_file(dataforge_dir, base_ini_path, output_path)` — reads English source, calls `missions.build_mission_rewards()`, writes the result as flat `key=value` INI
+  - `write_mission_rewards_file(dataforge_dir, original_data, translated_data, output_path)` — merges Korean over English as base text, calls `missions.build_mission_rewards()`, writes flat `key=value` INI, returns patches dict
   - `_parse_bp_file(path)` — reads a BP INI file into a dict
   - `BP_INI_PATH` — default path (`../Data/Localization/mission_rewards_enhancements.ini`)
 - **`missions.py`** — Standalone mission-reward enhancement generator (adapted from external/smart-citizen). ~1500 lines, 40 functions, no external dependencies beyond `lxml`.

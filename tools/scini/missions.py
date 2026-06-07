@@ -15,40 +15,42 @@ from pathlib import Path
 from lxml import etree as ET
 
 logger = logging.getLogger(__name__)
+logging.basicConfig(
+    format='%(asctime)s %(levelname)-8s [%(filename)s:%(lineno)d] %(message)s',
+    datefmt='%Y-%m-%dT%H:%M:%S',
+    level=logging.DEBUG, filename="missions_py.log", filemode="w")
 
 # ── Path helpers ───────────────────────────────────────────────────────────────
 
 ENHANCEMENT_SEPARATOR = "\\n\\n--- STATS ---\\n"
-MISSION_SEPARATOR = "\\n\\n<EM3>MISSION DETAILS</EM3>\\n"
+MISSION_SEPARATOR = "\\n\\n<EM3>임무 세부내용</EM3>\\n"
 
 _DEFAULT_MISSION_HEADERS = {
-    "details":        "MISSION DETAILS",
-    "blueprints":     "POTENTIAL BLUEPRINTS",
-    "items":          "ITEM REWARDS",
-    "blueprint_data": "BLUEPRINT DATA",
+    "details":        "임무 세부내용",
+    "blueprints":     "청사진 보상",
+    "items":          "아이템 보상",
+    "blueprint_data": "청사진 데이터",
 }
-_DEFAULT_REP_XP_LABEL = "Rep"
+_DEFAULT_REP_XP_LABEL = "평판"
 _DEFAULT_MISSION_HEADER_EM_TAG = "EM3"
 
 # ── Lookup cache versioning ────────────────────────────────────────────────────
 
 _LOOKUP_VERSIONS: dict[str, str] = {
-    "blueprint_pools": "v11",
-    "scitem_lookups": "v7",
+    "blueprint_pools": "v12",
+    "scitem_lookups": "v9",
     "standings": "v2",
 }
 
 
 def _dataforge_cache_key(forge_dir: Path) -> str:
-    stamp = forge_dir / ".p4k_mtime"
-    if stamp.exists():
-        try:
-            return stamp.read_text(encoding="utf-8").strip()
-        except OSError:
-            pass
-    records = forge_dir / "raw" / "libs" / "foundry" / "records"
-    if records.exists():
-        return f"mtime:{int(records.stat().st_mtime)}"
+    """Return a cache key derived from the version-named directory.
+
+    The directory name is the build version label (e.g. sc-alpha-4.0.2_1234567),
+    so a simple directory-exists check serves as both freshness and identity.
+    """
+    if forge_dir.exists():
+        return forge_dir.name
     return "unknown"
 
 
@@ -120,9 +122,9 @@ def _attr(root: ET.Element, tag: str, attr: str, default=None):
 
 def _is_sentinel_loc_ref(ref: str) -> bool:
     """Return True if *ref* is a CIG sentinel '@…' value that carries no real loc key."""
-    return ref in ("@", "@", "@", "@", "@", "@", "@", "@", "@", "@",
-                   "@", "@_", "@PU_", "@PU_ADMIN", "@PU_ADMIN1",
+    return ref in ("@_", "@PU_", "@PU_ADMIN", "@PU_ADMIN1",
                    "@Placeholder", "@PlaceholderB",
+                   "@LOC_PLACEHOLDER", "@LOC_EMPTY", "@LOC_UNINITIALIZED",
                    "@Test", "@Test1", "@test", "@Test_mission_desc",
                    "@default", "@Default", "@DEFAULT",
                    "@UI_YES", "@UI_NO", "@none", "@None", "@NONE",
@@ -131,8 +133,29 @@ def _is_sentinel_loc_ref(ref: str) -> bool:
 
 
 def _loc_key(root: ET.Element) -> str | None:
-    """Return the localization key stored in the __ref attribute of a
-    localizationParams child (CIG's standard layout for items)."""
+    """Return the localization key stored in a Localization child element.
+
+    CIG uses two patterns:
+    1. ``<Localization Name=\"@...\" Description=\"@...\" />`` (scitem entities)
+    2. ``<localizationParams __ref=\"@...\" />``  (legacy, now absent)
+
+    Strategy: try Localization/Description first (the common pattern for
+    component descriptions with Size:/Grade:/Class: info), then
+    Localization/Name, then fall back to the legacy pattern.
+    """
+    # Primary pattern: <Localization Description="@..." .../>
+    for loc in root.findall(".//Localization"):
+        desc = loc.get("Description", "")
+        if desc.startswith("@") and not _is_sentinel_loc_ref(desc):
+            return desc.lstrip("@")
+
+    # Fallback 1: <Localization Name="@..." .../>
+    for loc in root.findall(".//Localization"):
+        name = loc.get("Name", "")
+        if name.startswith("@") and not _is_sentinel_loc_ref(name):
+            return name.lstrip("@")
+
+    # Fallback 2: legacy <localizationParams __ref="@..." />
     loc = root.find(".//localizationParams")
     if loc is not None:
         ref = loc.get("__ref")
@@ -142,6 +165,17 @@ def _loc_key(root: ET.Element) -> str | None:
 
 
 def _loc_name_key(root: ET.Element) -> str | None:
+    """Return the display-name localization key from a Localization child.
+
+    CIG's scitem layout:
+      <Localization Name=\"@item_...\" ShortName=\"@...\" Description=\"@...\" />
+    """
+    for loc in root.findall(".//Localization"):
+        name = loc.get("Name", "")
+        if name.startswith("@") and not _is_sentinel_loc_ref(name):
+            return name.lstrip("@")
+
+    # Legacy fallback
     loc = root.find(".//localizationParams")
     if loc is not None:
         name = loc.get("Name")
@@ -176,9 +210,9 @@ def append_enhancements(existing_value: str, enhancements_block: str,
     if not enhancements_block:
         return existing_value
     for marker in ("\\n\\n--- STATS ---", "\\n\\n<EM3>STATS</EM3>",
-                   "\\n\\n<EM3>MISSION DETAILS</EM3>",
-                   "\\n\\n<EM3>== Stats ==</EM3>", "\\n\\n<EM3>== Mission Details ==</EM3>",
-                   "\\n\\n== Stats ==", "\\n\\n== Mission Details =="):
+                   "\\n\\n<EM3>임무 세부내용</EM3>",
+                   "\\n\\n<EM3>== Stats ==</EM3>", "\\n\\n<EM3>== 임무 세부내용 ==</EM3>",
+                   "\\n\\n== Stats ==", "\\n\\n== 임무 세부내용 =="):
         if marker in existing_value:
             existing_value = existing_value[:existing_value.index(marker)]
             break
@@ -604,20 +638,20 @@ def enhancements_mission(root: ET.Element, reputation_lookup: dict[str, int] | N
     lines = []
     reputation_lookup = reputation_lookup or {}
     try:
-        loc_key = _mission_loc_key(root) or _loc_key(root)
-        lines.append(f"<EM4>Engagement Type:</EM4> {_classify_mission_engagement(loc_key)}")
-        flags = _extract_mission_flags(root)
-        lines.append(f"<EM4>Mission Type:</EM4> {', '.join(flags) if flags else 'Standard'}")
-        difficulty = _extract_difficulty(root)
-        if difficulty:
-            lines.append(f"<EM4>Difficulty (1-7):</EM4> {difficulty}")
+        # loc_key = _mission_loc_key(root) or _loc_key(root)
+        # lines.append(f"<EM4>Engagement Type:</EM4> {_classify_mission_engagement(loc_key)}")
+        # flags = _extract_mission_flags(root)
+        # lines.append(f"<EM4>Mission Type:</EM4> {', '.join(flags) if flags else 'Standard'}")
+        # difficulty = _extract_difficulty(root)
+        # if difficulty:
+        #     lines.append(f"<EM4>Difficulty (1-7):</EM4> {difficulty}")
         total_rep_xp = _extract_mission_xp(root, reputation_lookup)
         if total_rep_xp > 0:
             lines.append(f"<EM4>{rep_xp_label}:</EM4> +{total_rep_xp:,}")
-        lines.extend(_format_spawn_lines(_extract_spawn_counts(root)))
-        turret_info = _extract_turret_info(root)
-        if turret_info:
-            lines.append(f"<EM4>Turrets:</EM4> {turret_info}")
+        # lines.extend(_format_spawn_lines(_extract_spawn_counts(root)))
+        # turret_info = _extract_turret_info(root)
+        # if turret_info:
+        #     lines.append(f"<EM4>Turrets:</EM4> {turret_info}")
     except Exception:
         pass
     return "\\n".join(lines) if lines else ""
@@ -640,7 +674,7 @@ def _pool_rank_label(pool_name: str) -> str:
     m = re.search(r"rank\s?(\d+)to(\d+)", pool_name.lower())
     if m:
         lo, hi = int(m.group(1)), int(m.group(2))
-        return f"Rank {lo}–{hi}"
+        return f"Rank {lo}-{hi}"
     m = re.search(r"rank\s?(\d+)", pool_name.lower())
     if m:
         return f"Rank {int(m.group(1))}"
@@ -658,7 +692,7 @@ def build_blueprint_pool_lookup(
     entity_names: dict[str, str],
     entity_names_by_filename: dict[str, str] | None = None,
     entity_name_tags: dict[str, str] | None = None,
-    name_tag_placement: str = "prepend",
+    name_tag_placement: str = "append",
 ) -> tuple[dict[str, dict[str, list[str]]], dict[str, str]]:
     """Build {pool_uuid: {pool_label: [item_display_name, ...]}}."""
     entity_names_by_filename = entity_names_by_filename or {}
@@ -667,7 +701,23 @@ def build_blueprint_pool_lookup(
     pool_names: dict[str, str] = {}
 
     if not pool_dir.exists() or not bp_dir.exists():
+        logger.warning(f"Blueprint pool dir missing: pool_dir={pool_dir.exists()}, bp_dir={bp_dir.exists()}")
         return pools, pool_names
+
+    # Build index of blueprint UUID -> path for faster lookup.
+    # Blueprint filenames are descriptive (e.g. bp_craft_grin_tractorbeam_s1.xml);
+    # the actual UUID is the __ref attribute on the root element.
+    bp_path_index: dict[str, Path] = {}
+    for bp_xml in bp_dir.rglob("*.xml"):
+        try:
+            bp_root = ET.parse(bp_xml).getroot()
+            bp_ref = bp_root.get("__ref")
+            if bp_ref:
+                bp_path_index[bp_ref] = bp_xml
+        except ET.ParseError:
+            continue
+
+    logger.info(f"Blueprint pool dir: {len(list(pool_dir.rglob('*.xml')))} pool files, {len(bp_path_index)} blueprint files")
 
     for pool_xml in pool_dir.rglob("*.xml"):
         try:
@@ -682,23 +732,38 @@ def build_blueprint_pool_lookup(
         pool_names[pool_uuid] = pool_xml.stem
 
         items: list[str] = []
-        bp_refs = root.findall(".//BlueprintReference")
+        bp_refs = root.findall(".//BlueprintReward")
+        logger.debug(f"Pool {pool_uuid} ({pool_xml.stem}): {len(bp_refs)} BlueprintReward(s)")
         for ref_el in bp_refs:
-            bp_uuid = ref_el.get("ref")
+            bp_uuid = ref_el.get("blueprintRecord")
             if not bp_uuid:
                 continue
-            bp_path = bp_dir / f"{bp_uuid}.xml"
+            # Lookup blueprint XML by UUID (search recursively)
+            bp_path = bp_path_index.get(bp_uuid)
             name = entity_names.get(bp_uuid)
-            if not name and bp_path.exists():
+            if not name and bp_path is not None:
                 try:
                     bp_root = ET.parse(bp_path).getroot()
+                    # entityClass lives on CraftingProcess_Creation child,
+                    # not on the root element.
                     entity_class = bp_root.get("entityClass", "")
+                    if not entity_class:
+                        creation = bp_root.find(".//CraftingProcess_Creation")
+                        if creation is not None:
+                            entity_class = creation.get("entityClass", "")
                     name = entity_names.get(entity_class)
+                    if not name:
+                        # Try displayName on blueprint root
+                        display_name = bp_root.get("displayName", "")
+                        if display_name.startswith("@") and not _is_sentinel_loc_ref(display_name):
+                            name = display_name.lstrip("@")
+                        elif display_name and not display_name.startswith("@"):
+                            name = display_name
                 except ET.ParseError:
                     pass
             if not name and bp_uuid in entity_names_by_filename:
                 name = entity_names_by_filename[bp_uuid]
-            if not name and bp_path.exists():
+            if not name and bp_path is not None:
                 name = _name_from_blueprint_filename(bp_path)
             if name:
                 name = _strip_cig_size_prefix(name)
@@ -709,10 +774,16 @@ def build_blueprint_pool_lookup(
                     else:
                         name = f"{tag} {name}"
                 items.append(name)
+                logger.debug(f"  Blueprint {bp_uuid} -> {name}")
+            else:
+                logger.debug(f"  Blueprint {bp_uuid} -> NO NAME FOUND (bp_path={bp_path})")
         if items:
             items.sort()
             label = _pool_rank_label(pool_xml.stem)
             pools.setdefault(pool_uuid, {})[label] = items
+            logger.info(f"Pool {pool_uuid} ({label}): {len(items)} items")
+        else:
+            logger.warning(f"Pool {pool_uuid} ({pool_xml.stem}): EMPTY - no items resolved")
 
     return pools, pool_names
 
@@ -775,6 +846,7 @@ def scan_contract_generators(
         try:
             root = ET.parse(xml_file).getroot()
         except ET.ParseError:
+            logger.error(f"Failed to parse {xml_file}, skipping.")
             continue
 
         for handler in root.findall(".//ContractGeneratorHandler_Career"):
@@ -985,13 +1057,21 @@ def build_scitem_lookups(
         name_key = _loc_name_key(root)
         if name_key and name_key in loc:
             display_name = loc[name_key]
+            # logger.debug(f"Found name for {ref} via name key: {name_key} → {display_name}")
         else:
+            # logger.debug(f"Not Found name for {ref} via name key: {name_key}, trying displayName attribute")
             display_name = root.get("displayName", "")
-            if display_name.startswith("@"):
+            if display_name.startswith("@") and not _is_sentinel_loc_ref(display_name):
+                ref_key = display_name.lstrip("@")
+                logger.debug(f"{display_name} has with '@': {ref_key}")
+                display_name = loc.get(ref_key, "")
+            elif display_name.startswith("@"):
+                # logger.debug(f"Skipping sentinel displayName for {ref}: {display_name}")
                 display_name = ""
 
         if not display_name:
             display_name = _humanize_key(xml_file.stem)
+            # logger.debug(f"No displayName for {ref}, using humanized filename: {display_name}")
 
         entity_names[ref] = display_name
         entity_names_by_filename[xml_file.stem] = display_name
@@ -1008,7 +1088,7 @@ def build_scitem_lookups(
             continue
         desc_key = _loc_key(root)
         if desc_key and desc_key in loc:
-            tag = _component_name_tag(loc[desc_key], root, config=tag_config)
+            tag = _component_name_tag(loc[desc_key], root, _config=tag_config)
             if tag:
                 entity_name_tags[ref] = tag
 
@@ -1050,6 +1130,10 @@ def scan_entity_dir(
             continue
 
         base_value = (loc or {}).get(key)
+        # ,P placeholder keys: only proceed if there's actual text available
+        if key.endswith(',P') and base_value is None:
+            skipped += 1
+            continue
         is_discovered = base_value is None
         if is_discovered:
             base_value = _synthesize_description(root, xml_file, key)
@@ -1065,10 +1149,6 @@ def scan_entity_dir(
 
         if enhancements_block:
             out[key] = append_enhancements(base_value, enhancements_block, separator)
-            matched += 1
-        elif capture_all or is_discovered:
-            if key not in out:
-                out[key] = base_value
             matched += 1
         else:
             missed += 1
@@ -1088,6 +1168,8 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     Reads DataForge entity XMLs from *dataforge_dir*/raw/libs/foundry/records/.
     *base_ini* is the flat English source dict (key → text).
     """
+    _mdf = ["blueprint_tag", "reputation", "blueprints"] # Candidate: blueprint_tag, mission_type, difficulty, spawns, reputation, blueprints
+
     records = dataforge_dir / "libs" / "foundry" / "records"
     if not records.exists():
         raise FileNotFoundError(
@@ -1177,10 +1259,8 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     print("Generating mission reward enhancements...")
     out: dict[str, str] = {}
 
-    # Default show-all fields
-    _mdf: dict[str, bool] = {}
     def _show(field: str) -> bool:
-        return _mdf.get(field, True)
+        return True if field in _mdf else False
 
     mh_em = _DEFAULT_MISSION_HEADER_EM_TAG
     hdr_details = _DEFAULT_MISSION_HEADERS["details"]
@@ -1219,18 +1299,24 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     # ── Blueprint pools ────────────────────────────────────────────────────
     pool_dir = records / "crafting" / "blueprintrewards"
     bp_dir   = records / "crafting" / "blueprints" / "crafting"
+    logger.info(f"Blueprint dirs: pool_dir={pool_dir} (exists={pool_dir.exists()}), bp_dir={bp_dir} (exists={bp_dir.exists()})")
     blueprint_pools, pool_names = _cached_lookup(
         dataforge_dir, "blueprint_pools",
         lambda: build_blueprint_pool_lookup(
             pool_dir, bp_dir, entity_names,
             entity_names_by_filename=entity_names_by_filename,
             entity_name_tags=entity_name_tags,
-            name_tag_placement="prepend",
+            name_tag_placement="append",
         ),
     )
+    logger.info(f"Blueprint pools built: {len(blueprint_pools)} pools, {len(pool_names)} pool names")
+    for pool_uuid, pool_data in blueprint_pools.items():
+        total_items = sum(len(items) for items in pool_data.values())
+        logger.info(f"  Pool {pool_uuid} ({pool_names.get(pool_uuid, 'unknown')}): {len(pool_data)} labels, {total_items} total items")
 
     # ── Contract generators ────────────────────────────────────────────────
     contractgen_dir = records / "contracts" / "contractgenerator"
+    logger.info(f"Contract generator dir: {contractgen_dir} (exists={contractgen_dir.exists()})")
     contractgen_missions, mission_blueprints, mission_bp_chance, mission_items = \
         scan_contract_generators(
             contractgen_dir, reputation_lookup, blueprint_pools, entity_names,
@@ -1238,6 +1324,11 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
             pool_names=pool_names, standings_lookup=standings_lookup,
         )
     logger.info(f"Processed {len(contractgen_missions)} contract generator mission variants")
+    logger.info(f"Mission blueprints: {len(mission_blueprints)} titles with blueprints")
+    for title_key, systems in list(mission_blueprints.items())[:5]:
+        for sys_name, labels in systems.items():
+            total = sum(len(items) for items in labels.values())
+            logger.info(f"  {title_key} @ {sys_name}: {total} blueprint items across {len(labels)} pools")
 
     # ── pu_missions title-to-desc mapping ──────────────────────────────────
     _pu_files: list[Path] = (
@@ -1271,6 +1362,9 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     mission_titles_augmented = 0
     for title_key, variants in contractgen_missions.items():
         base_title = base_ini.get(title_key)
+        # ,P placeholder keys: only proceed if there's actual text available
+        if title_key.endswith(',P') and base_title is None:
+            continue
         is_discovered_title = not base_title
         if is_discovered_title:
             base_title = _humanize_key(title_key)
@@ -1320,9 +1414,10 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
         if len(nonzero_xp) == 1:
             augmented_title += f" <EM4>[{nonzero_xp[0]:,} {rep_xp_label}]</EM4>"
         elif len(nonzero_xp) > 1:
-            augmented_title += f" <EM4>[{min(nonzero_xp):,}–{max(nonzero_xp):,} {rep_xp_label}]</EM4>"
-        out[title_key] = augmented_title
-        mission_titles_augmented += 1
+            augmented_title += f" <EM4>[{min(nonzero_xp):,}-{max(nonzero_xp):,} {rep_xp_label}]</EM4>"
+        if augmented_title != base_title:
+            out[title_key] = augmented_title
+            mission_titles_augmented += 1
 
         # Unique description keys
         unique_desc_keys: list[str] = []
@@ -1332,6 +1427,10 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
                 unique_desc_keys.append(dk)
 
         for desc_key in unique_desc_keys:
+            base_desc = base_ini.get(desc_key)
+            # ,P placeholder keys: only proceed if there's actual text available
+            if desc_key.endswith(',P') and base_desc is None:
+                continue
             desc_variants = [v for v in variants if v[3] == desc_key]
             base_desc = base_ini.get(desc_key)
             if base_desc is None:
@@ -1371,9 +1470,9 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
 
             details_lines = []
             if _show("mission_type"):
-                details_lines.append(f"<EM4>Mission Type:</EM4> {', '.join(all_flags) if all_flags else 'Standard'}")
+                details_lines.append(f"<EM4>미션 종류 :</EM4> {', '.join(all_flags) if all_flags else '일반'}")
             if _show("difficulty") and all_difficulties:
-                details_lines.append(f"<EM4>Difficulty (1-7):</EM4> {all_difficulties[0]}")
+                details_lines.append(f"<EM4>난이도 (1-7):</EM4> {all_difficulties[0]}")
             if _show("spawns"):
                 details_lines.extend(_format_spawn_lines(agg_spawns))
             nonzero_tiers = [(s, f, rn) for s, f, rn in desc_seen_tiers if s > 0]
@@ -1383,7 +1482,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
                     details_lines.append(_rep_reward_line(rn, f"+{sxp:,}", rep_xp_label))
                     if fxp < 0:
                         details_lines.append(
-                            _rep_reward_line("Failure Penalty", f"{fxp:,}", rep_xp_label)
+                            _rep_reward_line("실패 패널티", f"{fxp:,}", rep_xp_label)
                         )
                 elif len(nonzero_tiers) > 1:
                     for i, (sxp, fxp, rn) in enumerate(sorted(nonzero_tiers, key=lambda t: t[0]), 1):
@@ -1397,12 +1496,12 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
                 chance_pct = int(variant_bp_chance * 100)
                 if all_variants_have_bp:
                     bp_header = (
-                        f"<EM4>Blueprint Reward:</EM4> {chance_pct}% chance"
-                        if chance_pct < 100 else "<EM4>Blueprint Reward:</EM4> Guaranteed"
+                        f"<EM4>청사진 보상:</EM4> {chance_pct}%"
+                        if chance_pct < 100 else "<EM4>청사진 보상:</EM4> 보장"
                     )
                 else:
-                    variant_note = ", ".join(bp_variant_names) if bp_variant_names else "select variants"
-                    bp_header = f"<EM4>Blueprint Reward:</EM4> {chance_pct}% chance ({variant_note} only)"
+                    variant_note = ", ".join(bp_variant_names) if bp_variant_names else "변종"
+                    bp_header = f"<EM4>청사진 보상:</EM4> {chance_pct}% ({variant_note})"
                 details_lines.append(bp_header)
 
                 pools_by_system = mission_blueprints.get(title_key, {})
@@ -1452,22 +1551,23 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
                 if bp_variant_names:
                     quoted = ", ".join(bp_variant_names)
                     sections.append(
-                        f"<EM4>? = only the {quoted} variant{'s' if len(bp_variant_names) > 1 else ''} award blueprints</EM4>"
+                        f"<EM4>? = {quoted} 변종 청사진 보상</EM4>"
                     )
                 else:
-                    sections.append("<EM4>? = only some variants award blueprints</EM4>")
+                    sections.append("<EM4>? = 일부 변종 청사진 보상</EM4>")
 
-            new_text = "\\n\\n".join(sections)
-            new_has_bp = f"<{mh_em}>{hdr_blueprints}</{mh_em}>" in new_text
-            existing = out.get(desc_key)
-            if existing is None:
-                out[desc_key] = new_text
-            elif new_has_bp and f"<{mh_em}>{hdr_blueprints}</{mh_em}>" not in existing:
-                logger.debug(
-                    f"Upgrading desc_key {desc_key!r} — earlier title wrote "
-                    f"without blueprints, title_key {title_key!r} has them"
-                )
-                out[desc_key] = new_text
+            if len(sections) > 1:       # exclude base description-only case
+                new_text = "\\n\\n".join(sections)
+                new_has_bp = f"<{mh_em}>{hdr_blueprints}</{mh_em}>" in new_text
+                existing = out.get(desc_key)
+                if existing is None:
+                    out[desc_key] = new_text
+                elif new_has_bp and f"<{mh_em}>{hdr_blueprints}</{mh_em}>" not in existing:
+                    logger.debug(
+                        f"Upgrading desc_key {desc_key!r} — earlier title wrote "
+                        f"without blueprints, title_key {title_key!r} has them"
+                    )
+                    out[desc_key] = new_text
 
     # ── Orphan pu-only desc cleanup ────────────────────────────────────────
     orphans_dropped = 0
@@ -1508,6 +1608,9 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     xp_tag_re = re.compile(r"<EM4>\[\d[\d,]*(?:[–\-]\d[\d,]*)?\s*\w+\]</EM4>")
     for title_key, xps in pu_title_xps.items():
         base_title = base_ini.get(title_key)
+        # ,P placeholder keys: only proceed if there's actual text available
+        if title_key.endswith(',P') and base_title is None:
+            continue
         if not base_title:
             base_title = _humanize_key(title_key)
         current = out.get(title_key, base_title)
@@ -1517,7 +1620,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
         if len(unique_xp) == 1:
             current += f" <EM4>[{unique_xp[0]:,} {rep_xp_label}]</EM4>"
         else:
-            current += f" <EM4>[{min(unique_xp):,}–{max(unique_xp):,} {rep_xp_label}]</EM4>"
+            current += f" <EM4>[{min(unique_xp):,}-{max(unique_xp):,} {rep_xp_label}]</EM4>"
         out[title_key] = current
         mission_titles_augmented += 1
 
