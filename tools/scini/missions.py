@@ -1361,7 +1361,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     # ── Augment titles + descriptions ──────────────────────────────────────
     mission_titles_augmented = 0
     for title_key, variants in contractgen_missions.items():
-        base_title = base_ini.get(title_key)
+        base_title = base_ini.get(title_key) or base_ini.get(title_key + ",P")
         # ,P placeholder keys: only proceed if there's actual text available
         if title_key.endswith(',P') and base_title is None:
             continue
@@ -1432,7 +1432,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
             if desc_key.endswith(',P') and base_desc is None:
                 continue
             desc_variants = [v for v in variants if v[3] == desc_key]
-            base_desc = base_ini.get(desc_key)
+            base_desc = base_ini.get(desc_key) or base_ini.get(desc_key + ",P")
             if base_desc is None:
                 contract_debug = next(
                     (v[9] for v in desc_variants if v[9]), ""
