@@ -23,7 +23,8 @@ logging.basicConfig(
 # ── Path helpers ───────────────────────────────────────────────────────────────
 
 ENHANCEMENT_SEPARATOR = "\\n\\n--- STATS ---\\n"
-MISSION_SEPARATOR = "\\n\\n<EM3>임무 세부내용</EM3>\\n"
+# MISSION_SEPARATOR = "\\n\\n<EM3>임무 세부내용</EM3>\\n"
+MISSION_SEPARATOR = "\\n\\n"
 
 _DEFAULT_MISSION_HEADERS = {
     "details":        "임무 세부내용",
@@ -33,6 +34,15 @@ _DEFAULT_MISSION_HEADERS = {
 }
 _DEFAULT_REP_XP_LABEL = "평판"
 _DEFAULT_MISSION_HEADER_EM_TAG = "EM3"
+_SYSTEM_NAME = {
+    "Stanton": "스탠턴",
+    "Pyro": "파이로",
+    "Nyx": "닉스",
+    "Odin": "오딘",
+    "Castra": "카스트라",
+    "Terra": "테라",
+    "Stanton4a": "칼리오페",
+}
 
 # ── Lookup cache versioning ────────────────────────────────────────────────────
 
@@ -634,24 +644,40 @@ def _extract_turret_info(root: ET.Element) -> str | None:
 
 
 def enhancements_mission(root: ET.Element, reputation_lookup: dict[str, int] | None = None,
-                         rep_xp_label: str = _DEFAULT_REP_XP_LABEL) -> str:
+                         rep_xp_label: str = _DEFAULT_REP_XP_LABEL,
+                         show_fn = None) -> str:
+    """Extract mission stats from pu_missions / legacy mission XML roots.
+
+    *show_fn(field_name)* gates each feature line.  When None (default),
+    every field is shown.  See ``_mdf`` / ``_show`` in
+    ``build_mission_rewards`` for the set of recognised field names.
+    """
+    def _show(field: str) -> bool:
+        return show_fn(field) if show_fn else True
+
     lines = []
     reputation_lookup = reputation_lookup or {}
     try:
-        # loc_key = _mission_loc_key(root) or _loc_key(root)
-        # lines.append(f"<EM4>Engagement Type:</EM4> {_classify_mission_engagement(loc_key)}")
-        # flags = _extract_mission_flags(root)
-        # lines.append(f"<EM4>Mission Type:</EM4> {', '.join(flags) if flags else 'Standard'}")
-        # difficulty = _extract_difficulty(root)
-        # if difficulty:
-        #     lines.append(f"<EM4>Difficulty (1-7):</EM4> {difficulty}")
-        total_rep_xp = _extract_mission_xp(root, reputation_lookup)
-        if total_rep_xp > 0:
-            lines.append(f"<EM4>{rep_xp_label}:</EM4> +{total_rep_xp:,}")
-        # lines.extend(_format_spawn_lines(_extract_spawn_counts(root)))
-        # turret_info = _extract_turret_info(root)
-        # if turret_info:
-        #     lines.append(f"<EM4>Turrets:</EM4> {turret_info}")
+        if _show("engagement_type"):
+            loc_key = _mission_loc_key(root) or _loc_key(root)
+            lines.append(f"<EM4>Engagement Type:</EM4> {_classify_mission_engagement(loc_key)}")
+        if _show("mission_type"):
+            flags = _extract_mission_flags(root)
+            lines.append(f"<EM4>Mission Type:</EM4> {', '.join(flags) if flags else 'Standard'}")
+        if _show("difficulty"):
+            difficulty = _extract_difficulty(root)
+            if difficulty:
+                lines.append(f"<EM4>Difficulty (1-7):</EM4> {difficulty}")
+        if _show("reputation"):
+            total_rep_xp = _extract_mission_xp(root, reputation_lookup)
+            if total_rep_xp > 0:
+                lines.append(f"<EM4>{rep_xp_label}:</EM4> +{total_rep_xp:,}")
+        if _show("spawns"):
+            lines.extend(_format_spawn_lines(_extract_spawn_counts(root)))
+        if _show("turrets"):
+            turret_info = _extract_turret_info(root)
+            if turret_info:
+                lines.append(f"<EM4>Turrets:</EM4> {turret_info}")
     except Exception:
         pass
     return "\\n".join(lines) if lines else ""
@@ -806,10 +832,25 @@ def _build_template_lookup(templates_dir: Path) -> dict[str, ET.Element]:
 
 
 def _variant_label_short(debug_name: str) -> str:
-    """Extract a compact variant label from a contract debugName."""
-    cleaned = re.sub(r"(?i)\bmission\b", "", debug_name)
-    cleaned = re.sub(r"\s+", " ", cleaned).strip()
-    return cleaned or debug_name
+    """Extract a short, human-readable variant label from a contract debugName.
+
+    Strips common family prefixes (Bounty Hunters Guild career / bounties /
+    elimination) so the region or distinguishing token becomes the label.
+    Falls back to the final underscore-separated token for unfamiliar contracts.
+    """
+    if not debug_name:
+        return ""
+    for prefix in (
+        "BountyHuntersGuild_Bounties_",
+        "BountyHuntersGuild_Bounty_",
+        "BountyHuntersGuild_",
+    ):
+        if debug_name.startswith(prefix):
+            tail = debug_name[len(prefix):]
+            logger.debug(f"Stripped prefix '{prefix}' from debugName '{debug_name}' to '{tail.split("_", 1)[0]}'")
+            return tail.split("_", 1)[0]
+    logger.debug(f"No known prefix stripped from debugName '{debug_name}' to '{debug_name.rsplit("_", 1)[-1]}', using fallback")
+    return debug_name.rsplit("_", 1)[-1]
 
 
 def scan_contract_generators(
@@ -918,9 +959,9 @@ def _process_contract(
     system_name = ""
     dn = contract.get("debugName", "") or debug_name
     dn_lower = dn.lower()
-    for sys_name in ("Stanton", "Pyro", "Nyx", "Odin", "Castra", "Terra", "Stanton4a"):
+    for sys_name in _SYSTEM_NAME:
         if sys_name.lower() in dn_lower:
-            system_name = sys_name
+            system_name = _SYSTEM_NAME[sys_name]
             break
 
     # Reputation XP
@@ -937,8 +978,8 @@ def _process_contract(
         if outcome == "Success" and xp > success_xp:
             success_xp = xp
             rep_scope = scope
-        elif outcome == "Failure" and xp < failure_xp:
-            failure_xp = xp
+        elif outcome == "Failure":
+            failure_xp -= xp
 
     # ScenarioProgress fallback
     if success_xp == 0:
@@ -967,30 +1008,29 @@ def _process_contract(
     for bp_reward in contract.findall(".//BlueprintRewards"):
         has_bp = True
         pool_ref = bp_reward.get("blueprintPool", "")
-        chance_el = bp_reward.find(".//BlueprintRewardChance")
-        if chance_el is not None:
-            try:
-                bp_chance = max(bp_chance, float(chance_el.get("value", "1.0")))
-            except (ValueError, TypeError):
-                bp_chance = max(bp_chance, 1.0)
+        try:
+            bp_chance = max(bp_chance, float(bp_reward.get("chance", "1")))
+        except (ValueError, TypeError):
+            bp_chance = max(bp_chance, 1.0)
         if pool_ref and pool_ref in blueprint_pools:
             pools_by_label = blueprint_pools[pool_ref]
             title_pools = mission_blueprints.setdefault(title_key, {})
             title_pools.setdefault(system_name or "(unknown)", {}).update(pools_by_label)
 
-    bp_variant_name = _variant_label_short(debug_name)
+    bp_variant_name = contract.get("debugName", "") or debug_name
 
     # Item rewards
+    null_uuid = "00000000-0000-0000-0000-000000000000"
     items: list[str] = []
     for item_result in contract.findall(".//ContractResult_Item"):
-        item_ref = item_result.get("itemAwardEntityClass", "")
-        if item_ref and item_ref in entity_names:
+        item_ref = item_result.get("entityClass", "")
+        if item_ref and item_ref != null_uuid and item_ref in entity_names:
             name = entity_names[item_ref]
             if name and name not in items:
                 items.append(name)
     for item_award in contract.findall(".//ItemAwardEntityClass"):
-        item_ref = item_award.get("ref", "")
-        if item_ref and item_ref in entity_names:
+        item_ref = item_award.get("entityClass", "")
+        if item_ref and item_ref != null_uuid and item_ref in entity_names:
             name = entity_names[item_ref]
             if name and name not in items:
                 items.append(name)
@@ -1006,6 +1046,12 @@ def _process_contract(
         flags.append("Chain")
     if contract.get("tutorial") == "1":
         flags.append("Starter")
+    # Detect starter missions via missing minStanding requirement
+    # or "Intro" in the contract's debug name.
+    contract_debug = contract.get("debugName", "")
+    if "Intro" in contract_debug or "intro" in contract_debug:
+        if "Starter" not in flags:
+            flags.append("Starter")
     if contract.get("onceOnly") == "1":
         flags.append("Unique")
     if not flags:
@@ -1017,6 +1063,28 @@ def _process_contract(
         bp_variant_name, rank_name,
     )
     missions.setdefault(title_key, []).append(variant)
+
+    # Sub-contracts inherit most data from the parent but override
+    # title/desc keys (e.g. bounty chains with per-target sub-contracts).
+    for sub in contract.findall(".//subContracts/SubContract"):
+        sub_title_el = sub.find(".//ContractStringParam[@param='Title']")
+        sub_desc_el = sub.find(".//ContractStringParam[@param='Description']")
+        sub_title = sub_title_el.get("value", "").lstrip("@") if sub_title_el is not None else ""
+        sub_desc = sub_desc_el.get("value", "").lstrip("@") if sub_desc_el is not None else ""
+        if not sub_title or _is_sentinel_loc_ref("@" + sub_title):
+            continue
+        if _is_sentinel_loc_ref("@" + sub_desc):
+            sub_desc = ""
+        if sub_title not in missions:
+            missions[sub_title] = []
+        missions[sub_title].append(variant)
+        if sub_desc:
+            last_v = missions[sub_title][-1]
+            missions[sub_title][-1] = (
+                last_v[0], last_v[1], last_v[2], sub_desc,
+                last_v[4], last_v[5], last_v[6], last_v[7],
+                last_v[8], last_v[9], last_v[10],
+            )
 
 
 # ── build_scitem_lookups ───────────────────────────────────────────────────────
@@ -1168,7 +1236,8 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     Reads DataForge entity XMLs from *dataforge_dir*/raw/libs/foundry/records/.
     *base_ini* is the flat English source dict (key → text).
     """
-    _mdf = ["blueprint_tag", "reputation", "blueprints"] # Candidate: blueprint_tag, mission_type, difficulty, spawns, reputation, blueprints
+    _mdf = ["blueprint_tag", "reputation", "blueprints"]
+    # _mdf = ["blueprint_tag", "engagement_type", "mission_type", "difficulty", "spawns", "turrets", "reputation", "blueprints"]
 
     records = dataforge_dir / "libs" / "foundry" / "records"
     if not records.exists():
@@ -1274,7 +1343,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     if pu_missions_dir.exists():
         out.update(scan_entity_dir(
             pu_missions_dir,
-            lambda root: enhancements_mission(root, reputation_lookup, rep_xp_label=rep_xp_label),
+            lambda root: enhancements_mission(root, reputation_lookup, rep_xp_label=rep_xp_label, show_fn=_show),
             loc=base_ini, loc_key_fn=_mission_loc_key,
             separator=mission_sep, capture_all=True,
             xml_path_index=xml_path_index, records_dir=records,
@@ -1289,7 +1358,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
         if mission_dir.exists():
             out.update(scan_entity_dir(
                 mission_dir,
-                lambda root: enhancements_mission(root, reputation_lookup, rep_xp_label=rep_xp_label),
+                lambda root: enhancements_mission(root, reputation_lookup, rep_xp_label=rep_xp_label, show_fn=_show),
                 loc=base_ini, separator=mission_sep, capture_all=True,
                 xml_path_index=xml_path_index, records_dir=records,
             ))
@@ -1488,7 +1557,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
                     for i, (sxp, fxp, rn) in enumerate(sorted(nonzero_tiers, key=lambda t: t[0]), 1):
                         line = _rep_reward_line(rn if rn else f"Tier {i}", f"+{sxp:,}", rep_xp_label)
                         if fxp < 0:
-                            line += f" (Failure: {fxp:,})"
+                            line += f" (실패: {fxp:,})"
                         details_lines.append(line)
 
             sections: list[str] = [base_desc]
@@ -1496,12 +1565,12 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
                 chance_pct = int(variant_bp_chance * 100)
                 if all_variants_have_bp:
                     bp_header = (
-                        f"<EM4>청사진 보상:</EM4> {chance_pct}%"
-                        if chance_pct < 100 else "<EM4>청사진 보상:</EM4> 보장"
+                        f"<EM4>청사진 확률:</EM4> {chance_pct}%"
+                        if chance_pct < 100 else "<EM4>청사진 확률:</EM4> 확정"
                     )
                 else:
-                    variant_note = ", ".join(bp_variant_names) if bp_variant_names else "변종"
-                    bp_header = f"<EM4>청사진 보상:</EM4> {chance_pct}% ({variant_note})"
+                    variant_note = ", ".join(bp_variant_names) if bp_variant_names else "버전"
+                    bp_header = f"<EM4>청사진 확률:</EM4> {chance_pct}% ({variant_note})"
                 details_lines.append(bp_header)
 
                 pools_by_system = mission_blueprints.get(title_key, {})
@@ -1551,10 +1620,10 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
                 if bp_variant_names:
                     quoted = ", ".join(bp_variant_names)
                     sections.append(
-                        f"<EM4>? = {quoted} 변종 청사진 보상</EM4>"
+                        f"<EM4>? = {quoted} 버전 임무 보상</EM4>"
                     )
                 else:
-                    sections.append("<EM4>? = 일부 변종 청사진 보상</EM4>")
+                    sections.append("<EM4>일부 버전의 임무만 청사진 보상 존재</EM4>")
 
             if len(sections) > 1:       # exclude base description-only case
                 new_text = "\\n\\n".join(sections)
