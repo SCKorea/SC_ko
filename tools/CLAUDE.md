@@ -56,9 +56,17 @@ The core library. All scripts above import from it.
   - `write_mission_rewards_file(dataforge_dir, original_data, translated_data, output_path)` — merges Korean over English as base text, calls `missions.build_mission_rewards()`, writes flat `key=value` INI, returns patches dict
   - `_parse_bp_file(path)` — reads a BP INI file into a dict
   - `BP_INI_PATH` — default path (`../Data/Localization/mission_rewards_enhancements.ini`)
-- **`missions.py`** — Standalone mission-reward enhancement generator (adapted from external/smart-citizen). ~1500 lines, 40 functions, no external dependencies beyond `lxml`.
+- **`missions/`** package — Mission-reward enhancement generator (adapted from external/smart-citizen). No external dependencies beyond `lxml`. Public API through `__init__.py`:
   - `build_mission_rewards(dataforge_dir, base_ini) -> dict` — returns `{loc_key: augmented_text}` patches. Reads DataForge XMLs, builds lookups (scitem, reputation, standings, blueprint pools), scans contract generators, augments mission titles with `[BP]`/`[N XP]` tags and descriptions with `MISSION DETAILS`/`POTENTIAL BLUEPRINTS`/`ITEM REWARDS` sections
-  - Internal helpers: spawn classification (75+ keyword table), difficulty parsing, XP extraction, contract generator scanning, blueprint pool lookup, pickle-cached lookups (scitem names/tags, reputation, standings)
+  - `append_enhancements(existing_value, enhancements_block, separator=...) -> str` — append enhancement blocks to existing text, stripping old markers
+  - Internal modules (all `_`-prefixed, not for external use):
+    - `_xml_utils.py` — Generic XML helpers (`find_el`, `loc_key`, `is_sentinel_loc_ref`, etc.) and pickle-cached lookup infrastructure (`cached_lookup`, `build_xml_path_index`)
+    - `_spawns.py` — Spawn classification (80+ keyword table), counting, formatting, turret extraction
+    - `_entities.py` — `scan_entity_dir` (generic entity XML → enhancement scanner), `build_scitem_lookups`, `component_name_tag`
+    - `_mission_xml.py` — Mission-specific XML analysis: `enhancements_mission`, difficulty/XP/flags/engagement extraction
+    - `_blueprints.py` — Blueprint pool resolution (`build_blueprint_pool_lookup`)
+    - `_contracts.py` — Contract generator scanning with `MissionVariant` dataclass (replaces old 11-tuple)
+    - `_builder.py` — `build_mission_rewards` orchestrator, phased into: index → lookups → pools → contracts → missions → augment → backfill
 - **`checker.py`** — Django/Weblate check classes deployed to the Weblate server to validate SC-specific variable and parameter formats.
 
 ### BP feature — mission reward enhancements

@@ -1,0 +1,199 @@
+"""Generic XML helpers and caching infrastructure for mission enhancements."""
+
+import logging
+import pickle
+import re
+from collections import defaultdict
+from pathlib import Path
+
+from lxml import etree as ET
+
+logger = logging.getLogger(__name__)
+
+# ── Path helpers ───────────────────────────────────────────────────────────────
+
+ENHANCEMENT_SEPARATOR = "\\n\\n--- STATS ---\\n"
+
+# ── Lookup cache versioning ────────────────────────────────────────────────────
+
+_LOOKUP_VERSIONS: dict[str, str] = {
+    "blueprint_pools": "v12",
+    "scitem_lookups": "v9",
+    "standings": "v2",
+}
+
+
+def _dataforge_cache_key(forge_dir: Path) -> str:
+    """Return a cache key derived from the version-named directory.
+
+    The directory name is the build version label (e.g. sc-alpha-4.0.2_1234567),
+    so a simple directory-exists check serves as both freshness and identity.
+    """
+    if forge_dir.exists():
+        return forge_dir.name
+    return "unknown"
+
+
+def cached_lookup(forge_dir: Path, name: str, builder, extra_key: str = ""):
+    """Memoize *builder* output to cache/dataforge/.lookups/{name}.pkl."""
+    cache_dir = forge_dir / ".lookups"
+    cache_file = cache_dir / f"{name}.pkl"
+    builder_version = _LOOKUP_VERSIONS.get(name, "v1")
+    key = f"{builder_version}:{_dataforge_cache_key(forge_dir)}"
+    if extra_key:
+        key = f"{key}:{extra_key}"
+
+    if cache_file.exists():
+        try:
+            with cache_file.open("rb") as f:
+                stored_key, value = pickle.load(f)
+            if stored_key == key:
+                logger.info(f"Lookup cache hit: {name} ({builder_version})")
+                return value
+            else:
+                logger.info(
+                    f"Lookup cache invalidated: {name} "
+                    f"(stored={stored_key!r}, expected={key!r})"
+                )
+        except (pickle.PickleError, OSError, EOFError, ValueError):
+            pass
+
+    value = builder()
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        with cache_file.open("wb") as f:
+            pickle.dump((key, value), f, protocol=pickle.HIGHEST_PROTOCOL)
+    except (pickle.PickleError, OSError) as e:
+        logger.debug(f"Could not write lookup cache {name}: {e}")
+    return value
+
+
+def build_xml_path_index(records_dir: Path) -> dict[str, list[str]]:
+    """Single-pass walk of records_dir → {rel_posix_subdir: [sorted_abs_path_str, ...]}."""
+    idx: dict[str, list[str]] = defaultdict(list)
+    for xml_file in records_dir.rglob("*.xml"):
+        key = xml_file.parent.relative_to(records_dir).as_posix()
+        idx[key].append(str(xml_file))
+    return {k: sorted(v) for k, v in idx.items()}
+
+
+def index_rglob(xml_path_index: dict, entity_dir: Path, records_dir: Path) -> list[Path]:
+    """Return all XML paths under entity_dir using the pre-built index."""
+    prefix = entity_dir.relative_to(records_dir).as_posix()
+    result: list[Path] = []
+    for key, paths in xml_path_index.items():
+        if key == prefix or key.startswith(prefix + "/"):
+            result.extend(Path(p) for p in paths)
+    return result
+
+
+# ── Generic XML helpers ────────────────────────────────────────────────────────
+
+def find_el(root: ET.Element, tag: str) -> ET.Element | None:
+    return root.find(f".//{tag}")
+
+
+def attr(root: ET.Element, tag: str, attr_name: str, default=None):
+    el = find_el(root, tag)
+    if el is None:
+        return default
+    return el.get(attr_name, default)
+
+
+def is_sentinel_loc_ref(ref: str) -> bool:
+    """Return True if *ref* is a CIG sentinel '@…' value that carries no real loc key."""
+    return ref in ("@_", "@PU_", "@PU_ADMIN", "@PU_ADMIN1",
+                   "@Placeholder", "@PlaceholderB",
+                   "@LOC_PLACEHOLDER", "@LOC_EMPTY", "@LOC_UNINITIALIZED",
+                   "@Test", "@Test1", "@test", "@Test_mission_desc",
+                   "@default", "@Default", "@DEFAULT",
+                   "@UI_YES", "@UI_NO", "@none", "@None", "@NONE",
+                   "@null", "@Null", "@NULL", "@empty", "@Empty", "@EMPTY",
+                   "@na", "@NA", "@n_a", "@N_A")
+
+
+def loc_key(root: ET.Element) -> str | None:
+    """Return the localization key stored in a Localization child element.
+
+    CIG uses two patterns:
+    1. ``<Localization Name=\"@...\" Description=\"@...\" />`` (scitem entities)
+    2. ``<localizationParams __ref=\"@...\" />``  (legacy, now absent)
+
+    Strategy: try Localization/Description first (the common pattern for
+    component descriptions with Size:/Grade:/Class: info), then
+    Localization/Name, then fall back to the legacy pattern.
+    """
+    # Primary pattern: <Localization Description="@..." .../>
+    for loc in root.findall(".//Localization"):
+        desc = loc.get("Description", "")
+        if desc.startswith("@") and not is_sentinel_loc_ref(desc):
+            return desc.lstrip("@")
+
+    # Fallback 1: <Localization Name="@..." .../>
+    for loc in root.findall(".//Localization"):
+        name = loc.get("Name", "")
+        if name.startswith("@") and not is_sentinel_loc_ref(name):
+            return name.lstrip("@")
+
+    # Fallback 2: legacy <localizationParams __ref="@..." />
+    loc = root.find(".//localizationParams")
+    if loc is not None:
+        ref = loc.get("__ref")
+        if ref and ref.startswith("@") and not is_sentinel_loc_ref(ref):
+            return ref.lstrip("@")
+    return None
+
+
+def loc_name_key(root: ET.Element) -> str | None:
+    """Return the display-name localization key from a Localization child.
+
+    CIG's scitem layout:
+      <Localization Name=\"@item_...\" ShortName=\"@...\" Description=\"@...\" />
+    """
+    for loc in root.findall(".//Localization"):
+        name = loc.get("Name", "")
+        if name.startswith("@") and not is_sentinel_loc_ref(name):
+            return name.lstrip("@")
+
+    # Legacy fallback
+    loc = root.find(".//localizationParams")
+    if loc is not None:
+        name = loc.get("Name")
+        if name and name.startswith("@") and not is_sentinel_loc_ref(name):
+            return name.lstrip("@")
+    return None
+
+
+def humanize_key(key: str) -> str:
+    """Best-effort fallback: `Eckhart_Nyx_DefendShip` -> `Eckhart Nyx DefendShip`."""
+    return key.replace("_", " ").strip()
+
+
+def synthesize_description(root: ET.Element, xml_file: Path, key: str) -> str:
+    """Synthesize a human-readable description from XML attributes for keys
+    missing from base.ini."""
+    name = root.get("displayName") or root.get("name") or root.get("Name")
+    if name and name.startswith("@"):
+        name = None
+    if not name:
+        name = humanize_key(xml_file.stem)
+    cls = attr(root, "SEntityComponentDefaultLoadoutParams", "itemType")
+    if cls:
+        return f"{name} ({cls})"
+    return name or key
+
+
+def append_enhancements(existing_value: str, enhancements_block: str,
+                        separator: str = ENHANCEMENT_SEPARATOR) -> str:
+    if existing_value is None:
+        existing_value = ""
+    if not enhancements_block:
+        return existing_value
+    for marker in ("\\n\\n--- STATS ---", "\\n\\n<EM3>STATS</EM3>",
+                   "\\n\\n<EM3>임무 세부내용</EM3>",
+                   "\\n\\n<EM3>== Stats ==</EM3>", "\\n\\n<EM3>== 임무 세부내용 ==</EM3>",
+                   "\\n\\n== Stats ==", "\\n\\n== 임무 세부내용 =="):
+        if marker in existing_value:
+            existing_value = existing_value[:existing_value.index(marker)]
+            break
+    return existing_value + separator + enhancements_block
