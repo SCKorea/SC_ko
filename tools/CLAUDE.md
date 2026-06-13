@@ -70,9 +70,9 @@ The core library. All scripts above import from it.
   - Internal modules (all `_`-prefixed, not for external use):
     - `_xml_utils.py` — Generic XML helpers (`find_el`, `loc_key`, `is_sentinel_loc_ref`, etc.) and pickle-cached lookup infrastructure (`cached_lookup`, `build_xml_path_index`). `is_sentinel_loc_ref` uses `_SENTINEL_LOC_KEYS` frozenset (8 CIG LOC_* sentinels) + `_SENTINEL_EXTRA` frozenset (observed non-LOC sentinels like `@Test`, `@default`, `@null`, etc.), with `lstrip("@")` so both `@LOC_UNINITIALIZED` and bare `LOC_UNINITIALIZED` are rejected.
     - `_spawns.py` — Spawn classification (80+ keyword table), counting, formatting, turret extraction
-    - `_entities.py` — `scan_entity_dir` (generic entity XML → enhancement scanner), `build_scitem_lookups`, `component_name_tag`
+    - `_entities.py` — `scan_entity_dir` (generic entity XML → enhancement scanner), `build_scitem_lookups` (with `_resolve_key` helper for `,P` two-level loc-key fallback), `component_name_tag`
     - `_mission_xml.py` — Mission-specific XML analysis: `enhancements_mission`, difficulty/XP/flags/engagement extraction
-    - `_blueprints.py` — Blueprint pool resolution (`build_blueprint_pool_lookup`)
+    - `_blueprints.py` — Blueprint pool resolution (`build_blueprint_pool_lookup`). Accepts `loc` (base_ini) for `,P`-aware loc-key resolution. Name chain: UUID→entity_class→displayName→filename-stem→`item_Name_<stem>` loc key→`_name_from_blueprint_filename`.
     - `_contracts.py` — Contract generator scanning with `MissionVariant` dataclass. Key structural details (deviations from mission entity XML conventions):
       • **XP**: `ContractResult_LegacyReputation` → child element `contractResultReputationAmounts` (reward UUID; positive=success, negative=failure), with `ContractResult_ScenarioProgress` → `PointsToAward` fallback.
       • **Flags**: Chain/Unique come from **handler-level** elements (`defaultAvailability/onceOnly`, `ContractPrerequisite_CompletedContractTags`), not from contract attributes. Starter detected via `debugName` "Intro".

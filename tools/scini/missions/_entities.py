@@ -113,6 +113,25 @@ def build_scitem_lookups(
         else scitem_dir.rglob("*.xml")
     )
 
+    # Helper: resolve a loc key with ,P two-level fallback.
+    # CIG sometimes puts the display name on the ,P placeholder key while
+    # the base key is empty, or vice versa.  Try both before giving up.
+    def _resolve_key(key: str | None) -> str:
+        if not key:
+            return ""
+        val = loc.get(key)
+        if val:
+            return val
+        if not key.endswith(",P"):
+            val = loc.get(key + ",P")
+            if val:
+                return val
+        else:
+            val = loc.get(key[:-2])
+            if val:
+                return val
+        return ""
+
     for xml_file in xml_files:
         try:
             root = ET.parse(xml_file).getroot()
@@ -123,17 +142,15 @@ def build_scitem_lookups(
         if not ref:
             continue
 
-        # Name
+        # Name — try the loc_name_key with ,P fallback first, then the
+        # raw displayName attribute (which may also be a @loc reference).
         name_key = X.loc_name_key(root)
-        if name_key and name_key in loc:
-            display_name = loc[name_key]
-        else:
-            display_name = root.get("displayName", "")
-            if display_name.startswith("@") and not is_sentinel_loc_ref(display_name):
-                ref_key = display_name.lstrip("@")
-                logger.debug(f"{display_name} has with '@': {ref_key}")
-                display_name = loc.get(ref_key, "")
-            elif display_name.startswith("@"):
+        display_name = _resolve_key(name_key)
+        if not display_name:
+            raw_dn = root.get("displayName", "")
+            if raw_dn.startswith("@") and not is_sentinel_loc_ref(raw_dn):
+                display_name = _resolve_key(raw_dn.lstrip("@"))
+            elif raw_dn.startswith("@"):
                 display_name = ""
 
         if not display_name:
@@ -146,15 +163,16 @@ def build_scitem_lookups(
         mag_ref = root.get("ammoContainerRecord", "")
         if mag_ref:
             mag_key = X.loc_key(root)
-            mag_name = loc.get(mag_key, "") if mag_key else ""
+            mag_name = _resolve_key(mag_key)
             mag_lookup[ref] = (mag_ref, mag_name)
 
         # Component name tag
         if xml_file.parts and "fps_weapons" in xml_file.parts:
             continue
         desc_key = X.loc_key(root)
-        if desc_key and desc_key in loc:
-            tag = component_name_tag(loc[desc_key], root, _config=tag_config)
+        desc_name = _resolve_key(desc_key)
+        if desc_name:
+            tag = component_name_tag(desc_name, root, _config=tag_config)
             if tag:
                 entity_name_tags[ref] = tag
 

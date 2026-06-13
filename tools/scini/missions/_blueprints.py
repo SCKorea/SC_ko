@@ -47,12 +47,36 @@ def build_blueprint_pool_lookup(
     entity_names_by_filename: dict[str, str] | None = None,
     entity_name_tags: dict[str, str] | None = None,
     name_tag_placement: str = "append",
+    loc: dict[str, str] | None = None,
 ) -> tuple[dict[str, dict[str, list[str]]], dict[str, str]]:
-    """Build {pool_uuid: {pool_label: [item_display_name, ...]}}."""
+    """Build {pool_uuid: {pool_label: [item_display_name, ...]}}.
+
+    *loc* is the flat English/Korean key→text dict (base_ini).  Used to
+    resolve ``@loc_key`` displayName references from blueprint XMLs,
+    with ``,P`` two-level fallback.
+    """
     entity_names_by_filename = entity_names_by_filename or {}
     entity_name_tags = entity_name_tags or {}
+    loc = loc or {}
     pools: dict[str, dict] = {}
     pool_names: dict[str, str] = {}
+
+    # Helper: resolve a loc key with ,P two-level fallback.
+    def _resolve_loc(key: str) -> str:
+        if not key:
+            return ""
+        val = loc.get(key)
+        if val:
+            return val
+        if not key.endswith(",P"):
+            val = loc.get(key + ",P")
+            if val:
+                return val
+        else:
+            val = loc.get(key[:-2])
+            if val:
+                return val
+        return ""
 
     if not pool_dir.exists() or not bp_dir.exists():
         logger.warning(f"Blueprint pool dir missing: pool_dir={pool_dir.exists()}, bp_dir={bp_dir.exists()}")
@@ -107,16 +131,26 @@ def build_blueprint_pool_lookup(
                             entity_class = creation.get("entityClass", "")
                     name = entity_names.get(entity_class)
                     if not name:
-                        # Try displayName on blueprint root
+                        # Try displayName on blueprint root — may reference
+                        # a @loc_key or @loc_key,P that needs resolution.
                         display_name = bp_root.get("displayName", "")
                         if display_name.startswith("@") and not is_sentinel_loc_ref(display_name):
-                            name = display_name.lstrip("@")
+                            name = _resolve_loc(display_name.lstrip("@"))
                         elif display_name and not display_name.startswith("@"):
                             name = display_name
                 except ET.ParseError:
                     pass
-            if not name and bp_uuid in entity_names_by_filename:
-                name = entity_names_by_filename[bp_uuid]
+            # entity_names_by_filename is keyed by scitem XML stems
+            # (e.g. "qrt_combat_medium_legs_02_01_01"), NOT by UUID.
+            # Derive the stem from the blueprint filename and try that.
+            if not name and bp_path is not None:
+                bp_stem = bp_path.stem.replace("bp_craft_", "")
+                name = entity_names_by_filename.get(bp_stem)
+                # If the scitem XML variant doesn't exist (CIG sometimes
+                # omits specific variants), try the ,P loc key directly.
+                if not name:
+                    loc_key = f"item_Name_{bp_stem}"
+                    name = _resolve_loc(loc_key)
             if not name and bp_path is not None:
                 name = _name_from_blueprint_filename(bp_path)
             if name:

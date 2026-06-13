@@ -609,12 +609,13 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
     bp_dir   = records / "crafting" / "blueprints" / "crafting"
     logger.info(f"Blueprint dirs: pool_dir={pool_dir} (exists={pool_dir.exists()}), bp_dir={bp_dir} (exists={bp_dir.exists()})")
     blueprint_pools, pool_names = X.cached_lookup(
-        dataforge_dir, "blueprint_pools",
+        dataforge_dir, "blueprint_pools_v2",
         lambda: bpools.build_blueprint_pool_lookup(
             pool_dir, bp_dir, entity_names,
             entity_names_by_filename=entity_names_by_filename,
             entity_name_tags=entity_name_tags,
             name_tag_placement="append",
+            loc=base_ini,
         ),
     )
     logger.info(f"Blueprint pools built: {len(blueprint_pools)} pools, {len(pool_names)} pool names")
