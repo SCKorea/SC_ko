@@ -100,16 +100,44 @@ def attr(root: ET.Element, tag: str, attr_name: str, default=None):
     return el.get(attr_name, default)
 
 
+# ── CIG sentinel loc-key detection ──────────────────────────────────────────────
+
+_SENTINEL_LOC_KEYS = frozenset({
+    "LOC_BADSTRING",
+    "LOC_BADTOKEN",
+    "LOC_DEBUG",
+    "LOC_EMPTY",
+    "LOC_INVALID",
+    "LOC_NOINNERTHOUGHT",
+    "LOC_PLACEHOLDER",
+    "LOC_UNINITIALIZED",
+})
+
+# Additional sentinel @-refs observed in DataForge entity XMLs that are not
+# part of CIG's LOC_* system but still carry no real localisation data.
+_SENTINEL_EXTRA = frozenset({
+    "@_", "@PU_", "@PU_ADMIN", "@PU_ADMIN1",
+    "@Placeholder", "@PlaceholderB",
+    "@Test", "@Test1", "@test", "@Test_mission_desc",
+    "@default", "@Default", "@DEFAULT",
+    "@UI_YES", "@UI_NO", "@none", "@None", "@NONE",
+    "@null", "@Null", "@NULL", "@empty", "@Empty", "@EMPTY",
+    "@na", "@NA", "@n_a", "@N_A",
+})
+
+
 def is_sentinel_loc_ref(ref: str) -> bool:
-    """Return True if *ref* is a CIG sentinel '@…' value that carries no real loc key."""
-    return ref in ("@_", "@PU_", "@PU_ADMIN", "@PU_ADMIN1",
-                   "@Placeholder", "@PlaceholderB",
-                   "@LOC_PLACEHOLDER", "@LOC_EMPTY", "@LOC_UNINITIALIZED",
-                   "@Test", "@Test1", "@test", "@Test_mission_desc",
-                   "@default", "@Default", "@DEFAULT",
-                   "@UI_YES", "@UI_NO", "@none", "@None", "@NONE",
-                   "@null", "@Null", "@NULL", "@empty", "@Empty", "@EMPTY",
-                   "@na", "@NA", "@n_a", "@N_A")
+    """Return True if *ref* is a CIG sentinel ``@…`` value that carries no real loc key.
+
+    Accepts both the raw ``@Name`` form (``@LOC_UNINITIALIZED``) and the
+    bare key form (``LOC_UNINITIALIZED``).  An empty / falsy *ref* is
+    treated as a sentinel because it carries no useful loc data.
+    """
+    if not ref:
+        return True
+    if ref in _SENTINEL_EXTRA:
+        return True
+    return ref.lstrip("@") in _SENTINEL_LOC_KEYS
 
 
 def loc_key(root: ET.Element) -> str | None:

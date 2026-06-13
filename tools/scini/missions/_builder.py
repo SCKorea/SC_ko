@@ -328,8 +328,8 @@ class MissionTextBuilder:
         return ""
 
     def build_title(self, ctx: _MissionContext) -> str:
-        """Return the fully augmented title string."""
-        result = ctx.base_title
+        """Return the title appendix (tags only, no base text)."""
+        result = ""
         result += self.build_blueprint_tag(ctx)
         result += self.build_reputation_tag(ctx)
         return result
@@ -372,7 +372,7 @@ class MissionTextBuilder:
                 sorted(nonzero_tiers, key=lambda t: t[0]), 1
             ):
                 line = mxml.rep_reward_line(
-                    rn if rn else f"Tier {i}", f"+{sxp:,}", self.rep_label
+                    rn if rn else f"{i}단계", f"+{sxp:,}", self.rep_label
                 )
                 if fxp < 0:
                     line += f" (실패: {fxp:,})"
@@ -510,13 +510,13 @@ class MissionTextBuilder:
 
     def build_description(self, ctx: _MissionContext,
                           agg: AggregatedVariantData) -> str:
-        """Return the fully augmented description string.
+        """Return the description appendix (sections only, no base text).
 
-        Orchestrates: base_desc → blueprint section → items section →
-        details section → BP-variant footnote.  Returns bare base_desc
+        Orchestrates: blueprint section → items section →
+        details section → BP-variant footnote.  Returns \"\"
         if no sections were added.
         """
-        sections: list[str] = [agg.base_desc]
+        sections: list[str] = []
 
         bp_section = self.build_blueprint_section(ctx, agg)
         if bp_section:
@@ -535,9 +535,10 @@ class MissionTextBuilder:
         if footnote:
             sections.append(footnote)
 
-        if len(sections) > 1:
-            return "\\n\\n".join(sections)
-        return agg.base_desc
+        if not sections:
+            return ""
+
+        return "\\n\\n".join(sections)
 
 
 # ────────────────────────────────────────────────────────────────────────────────
@@ -646,15 +647,25 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
 
     mission_sep = f"\\n\\n<{_MH_EM}>{_HDR_DETAILS}</{_MH_EM}>\\n"
 
+    # Helper: extract only the appendix from an ``append_enhancements`` result.
+    # ``append_enhancements`` always produces ``stripped_base + separator + block``,
+    # so the appendix starts at the first occurrence of *separator*.
+    def _appendix_only(augmented: str) -> str:
+        idx = augmented.find(mission_sep)
+        if idx >= 0:
+            return augmented[idx:]
+        return augmented  # fallback
+
     pu_missions_dir = records / "missionbroker" / "pu_missions"
     if pu_missions_dir.exists():
-        out.update(ent.scan_entity_dir(
+        phase5_out = ent.scan_entity_dir(
             pu_missions_dir,
             lambda root: mxml.enhancements_mission(root, reputation_lookup, rep_xp_label=_REP_LABEL, show_fn=_show),
             loc=base_ini, loc_key_fn=mxml.mission_loc_key,
             separator=mission_sep, capture_all=True,
             xml_path_index=xml_path_index, records_dir=records,
-        ))
+        )
+        out.update({k: _appendix_only(v) for k, v in phase5_out.items()})
 
     # Scan legacy mission directories
     for mission_dir in [
@@ -663,12 +674,13 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
         records / "entities" / "jobterminal",
     ]:
         if mission_dir.exists():
-            out.update(ent.scan_entity_dir(
+            phase5_out = ent.scan_entity_dir(
                 mission_dir,
                 lambda root: mxml.enhancements_mission(root, reputation_lookup, rep_xp_label=_REP_LABEL, show_fn=_show),
                 loc=base_ini, separator=mission_sep, capture_all=True,
                 xml_path_index=xml_path_index, records_dir=records,
-            ))
+            )
+            out.update({k: _appendix_only(v) for k, v in phase5_out.items()})
 
     logger.info(f"Finished missions scan ({len(out)} entries)")
 
@@ -701,47 +713,47 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
             pu_cargo_delivery_descs, pu_title_to_descs, pu_title_xps,
         )
 
-        # ── Phase B: build title from context ──
-        new_title = builder.build_title(ctx)
-        if new_title != ctx.base_title:
-            out[title_key] = new_title
+        # ── Phase B: build title appendix from context ──
+        title_appendix = builder.build_title(ctx)
+        if title_appendix:
+            out[title_key] = title_appendix
             mission_titles_augmented += 1
 
-        # ── Phase C: build each description from context + per-desc aggregation ──
+        # ── Phase C: build each description appendix ──
         for desc_key in ctx.desc_keys:
             if desc_key.endswith(',P') and not base_ini.get(desc_key):
                 continue
             desc_variants = [v for v in variants if v.desc_key == desc_key]
             agg = _aggregate_variant_data(desc_variants, desc_key, base_ini)
-            new_desc = builder.build_description(ctx, agg)
-            if new_desc != agg.base_desc:
+            desc_appendix = builder.build_description(ctx, agg)
+            if desc_appendix:
                 # Merge logic: Phase 6 data from contractgen is more accurate than
                 # Phase 5 data from pu_missions scan.  Always use Phase 6 when it
                 # has additional sections, preferring BP-bearing entries.
-                new_has_bp = f"<{_MH_EM}>{_HDR_BLUEPRINTS}</{_MH_EM}>" in new_desc
+                new_has_bp = f"<{_MH_EM}>{_HDR_BLUEPRINTS}</{_MH_EM}>" in desc_appendix
                 existing = out.get(desc_key)
                 existing_has_bp = (
                     f"<{_MH_EM}>{_HDR_BLUEPRINTS}</{_MH_EM}>" in existing
                     if existing else False
                 )
                 if existing is None:
-                    out[desc_key] = new_desc
+                    out[desc_key] = desc_appendix
                 elif new_has_bp and not existing_has_bp:
                     # Phase 6 adds blueprints that Phase 5 lacked — full upgrade
                     logger.debug(
                         f"Upgrading desc_key {desc_key!r} — earlier title wrote "
                         f"without blueprints, title_key {title_key!r} has them"
                     )
-                    out[desc_key] = new_desc
+                    out[desc_key] = desc_appendix
                 elif ctx.has_blueprints and not existing_has_bp:
                     # Title offers blueprints but this desc's variants don't
                     # directly list them.  Still use Phase 6 (more accurate
                     # reputation / spawns from contractgen) and add context note.
                     note = "<EM4>일부 버전의 임무만 청사진 보상 존재</EM4>"
-                    if note not in new_desc:
-                        merged = new_desc + "\\n\\n" + note
+                    if note not in desc_appendix:
+                        merged = desc_appendix + "\\n\\n" + note
                     else:
-                        merged = new_desc
+                        merged = desc_appendix
                     out[desc_key] = merged
 
     # ── Phase 7: Backfill XP for pu-only missions ──────────────────────────
@@ -772,7 +784,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
                 continue
             if not base_title:
                 base_title = X.humanize_key(title_key)
-            current = out.get(title_key, base_title)
+            current = out.get(title_key, "")
             if xp_tag_re.search(current):
                 continue
             unique_xp = sorted(set(xps))

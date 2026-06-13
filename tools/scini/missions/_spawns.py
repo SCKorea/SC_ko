@@ -19,92 +19,92 @@ SPAWN_UNKNOWN = "unknown"
 # Each entry: (substring, kind_filter | None, bucket, display_label)
 
 _SPAWN_KEYWORD_TABLE: tuple[tuple[str, str | None, str, str], ...] = (
-    ("shiptodefend",     "ship", SPAWN_FRIENDLY,  "Ships to Defend"),
-    ("ship to defend",   "ship", SPAWN_FRIENDLY,  "Ships to Defend"),
-    ("escortship",       "ship", SPAWN_FRIENDLY,  "Escort Wings"),
-    ("escort ship",      "ship", SPAWN_FRIENDLY,  "Escort Wings"),
-    ("salvageable",      "ship", SPAWN_FRIENDLY,  "Salvageable Ships"),
-    ("recipientship",    "ship", SPAWN_FRIENDLY,  "Recipient"),
-    ("recipient",        "ship", SPAWN_FRIENDLY,  "Recipient"),
-    ("friendlyship",     "ship", SPAWN_FRIENDLY,  "Friendlies"),
-    ("interdiction",     "ship", SPAWN_HOSTILE,   "Interdiction Ships"),
-    ("acepilotship",     "ship", SPAWN_HOSTILE,   "Ace Pilots"),
-    ("acepilot",         "ship", SPAWN_HOSTILE,   "Ace Pilots"),
-    ("ace pilot",        "ship", SPAWN_HOSTILE,   "Ace Pilots"),
-    ("heist",            "ship", SPAWN_HOSTILE,   "Heist Target"),
-    ("security ships",   "ship", SPAWN_HOSTILE,   "Security Forces"),
-    ("security_ships",   "ship", SPAWN_HOSTILE,   "Security Forces"),
-    ("initialenemies",   "ship", SPAWN_HOSTILE,   "Hostile Wave"),
-    ("pirate",           None,   SPAWN_HOSTILE,   "Pirates"),
-    ("bandit",           None,   SPAWN_HOSTILE,   "Bandits"),
-    ("xeno",             "ship", SPAWN_HOSTILE,   "Xeno Threat"),
-    ("vulture",          "ship", SPAWN_HOSTILE,   "Xeno Threat"),
-    ("ninetails",        None,   SPAWN_HOSTILE,   "Nine Tails"),
-    ("nine tails",       None,   SPAWN_HOSTILE,   "Nine Tails"),
-    ("nine_tails",       None,   SPAWN_HOSTILE,   "Nine Tails"),
-    ("mauler",           "ship", SPAWN_HOSTILE,   "Maulers"),
-    ("polaris",          "ship", SPAWN_HOSTILE,   "Polaris"),
-    ("prospector",       "ship", SPAWN_HOSTILE,   "Prospectors"),
-    ("kopion",           None,   SPAWN_HOSTILE,   "Kopions"),
-    ("private security", "npc",  SPAWN_HOSTILE,   "Private Security"),
-    ("privatesecurity",  "npc",  SPAWN_HOSTILE,   "Private Security"),
-    ("privsec",          "npc",  SPAWN_HOSTILE,   "Private Security"),
-    ("civilian",         None,   SPAWN_FRIENDLY,  "Civilians"),
-    ("civillian",        None,   SPAWN_FRIENDLY,  "Civilians"),
-    ("civs",             "npc",  SPAWN_FRIENDLY,  "Civilians"),
-    ("civ",              "npc",  SPAWN_FRIENDLY,  "Civilians"),
-    ("hostage",          "npc",  SPAWN_FRIENDLY,  "Hostages"),
-    ("probe ",           "ship", SPAWN_OBJECTIVE, "Probe"),
-    ("probe1",           "ship", SPAWN_OBJECTIVE, "Probe"),
-    ("probe2",           "ship", SPAWN_OBJECTIVE, "Probe"),
-    ("probe3",           "ship", SPAWN_OBJECTIVE, "Probe"),
-    ("allies",           "ship", SPAWN_HOSTILE,   "Hostile Allies"),
-    ("ally",             "ship", SPAWN_HOSTILE,   "Hostile Allies"),
-    ("boss",             "npc",  SPAWN_HOSTILE,   "Boss"),
-    ("backup",           "npc",  SPAWN_HOSTILE,   "Backup"),
-    ("juggernaut",       None,   SPAWN_HOSTILE,   "Juggernauts"),
-    ("sniper",           "npc",  SPAWN_HOSTILE,   "Snipers"),
+    ("shiptodefend",     "ship", SPAWN_FRIENDLY,  "보호 대상 함선"),
+    ("ship to defend",   "ship", SPAWN_FRIENDLY,  "보호 대상 함선"),
+    ("escortship",       "ship", SPAWN_FRIENDLY,  "호위 함선"),
+    ("escort ship",      "ship", SPAWN_FRIENDLY,  "호위 함선"),
+    ("salvageable",      "ship", SPAWN_FRIENDLY,  "샐비징 대상 함선"),
+    ("recipientship",    "ship", SPAWN_FRIENDLY,  "고객 함선"),
+    ("recipient",        "ship", SPAWN_FRIENDLY,  "고객 함선"),
+    ("friendlyship",     "ship", SPAWN_FRIENDLY,  "아군 함선"),
+    ("interdiction",     "ship", SPAWN_HOSTILE,   "요격 함선"),
+    ("acepilotship",     "ship", SPAWN_HOSTILE,   "에이스 파일럿"),
+    ("acepilot",         "ship", SPAWN_HOSTILE,   "에이스 파일럿"),
+    ("ace pilot",        "ship", SPAWN_HOSTILE,   "에이스 파일럿"),
+    ("heist",            "ship", SPAWN_HOSTILE,   "하이스트 대상 함선"),
+    ("security ships",   "ship", SPAWN_HOSTILE,   "치안 함선"),
+    ("security_ships",   "ship", SPAWN_HOSTILE,   "치안 함선"),
+    ("initialenemies",   "ship", SPAWN_HOSTILE,   "적 웨이브"),
+    ("pirate",           None,   SPAWN_HOSTILE,   "해적"),
+    ("bandit",           None,   SPAWN_HOSTILE,   "강도"),
+    ("xeno",             "ship", SPAWN_HOSTILE,   "제노쓰렛"),
+    ("vulture",          "ship", SPAWN_HOSTILE,   "제노쓰렛"),
+    ("ninetails",        None,   SPAWN_HOSTILE,   "나인테일즈"),
+    ("nine tails",       None,   SPAWN_HOSTILE,   "나인테일즈"),
+    ("nine_tails",       None,   SPAWN_HOSTILE,   "나인테일즈"),
+    ("mauler",           "ship", SPAWN_HOSTILE,   "마울러"),
+    ("polaris",          "ship", SPAWN_HOSTILE,   "폴라리스"),
+    ("prospector",       "ship", SPAWN_HOSTILE,   "프로스펙터"),
+    ("kopion",           None,   SPAWN_HOSTILE,   "코피온"),
+    ("private security", "npc",  SPAWN_HOSTILE,   "사설 경비"),
+    ("privatesecurity",  "npc",  SPAWN_HOSTILE,   "사설 경비"),
+    ("privsec",          "npc",  SPAWN_HOSTILE,   "사설 경비"),
+    ("civilian",         None,   SPAWN_FRIENDLY,  "민간인"),
+    ("civillian",        None,   SPAWN_FRIENDLY,  "민간인"),
+    ("civs",             "npc",  SPAWN_FRIENDLY,  "민간인"),
+    ("civ",              "npc",  SPAWN_FRIENDLY,  "민간인"),
+    ("hostage",          "npc",  SPAWN_FRIENDLY,  "인질"),
+    ("probe ",           "ship", SPAWN_OBJECTIVE, "감시기"),
+    ("probe1",           "ship", SPAWN_OBJECTIVE, "감시기"),
+    ("probe2",           "ship", SPAWN_OBJECTIVE, "감시기"),
+    ("probe3",           "ship", SPAWN_OBJECTIVE, "감시기"),
+    ("allies",           "ship", SPAWN_HOSTILE,   "적 동료"),
+    ("ally",             "ship", SPAWN_HOSTILE,   "적 동료"),
+    ("boss",             "npc",  SPAWN_HOSTILE,   "보스"),
+    ("backup",           "npc",  SPAWN_HOSTILE,   "지원병력"),
+    ("juggernaut",       None,   SPAWN_HOSTILE,   "저거넛"),
+    ("sniper",           "npc",  SPAWN_HOSTILE,   "저격수"),
     ("cqc",              "npc",  SPAWN_HOSTILE,   "CQC"),
-    ("soldier",          "npc",  SPAWN_HOSTILE,   "Soldiers"),
-    ("techie",           "npc",  SPAWN_HOSTILE,   "Technicians"),
-    ("techi",            "npc",  SPAWN_HOSTILE,   "Technicians"),
-    ("tech",             "npc",  SPAWN_HOSTILE,   "Technicians"),
-    ("captain",          "npc",  SPAWN_HOSTILE,   "Captain"),
-    ("sentry",           "npc",  SPAWN_HOSTILE,   "Sentries"),
-    ("guard",            "npc",  SPAWN_HOSTILE,   "Guards"),
-    ("grunt",            "npc",  SPAWN_HOSTILE,   "Grunts"),
-    ("attacker",         "npc",  SPAWN_HOSTILE,   "Attackers"),
-    ("target",           None,   SPAWN_HOSTILE,   "Targets"),
-    ("reinforcement",    None,   SPAWN_HOSTILE,   "Reinforcements"),
-    ("reinforcments",    None,   SPAWN_HOSTILE,   "Reinforcements"),
-    ("enemy",            None,   SPAWN_HOSTILE,   "Hostiles"),
-    ("enemies",          None,   SPAWN_HOSTILE,   "Hostiles"),
-    ("hostile",          None,   SPAWN_HOSTILE,   "Hostiles"),
-    ("defender",         None,   SPAWN_HOSTILE,   "Defenders"),
-    ("wave",             "ship", SPAWN_HOSTILE,   "Hostile Wave"),
-    ("level ",           "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("lightspawn",       "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("mediumspawn",      "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("heavyspawn",       "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("basic",            "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("easy",             "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("medium",           "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("hard",             "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("exterior",         "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("defence",          "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("building",         "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("spawncloset",      "npc",  SPAWN_HOSTILE,   "Hostiles"),
-    ("escort",           None,   SPAWN_FRIENDLY,  "Escorts"),
-    ("friendly",         None,   SPAWN_FRIENDLY,  "Friendlies"),
+    ("soldier",          "npc",  SPAWN_HOSTILE,   "병사"),
+    ("techie",           "npc",  SPAWN_HOSTILE,   "기술자"),
+    ("techi",            "npc",  SPAWN_HOSTILE,   "기술자"),
+    ("tech",             "npc",  SPAWN_HOSTILE,   "기술자"),
+    ("captain",          "npc",  SPAWN_HOSTILE,   "대장"),
+    ("sentry",           "npc",  SPAWN_HOSTILE,   "센트리"),
+    ("guard",            "npc",  SPAWN_HOSTILE,   "경비병"),
+    ("grunt",            "npc",  SPAWN_HOSTILE,   "그런트"),
+    ("attacker",         "npc",  SPAWN_HOSTILE,   "공격병"),
+    ("target",           None,   SPAWN_HOSTILE,   "대상"),
+    ("reinforcement",    None,   SPAWN_HOSTILE,   "증원"),
+    ("reinforcments",    None,   SPAWN_HOSTILE,   "증원"),
+    ("enemy",            None,   SPAWN_HOSTILE,   "적"),
+    ("enemies",          None,   SPAWN_HOSTILE,   "적"),
+    ("hostile",          None,   SPAWN_HOSTILE,   "적"),
+    ("defender",         None,   SPAWN_HOSTILE,   "수비병"),
+    ("wave",             "ship", SPAWN_HOSTILE,   "적 웨이브"),
+    ("level ",           "npc",  SPAWN_HOSTILE,   "적"),
+    ("lightspawn",       "npc",  SPAWN_HOSTILE,   "적"),
+    ("mediumspawn",      "npc",  SPAWN_HOSTILE,   "적"),
+    ("heavyspawn",       "npc",  SPAWN_HOSTILE,   "적"),
+    ("basic",            "npc",  SPAWN_HOSTILE,   "적"),
+    ("easy",             "npc",  SPAWN_HOSTILE,   "적"),
+    ("medium",           "npc",  SPAWN_HOSTILE,   "적"),
+    ("hard",             "npc",  SPAWN_HOSTILE,   "적"),
+    ("exterior",         "npc",  SPAWN_HOSTILE,   "적"),
+    ("defence",          "npc",  SPAWN_HOSTILE,   "적"),
+    ("building",         "npc",  SPAWN_HOSTILE,   "적"),
+    ("spawncloset",      "npc",  SPAWN_HOSTILE,   "적"),
+    ("escort",           None,   SPAWN_FRIENDLY,  "호위"),
+    ("friendly",         None,   SPAWN_FRIENDLY,  "아군"),
     ("protect",          None,   SPAWN_FRIENDLY,  "Protected"),
 )
 
 _WRAPPER_HOSTILE_FALLBACK: tuple[tuple[str, str], ...] = (
-    ("hostileshipspawn",   "Hostiles"),
-    ("hostilespawn",       "Hostiles"),
-    ("targetspawn",        "Targets"),
-    ("eliminate",          "Hostiles"),
-    ("boss",               "Boss"),
+    ("hostileshipspawn",   "적"),
+    ("hostilespawn",       "적"),
+    ("targetspawn",        "목표대상"),
+    ("eliminate",          "적"),
+    ("boss",               "보스"),
 )
 
 # ── Type alias ─────────────────────────────────────────────────────────────────
@@ -121,7 +121,7 @@ def classify_spawn_group(name: str, kind: str) -> tuple[str, str]:
             continue
         if substring in name_lower:
             return bucket, label
-    return SPAWN_UNKNOWN, "Unknown"
+    return SPAWN_UNKNOWN, "알 수 없음"
 
 
 def _wrapper_hostile_fallback(group: ET.Element) -> tuple[str, str] | None:
@@ -202,9 +202,9 @@ def extract_spawn_counts(element: ET.Element) -> SpawnBreakdown:
 def format_spawn_lines(breakdown: SpawnBreakdown) -> list[str]:
     lines: list[str] = []
     for bucket, header in (
-        (SPAWN_HOSTILE,   "Hostiles"),
-        (SPAWN_FRIENDLY,  "Friendlies"),
-        (SPAWN_OBJECTIVE, "Objectives"),
+        (SPAWN_HOSTILE,   "적"),
+        (SPAWN_FRIENDLY,  "아군"),
+        (SPAWN_OBJECTIVE, "목표"),
     ):
         items = breakdown.get(bucket) or {}
         if not items:
@@ -214,7 +214,7 @@ def format_spawn_lines(breakdown: SpawnBreakdown) -> list[str]:
     unknown = breakdown.get(SPAWN_UNKNOWN) or {}
     unknown_total = sum(unknown.values())
     if unknown_total > 0:
-        lines.append(f"<EM4>Unknown:</EM4> {unknown_total}")
+        lines.append(f"<EM4>알 수 없음:</EM4> {unknown_total}")
     return lines
 
 
@@ -245,7 +245,7 @@ def extract_turret_info(root: ET.Element) -> str | None:
             break
     if turret_count == 0 and explicit_hostility is None:
         return None
-    count_str = str(turret_count) if turret_count > 0 else "present"
+    count_str = str(turret_count) if turret_count > 0 else "존재"
     if explicit_hostility is False:
-        return f"{count_str} (friendly)"
-    return f"{count_str} (hostile)"
+        return f"{count_str} (아군)"
+    return f"{count_str} (적)"

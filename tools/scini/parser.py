@@ -127,8 +127,9 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
     """writes into file for game localized
     @with_english: if True, add English text in brackets for ship and location names.
     @bp: if provided, path to a pre-generated mission_rewards_enhancements.ini
-         whose key→value patches override target_data for those keys.
-         Also accepts a pre-parsed dict for backwards compatibility.
+         whose key→value appendixes are appended to target_data for those keys
+         (not overwritten).  Also accepts a pre-parsed dict for backwards
+         compatibility.
     """
     # Resolve bp patches
     if bp is None:
@@ -160,25 +161,32 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
 
     with open(path / filename, "w", encoding="utf-8-sig") as f:
         for keyword in sorted(fallback_data.keys()):
+            # Determine the base text (translated or English fallback)
             if keyword in target_data and len(target_data[keyword]) > 0:
-                resolved_text = bp_patches[keyword] if keyword in bp_patches else target_data[keyword]
-                if keyword in leading_trailing_space_info.keys():          # revert trimmed text to original text with leading/trailing spaces
-                    leading_spaces, trailing_spaces = leading_trailing_space_info[keyword]
-                    f.write(f"{keyword}=" + ' ' * leading_spaces + resolved_text + ' ' * trailing_spaces + "\n")
-                elif 'text_ui_currency_UEC' in keyword:          # CURRENCY mark have to SPACES AFTER text
-                    f.write(f"{keyword}={resolved_text}   \n")
-                else:
-                    if with_english:
-                        if _is_shipname(keyword) and resolved_text:
-                            f.write("{}={} [{}]\n".format(keyword, resolved_text.strip().replace('\\n', ''), fallback_data[keyword].strip().replace('\\n', '')))
-                        elif keyword in loc_data:
-                            f.write("{}={} [{}]\n".format(keyword, resolved_text, loc_data[keyword].strip()))
-                        else:
-                            f.write("{}={}\n".format(keyword, resolved_text))
+                resolved_text = target_data[keyword]
+            else:
+                resolved_text = fallback_data[keyword]
+
+            # Append mission enhancement appendix (tags, sections) without
+            # overwriting the translation — so Weblate edits survive
+            if keyword in bp_patches:
+                resolved_text = resolved_text + bp_patches[keyword]
+
+            if keyword in leading_trailing_space_info.keys():
+                leading_spaces, trailing_spaces = leading_trailing_space_info[keyword]
+                f.write(f"{keyword}=" + ' ' * leading_spaces + resolved_text + ' ' * trailing_spaces + "\n")
+            elif 'text_ui_currency_UEC' in keyword:
+                f.write(f"{keyword}={resolved_text}   \n")
+            else:
+                if with_english:
+                    if _is_shipname(keyword) and resolved_text:
+                        f.write("{}={} [{}]\n".format(keyword, resolved_text.strip().replace('\\n', ''), fallback_data[keyword].strip().replace('\\n', '')))
+                    elif keyword in loc_data:
+                        f.write("{}={} [{}]\n".format(keyword, resolved_text, loc_data[keyword].strip()))
                     else:
                         f.write("{}={}\n".format(keyword, resolved_text))
-            else:
-                f.write("{}={}\n".format(keyword, fallback_data[keyword]))
+                else:
+                    f.write("{}={}\n".format(keyword, resolved_text))
     return str(path/filename)
 
 def _is_shipname(context: str) -> bool:

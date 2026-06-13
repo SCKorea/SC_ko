@@ -83,13 +83,13 @@ def extract_difficulty(element: ET.Element) -> str:
         if any([combat, complexity, risk, knowledge]):
             parts = []
             if combat:
-                parts.append(f"Combat {combat}/7")
+                parts.append(f"전투 {combat}/7")
             if complexity:
-                parts.append(f"Complexity {complexity}/7")
+                parts.append(f"복잡성 {complexity}/7")
             if risk:
-                parts.append(f"Risk {risk}/7")
+                parts.append(f"위험도 {risk}/7")
             if knowledge:
-                parts.append(f"Knowledge {knowledge}/7")
+                parts.append(f"지식 수준 {knowledge}/7")
             return " | ".join(parts)
     diff_val = element.get("missionDifficulty", "-1")
     if diff_val and diff_val != "-1":
@@ -126,11 +126,11 @@ def extract_mission_flags(root: ET.Element) -> list[str]:
     flags = []
     linked = root.get("linkedMission", null_uuid)
     if linked != null_uuid:
-        flags.append("Chain")
+        flags.append("연속")
     if root.get("tutorial") == "1":
-        flags.append("Starter")
+        flags.append("튜토리얼")
     if root.get("onceOnly") == "1":
-        flags.append("Unique")
+        flags.append("일회성")
     return flags
 
 
@@ -170,14 +170,14 @@ def enhancements_mission(root: ET.Element, reputation_lookup: dict[str, int] | N
     try:
         if _show("engagement_type"):
             loc_key = mission_loc_key(root) or X.loc_key(root)
-            lines.append(f"<EM4>Engagement Type:</EM4> {classify_mission_engagement(loc_key)}")
+            lines.append(f"<EM4>전투 유형:</EM4> {classify_mission_engagement(loc_key)}")
         if _show("mission_type"):
             flags = extract_mission_flags(root)
-            lines.append(f"<EM4>Mission Type:</EM4> {', '.join(flags) if flags else 'Standard'}")
+            lines.append(f"<EM4>미션 종류:</EM4> {', '.join(flags) if flags else '일반'}")
         if _show("difficulty"):
             difficulty = extract_difficulty(root)
             if difficulty:
-                lines.append(f"<EM4>Difficulty (1-7):</EM4> {difficulty}")
+                lines.append(f"<EM4>난이도 (1-7):</EM4> {difficulty}")
         if _show("reputation"):
             total_rep_xp = extract_mission_xp(root, reputation_lookup)
             if total_rep_xp > 0:
@@ -187,7 +187,7 @@ def enhancements_mission(root: ET.Element, reputation_lookup: dict[str, int] | N
         if _show("turrets"):
             turret_info = extract_turret_info(root)
             if turret_info:
-                lines.append(f"<EM4>Turrets:</EM4> {turret_info}")
+                lines.append(f"<EM4>터렛:</EM4> {turret_info}")
     except Exception:
         pass
     return "\\n".join(lines) if lines else ""

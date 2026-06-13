@@ -38,16 +38,34 @@ class MissionVariant:
 
 # ── Template resolution ────────────────────────────────────────────────────────
 
-def _build_template_lookup(templates_dir: Path) -> dict[str, ET.Element]:
-    out: dict[str, ET.Element] = {}
+def _build_template_lookup(templates_dir: Path) -> dict[str, tuple[str, str]]:
+    """Map contract template UUID → (title_loc_key, desc_loc_key).
+
+    Some contracts don't carry inline ``ContractStringParam`` elements and
+    instead inherit title/description from their template via ``LocID`` children.
+    """
+    out: dict[str, tuple[str, str]] = {}
     if not templates_dir.exists():
         return out
     for xml_file in templates_dir.rglob("*.xml"):
         try:
             root = ET.parse(xml_file).getroot()
             ref = root.get("__ref")
-            if ref:
-                out[ref] = root
+            if not ref:
+                continue
+            title_key = ""
+            desc_key = ""
+            for lid in root.findall(".//LocID"):
+                val = lid.get("value", "")
+                if not val or not val.startswith("@") or "LOC_EMPTY" in val or "UNINITIALIZED" in val:
+                    continue
+                key = val.lstrip("@")
+                if "_title" in key.lower() and not title_key:
+                    title_key = key
+                elif "_desc" in key.lower() and not desc_key:
+                    desc_key = key
+            if title_key:
+                out[ref] = (title_key, desc_key)
         except ET.ParseError:
             continue
     return out
@@ -119,25 +137,39 @@ def scan_contract_generators(
             logger.error(f"Failed to parse {xml_file}, skipping.")
             continue
 
-        for handler in root.findall(".//ContractGeneratorHandler_Career"):
-            career_contracts = handler.findall(".//CareerContract")
-            for cc in career_contracts:
-                _process_contract(
-                    cc, template_lookup, reputation_lookup, blueprint_pools,
-                    entity_names, missions, mission_blueprints, mission_bp_chance,
-                    mission_items, pool_names, standings_lookup,
-                    xml_file.stem, is_career=True,
-                )
+        # Handler types and their contract element names
+        handler_configs = [
+            ("ContractGeneratorHandler_Career", "CareerContract"),
+            ("ContractGeneratorHandler_List", "Contract"),
+        ]
 
-        for handler in root.findall(".//ContractGeneratorHandler_List"):
-            contracts = handler.findall(".//Contract")
-            for c in contracts:
-                _process_contract(
-                    c, template_lookup, reputation_lookup, blueprint_pools,
-                    entity_names, missions, mission_blueprints, mission_bp_chance,
-                    mission_items, pool_names, standings_lookup,
-                    xml_file.stem, is_career=False,
-                )
+        for handler_tag, contract_tag in handler_configs:
+            for handler in root.findall(f".//{handler_tag}"):
+                if handler.get("notForRelease") == "1":
+                    continue
+
+                # ── Handler-level flags ──────────────────────────────────
+                # Chain/Unique are on the handler element, NOT on individual
+                # contract elements.  Per-contract debugName "Intro" still
+                # contributes "Starter" inside _process_contract.
+                handler_flags: list[str] = []
+                da = handler.find(".//defaultAvailability")
+                if da is not None and da.get("onceOnly") == "1":
+                    handler_flags.append("일회성")
+                if len(handler.findall(".//ContractPrerequisite_CompletedContractTags")) > 0:
+                    handler_flags.append("연속")
+
+                # Extract handler-level spawn breakdown (fallback when a
+                # contract has no spawn info of its own).
+                handler_spawns = spawnmod.extract_spawn_counts(handler)
+
+                for contract in handler.findall(f".//{contract_tag}"):
+                    _process_contract(
+                        contract, template_lookup, reputation_lookup, blueprint_pools,
+                        entity_names, missions, mission_blueprints, mission_bp_chance,
+                        mission_items, pool_names, standings_lookup,
+                        xml_file.stem, handler_flags, handler_spawns,
+                    )
 
     return missions, mission_blueprints, mission_bp_chance, mission_items
 
@@ -146,7 +178,7 @@ def scan_contract_generators(
 
 def _process_contract(
     contract: ET.Element,
-    template_lookup: dict[str, ET.Element],
+    template_lookup: dict[str, tuple[str, str]],
     reputation_lookup: dict[str, int],
     blueprint_pools: dict[str, dict],
     entity_names: dict[str, str],
@@ -157,39 +189,52 @@ def _process_contract(
     pool_names: dict[str, str],
     standings_lookup: dict[str, str],
     debug_name: str,
-    is_career: bool,
+    handler_flags: list[str],
+    handler_spawns,
 ) -> None:
     """Process one CareerContract or Contract element into the mission dicts.
 
     Builds a ``MissionVariant`` for each variant and stores it keyed by title.
+    *handler_flags* and *handler_spawns* come from the enclosing handler element
+    and are inherited by contracts that don't carry their own.
     """
 
-    # Resolve template references
-    template_ref = contract.get("templateReference", "")
-    if template_ref and template_ref in template_lookup:
-        contract = template_lookup[template_ref]
-
-    # Title and description loc keys
+    # ── Title and description loc keys ────────────────────────────────────
     title_key = ""
     desc_key = ""
-    for param in contract.findall(".//ContractStringParam"):
-        pname = param.get("param", "")
-        val = param.get("value", "")
-        if pname == "Title" and val.startswith("@"):
-            title_key = val.lstrip("@")
-        elif pname == "Description" and val.startswith("@"):
-            desc_key = val.lstrip("@")
 
-    # Template fallback for title
-    if not title_key:
-        title_key = contract.get("title", "")
-        if title_key.startswith("@"):
-            title_key = title_key.lstrip("@")
+    title_param = contract.find(".//ContractStringParam[@param='Title']")
+    desc_param = contract.find(".//ContractStringParam[@param='Description']")
+
+    if title_param is not None:
+        title_key = title_param.get("value", "").lstrip("@")
+    if desc_param is not None:
+        desc_key = desc_param.get("value", "").lstrip("@")
+
+    # Template fallback — for EITHER missing key (not just title).  The
+    # template uses ``template`` (not ``templateReference``) and returns a
+    # (title_key, desc_key) tuple built from LocID children.
+    if not title_key or not desc_key:
+        tmpl_uuid = contract.get("template", "")
+        if tmpl_uuid and tmpl_uuid in template_lookup:
+            tmpl_title, tmpl_desc = template_lookup[tmpl_uuid]
+            if not title_key:
+                title_key = tmpl_title
+            if not desc_key:
+                desc_key = tmpl_desc
+
+    # Sentinel filtering — reject CIG system-sentinel loc-keys like
+    # ``@LOC_UNINITIALIZED`` that would otherwise corrupt every UI
+    # surface that falls back to that sentinel.
+    if X.is_sentinel_loc_ref("@" + title_key):
+        title_key = ""
+    if X.is_sentinel_loc_ref("@" + desc_key):
+        desc_key = ""
 
     if not title_key:
         return
 
-    # System name
+    # ── System name ───────────────────────────────────────────────────────
     system_name = ""
     dn = contract.get("debugName", "") or debug_name
     dn_lower = dn.lower()
@@ -198,10 +243,7 @@ def _process_contract(
             system_name = display
             break
 
-    # Reputation XP — extract from ContractResult_LegacyReputation.
-    # reward UUID lives on the child element <contractResultReputationAmounts>,
-    # not on ContractResult_LegacyReputation itself.
-    # Positive values = success reward, negative = failure penalty.
+    # ── Reputation XP ─────────────────────────────────────────────────────
     success_xp = 0
     failure_xp = 0
 
@@ -215,8 +257,7 @@ def _process_contract(
             elif xp < 0 and failure_xp == 0:
                 failure_xp = xp
 
-    # ScenarioProgress fallback — some contracts (e.g. CleanAir bulk hauls)
-    # use a flat PointsToAward attribute instead of a reward UUID.
+    # ScenarioProgress fallback
     if success_xp == 0:
         for sp in contract.findall(".//ContractResult_ScenarioProgress"):
             points = sp.get("PointsToAward", "")
@@ -233,55 +274,55 @@ def _process_contract(
                 success_xp = val
                 break
 
-    # Rank name — resolve from minStanding (a standing UUID), NOT from
-    # reputationScope (a scope UUID).  These are different UUIDs.
+    # ── Rank name ─────────────────────────────────────────────────────────
     min_standing = contract.get("minStanding", "")
     rank_name = standings_lookup.get(min_standing, "") if min_standing and standings_lookup else ""
 
-    # Difficulty and spawns — use shared helpers
+    # ── Difficulty & spawns ───────────────────────────────────────────────
     difficulty = mxml.extract_difficulty(contract)
-    spawns_counts = spawnmod.extract_spawn_counts(contract)
+    contract_spawns = spawnmod.extract_spawn_counts(contract)
+    spawns_counts = (
+        contract_spawns
+        if any(contract_spawns.values())
+        else handler_spawns
+    )
 
-    # Flags: contract generators use empty-string sentinel for linkedMission
-    # (not the null UUID used by mission entity XMLs), so we CANNOT reuse
-    # mxml.extract_mission_flags here — the sentinel conventions differ.
-    flags: list[str] = []
-    if contract.get("linkedMission", ""):
-        flags.append("Chain")
-    if contract.get("tutorial") == "1":
-        flags.append("Starter")
-    # Detect starter missions via missing minStanding requirement
-    # or "Intro" in the contract's debug name.
+    # ── Flags ─────────────────────────────────────────────────────────────
+    # Inherit handler-level flags (Chain, Unique).  Contract generators use
+    # different sentinel conventions than mission entity XMLs, so we cannot
+    # reuse mxml.extract_mission_flags here.
+    flags = list(handler_flags)
+
+    # Per-contract "Starter" detection via debugName "Intro" substring
     contract_debug = contract.get("debugName", "")
     if "Intro" in contract_debug or "intro" in contract_debug:
         if "Starter" not in flags:
-            flags.append("Starter")
-    if contract.get("onceOnly") == "1":
-        flags.append("Unique")
-    if not flags:
-        flags.append("Standard")
+            flags.append("튜토리얼")
 
-    # Blueprint rewards
+    if not flags:
+        flags.append("일반")
+
+    # ── Blueprint rewards ─────────────────────────────────────────────────
+    null_uuid = "00000000-0000-0000-0000-000000000000"
     has_bp = False
     bp_chance = 0.0
-    bp_variant_name = ""
 
-    for bp_reward in contract.findall(".//BlueprintRewards"):
-        has_bp = True
+    for bp_reward in contract.iter("BlueprintRewards"):
         pool_ref = bp_reward.get("blueprintPool", "")
+        if not pool_ref or pool_ref == null_uuid or pool_ref not in blueprint_pools:
+            continue
+        has_bp = True
         try:
             bp_chance = max(bp_chance, float(bp_reward.get("chance", "1")))
         except (ValueError, TypeError):
             bp_chance = max(bp_chance, 1.0)
-        if pool_ref and pool_ref in blueprint_pools:
-            pools_by_label = blueprint_pools[pool_ref]
-            title_pools = mission_blueprints.setdefault(title_key, {})
-            title_pools.setdefault(system_name or "(unknown)", {}).update(pools_by_label)
+        pools_by_label = blueprint_pools[pool_ref]
+        title_pools = mission_blueprints.setdefault(title_key, {})
+        title_pools.setdefault(system_name or "(unknown)", {}).update(pools_by_label)
 
     bp_variant_name = contract.get("debugName", "") or debug_name
 
-    # Item rewards
-    null_uuid = "00000000-0000-0000-0000-000000000000"
+    # ── Item rewards ──────────────────────────────────────────────────────
     items: list[str] = []
     for item_result in contract.findall(".//ContractResult_Item"):
         item_ref = item_result.get("entityClass", "")
@@ -301,7 +342,7 @@ def _process_contract(
             if name not in existing:
                 existing.append(name)
 
-    # Build the MissionVariant
+    # ── Build and store the variant ───────────────────────────────────────
     variant = MissionVariant(
         system_name=system_name,
         success_xp=success_xp,
@@ -317,8 +358,7 @@ def _process_contract(
     )
     missions.setdefault(title_key, []).append(variant)
 
-    # Sub-contracts inherit most data from the parent but override
-    # title/desc keys (e.g. bounty chains with per-target sub-contracts).
+    # ── Sub-contracts ─────────────────────────────────────────────────────
     for sub in contract.findall(".//subContracts/SubContract"):
         sub_title_el = sub.find(".//ContractStringParam[@param='Title']")
         sub_desc_el = sub.find(".//ContractStringParam[@param='Description']")
@@ -328,8 +368,6 @@ def _process_contract(
             continue
         if X.is_sentinel_loc_ref("@" + sub_desc):
             sub_desc = ""
-        # Sub-contract inherits the parent's desc_key; only override when
-        # sub_desc is truthy (matches old tuple-based behaviour).
         sub_variant = MissionVariant(
             system_name=variant.system_name,
             success_xp=variant.success_xp,
@@ -344,3 +382,18 @@ def _process_contract(
             rank_name=variant.rank_name,
         )
         missions.setdefault(sub_title, []).append(sub_variant)
+
+        # Copy blueprint pool data for sub-contracts — they inherit the
+        # parent contract's blueprint rewards (Smart Citizen lines 3161–3172).
+        if has_bp and sub_title != title_key:
+            for bp_elem in contract.iter("BlueprintRewards"):
+                sub_pool_uuid = bp_elem.get("blueprintPool", "")
+                if not sub_pool_uuid or sub_pool_uuid == null_uuid:
+                    continue
+                if sub_pool_uuid not in blueprint_pools:
+                    continue
+                sub_pools = mission_blueprints.setdefault(sub_title, {})
+                sub_pools.setdefault(system_name or "(unknown)", {}).update(
+                    blueprint_pools[sub_pool_uuid]
+                )
+            mission_bp_chance.setdefault(sub_title, bp_chance)

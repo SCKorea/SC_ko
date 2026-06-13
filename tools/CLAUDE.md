@@ -60,7 +60,7 @@ The core library. All scripts above import from it.
   - `read_from_source_file()` — parses `global.ini`, splits into `General`/`Dialog`/`Placeholder` sections, saves spacing metadata
   - `read_from_weblate_file()` — reads the translated Weblate `.ini`
   - `write_file_for_weblate()` — writes the sectioned source for Weblate ingestion
-  - `write_file_for_game(bp=...)` — merges Korean + English fallbacks for game use; `bp` accepts a path to `mission_rewards_enhancements.ini` (or a pre-parsed dict) whose patches override translated text. Restores leading/trailing spaces, optionally appends `[English]` labels
+  - `write_file_for_game(bp=...)` — merges Korean + English fallbacks for game use; `bp` accepts a path to `mission_rewards_enhancements.ini` (or a pre-parsed dict) whose **appendixes are appended** to the translated text (not overwritten). Restores leading/trailing spaces, optionally appends `[English]` labels. Untranslated keys get the appendix appended to the English fallback.
   - `write_mission_rewards_file(dataforge_dir, original_data, translated_data, output_path, mdf)` — merges Korean over English as base text, calls `missions.build_mission_rewards()`, writes flat `key=value` INI, returns patches dict. *mdf* is an optional list of field names (e.g. `["blueprint_tag", "blueprints", "reputation"]`) controlling which enhancement fields appear; defaults to `["blueprint_tag", "reputation", "blueprints"]`.
   - `_parse_bp_file(path)` — reads a BP INI file into a dict
   - `BP_INI_PATH` — default path (`../Data/Localization/mission_rewards_enhancements.ini`)
@@ -68,12 +68,18 @@ The core library. All scripts above import from it.
   - `build_mission_rewards(dataforge_dir, base_ini, mdf=None) -> dict` — returns `{loc_key: augmented_text}` patches. Reads DataForge XMLs, builds lookups (scitem, reputation, standings, blueprint pools), scans contract generators, augments mission titles with `[BP]`/`[N XP]` tags and descriptions with `MISSION DETAILS`/`POTENTIAL BLUEPRINTS`/`ITEM REWARDS` sections. *mdf* is an optional list of field names controlling which enhancements appear; defaults to `["blueprint_tag", "reputation", "blueprints"]`.
   - `append_enhancements(existing_value, enhancements_block, separator=...) -> str` — append enhancement blocks to existing text, stripping old markers
   - Internal modules (all `_`-prefixed, not for external use):
-    - `_xml_utils.py` — Generic XML helpers (`find_el`, `loc_key`, `is_sentinel_loc_ref`, etc.) and pickle-cached lookup infrastructure (`cached_lookup`, `build_xml_path_index`)
+    - `_xml_utils.py` — Generic XML helpers (`find_el`, `loc_key`, `is_sentinel_loc_ref`, etc.) and pickle-cached lookup infrastructure (`cached_lookup`, `build_xml_path_index`). `is_sentinel_loc_ref` uses `_SENTINEL_LOC_KEYS` frozenset (8 CIG LOC_* sentinels) + `_SENTINEL_EXTRA` frozenset (observed non-LOC sentinels like `@Test`, `@default`, `@null`, etc.), with `lstrip("@")` so both `@LOC_UNINITIALIZED` and bare `LOC_UNINITIALIZED` are rejected.
     - `_spawns.py` — Spawn classification (80+ keyword table), counting, formatting, turret extraction
     - `_entities.py` — `scan_entity_dir` (generic entity XML → enhancement scanner), `build_scitem_lookups`, `component_name_tag`
     - `_mission_xml.py` — Mission-specific XML analysis: `enhancements_mission`, difficulty/XP/flags/engagement extraction
     - `_blueprints.py` — Blueprint pool resolution (`build_blueprint_pool_lookup`)
-    - `_contracts.py` — Contract generator scanning with `MissionVariant` dataclass. Extracts reputation XP from `ContractResult_LegacyReputation` → `contractResultReputationAmounts` child element (reward UUID resolved via reputation_lookup; positive=success, negative=failure), with a `ContractResult_ScenarioProgress` → `PointsToAward` fallback for non-reputation contracts. Flags (`Chain`, `Starter`, `Unique`, `Standard`) are parsed directly from XML attributes (`linkedMission`, `tutorial`, `onceOnly`, `debugName`) — not via `extract_mission_flags` (different sentinel conventions). Rank name resolved from `minStanding` through `standings_lookup`.
+    - `_contracts.py` — Contract generator scanning with `MissionVariant` dataclass. Key structural details (deviations from mission entity XML conventions):
+      • **XP**: `ContractResult_LegacyReputation` → child element `contractResultReputationAmounts` (reward UUID; positive=success, negative=failure), with `ContractResult_ScenarioProgress` → `PointsToAward` fallback.
+      • **Flags**: Chain/Unique come from **handler-level** elements (`defaultAvailability/onceOnly`, `ContractPrerequisite_CompletedContractTags`), not from contract attributes. Starter detected via `debugName` "Intro".
+      • **Templates**: Resolved via `template` attribute (not `templateReference`); produces `(title_key, desc_key)` tuples from `LocID` children, filling EITHER missing key.
+      • **Rank name**: Resolved from `minStanding` (a standing UUID) via `standings_lookup`.
+      • **Sub-contracts**: Inherit parent XP/flags/spawns/difficulty/BP data, including blueprint pool entries.
+      • **Sentinel filtering**: `LOC_UNINITIALIZED` / `LOC_EMPTY` etc. rejected for title/desc keys.
     - `_builder.py` — `build_mission_rewards` orchestrator (phases: index → lookups → pools → contracts → missions → augment → backfill). Contains `MissionTextBuilder` class (one method per text section: `build_title`, `build_description`, `build_blueprint_section`, `build_details_section`, `build_items_section`, etc.), `_MissionContext` and `AggregatedVariantData` dataclasses (pre-computed state for the builder), and helpers `_build_mission_context()` + `_aggregate_variant_data()`.
 - **`checker.py`** — Django/Weblate check classes deployed to the Weblate server to validate SC-specific variable and parameter formats.
 
