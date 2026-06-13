@@ -198,47 +198,66 @@ def _process_contract(
             system_name = display
             break
 
-    # Reputation XP
+    # Reputation XP — extract from ContractResult_LegacyReputation.
+    # reward UUID lives on the child element <contractResultReputationAmounts>,
+    # not on ContractResult_LegacyReputation itself.
+    # Positive values = success reward, negative = failure penalty.
     success_xp = 0
     failure_xp = 0
-    rep_scope = ""
-    rank_name = ""
 
-    for rep_result in contract.findall(".//ContractResult_LegacyReputation"):
-        outcome = rep_result.get("outcome", "")
-        scope = rep_result.get("reputationScope", "")
-        reward_uuid = rep_result.get("reward", "")
-        xp = reputation_lookup.get(reward_uuid, 0)
-        if outcome == "Success" and xp > success_xp:
-            success_xp = xp
-            rep_scope = scope
-        elif outcome == "Failure":
-            failure_xp -= xp
+    for legacy_rep in contract.findall(".//ContractResult_LegacyReputation"):
+        rep_amount = legacy_rep.find("contractResultReputationAmounts")
+        if rep_amount is not None:
+            reward_uuid = rep_amount.get("reward", "")
+            xp = reputation_lookup.get(reward_uuid, 0)
+            if xp > 0 and success_xp == 0:
+                success_xp = xp
+            elif xp < 0 and failure_xp == 0:
+                failure_xp = xp
 
-    # ScenarioProgress fallback
+    # ScenarioProgress fallback — some contracts (e.g. CleanAir bulk hauls)
+    # use a flat PointsToAward attribute instead of a reward UUID.
     if success_xp == 0:
         for sp in contract.findall(".//ContractResult_ScenarioProgress"):
-            reward_uuid = sp.get("reward", "")
-            xp = reputation_lookup.get(reward_uuid, 0)
-            if xp > success_xp:
-                success_xp = xp
-                rep_scope = sp.get("reputationScope", "")
+            points = sp.get("PointsToAward", "")
+            if not points:
+                continue
+            first_result = sp.find("./missionResults/Bool")
+            if first_result is None or first_result.get("value") != "1":
+                continue
+            try:
+                val = int(float(points))
+            except (ValueError, TypeError):
+                continue
+            if val > 0:
+                success_xp = val
+                break
 
-    # Standing rank name
-    if rep_scope and standings_lookup:
-        rank_name = standings_lookup.get(rep_scope, "")
+    # Rank name — resolve from minStanding (a standing UUID), NOT from
+    # reputationScope (a scope UUID).  These are different UUIDs.
+    min_standing = contract.get("minStanding", "")
+    rank_name = standings_lookup.get(min_standing, "") if min_standing and standings_lookup else ""
 
-    # Difficulty, spawns, flags — use shared helpers from _mission_xml / _spawns
+    # Difficulty and spawns — use shared helpers
     difficulty = mxml.extract_difficulty(contract)
     spawns_counts = spawnmod.extract_spawn_counts(contract)
-    flags = mxml.extract_mission_flags(contract)
 
+    # Flags: contract generators use empty-string sentinel for linkedMission
+    # (not the null UUID used by mission entity XMLs), so we CANNOT reuse
+    # mxml.extract_mission_flags here — the sentinel conventions differ.
+    flags: list[str] = []
+    if contract.get("linkedMission", ""):
+        flags.append("Chain")
+    if contract.get("tutorial") == "1":
+        flags.append("Starter")
     # Detect starter missions via missing minStanding requirement
     # or "Intro" in the contract's debug name.
     contract_debug = contract.get("debugName", "")
     if "Intro" in contract_debug or "intro" in contract_debug:
         if "Starter" not in flags:
             flags.append("Starter")
+    if contract.get("onceOnly") == "1":
+        flags.append("Unique")
     if not flags:
         flags.append("Standard")
 
@@ -309,12 +328,13 @@ def _process_contract(
             continue
         if X.is_sentinel_loc_ref("@" + sub_desc):
             sub_desc = ""
-        # Sub-contract gets a copy of the variant with overridden desc_key
+        # Sub-contract inherits the parent's desc_key; only override when
+        # sub_desc is truthy (matches old tuple-based behaviour).
         sub_variant = MissionVariant(
             system_name=variant.system_name,
             success_xp=variant.success_xp,
             failure_xp=variant.failure_xp,
-            desc_key=sub_desc,
+            desc_key=sub_desc if sub_desc else variant.desc_key,
             flags=list(variant.flags),
             spawn_counts=variant.spawn_counts,
             difficulty=variant.difficulty,

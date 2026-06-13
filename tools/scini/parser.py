@@ -192,13 +192,17 @@ def _is_shipname(context: str) -> bool:
 def write_mission_rewards_file(dataforge_dir: Path,
                                original_data: dict,
                                translated_data: dict,
-                               output_path: Path | str | None = None) -> dict:
+                               output_path: Path | str | None = None,
+                               mdf: list[str] | None = None) -> dict:
     """Generate mission-rewards BP patches from DataForge XMLs.
 
     Uses *translated_data* (Korean) as the base text for mission entries,
     falling back to *original_data* (English) for untranslated keys.
     Writes the result as a flat ``key=value`` INI to *output_path*
     (default: ``BP_INI_PATH``) and returns the patches dict.
+
+    *mdf* controls which enhancement fields appear in output.
+    When None, defaults to ``["blueprint_tag", "reputation", "blueprints"]``.
     """
     import scini.missions
 
@@ -209,7 +213,7 @@ def write_mission_rewards_file(dataforge_dir: Path,
     # Merge: Korean preferred, English fallback for untranslated keys
     base_ini = {**original_data, **translated_data}
     # Generate patches using Korean-base text
-    patches = scini.missions.build_mission_rewards(dataforge_dir, base_ini)
+    patches = scini.missions.build_mission_rewards(dataforge_dir, base_ini, mdf=mdf)
 
     # Write as flat INI (for caching / inspection)
     output_path.parent.mkdir(parents=True, exist_ok=True)

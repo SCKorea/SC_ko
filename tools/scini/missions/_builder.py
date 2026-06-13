@@ -14,6 +14,7 @@ public entry point.  It phases the work into:
 
 import logging
 import re
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from lxml import etree as ET
@@ -27,12 +28,38 @@ from . import _contracts as contracts
 
 logger = logging.getLogger(__name__)
 
-# ── Feature gate ───────────────────────────────────────────────────────────────
-# Fields to show in mission enhancement output. Comment/uncomment to tune.
-# Full set: ["blueprint_tag", "engagement_type", "mission_type", "difficulty",
-#            "spawns", "turrets", "reputation", "blueprints"]
+# ── Data containers for the builder pattern ─────────────────────────────────────
 
-_MDF = ["blueprint_tag", "reputation", "blueprints"]
+@dataclass
+class _MissionContext:
+    """Pre-computed title-level data shared between title + all descriptions."""
+    title_key: str
+    base_title: str
+    has_blueprints: bool
+    all_have_bp: bool
+    any_variant_has_bp: bool
+    bp_partial: bool
+    surviving_no_bp_cargo: bool
+    unique_xp: list[int]
+    desc_keys: list[str]
+    seen_tiers: list[tuple[int, int, str]]
+
+
+@dataclass
+class AggregatedVariantData:
+    """Per-description-key variant data, ready to pass to the builder."""
+    desc_key: str
+    base_desc: str
+    flags: list[str]
+    spawns: spawns.SpawnBreakdown
+    difficulties: list[str]
+    tiers: list[tuple[int, int, str]]
+    bp_variant_names: list[str]
+    all_variants_have_bp: bool
+    any_variant_has_bp: bool
+    variant_bp_chance: float
+    desc_variants: list = field(default_factory=list)
+
 
 # ── Short aliases for commonly-accessed config ─────────────────────────────────
 
@@ -127,10 +154,398 @@ def _collect_pu_title_info(pu_missions_dir: Path, records: Path,
 
 
 # ────────────────────────────────────────────────────────────────────────────────
+# Phase 6 helpers — context builder + per-description aggregator
+# ────────────────────────────────────────────────────────────────────────────────
+
+def _build_mission_context(
+    title_key: str,
+    variants: list,
+    base_ini: dict,
+    mission_blueprints: dict,
+    pu_cargo_delivery_descs: set[str],
+    pu_title_to_descs: dict[str, set[str]],
+    pu_title_xps: dict[str, list[int]] | None = None,
+) -> _MissionContext:
+    """Compute all shared title-level data for one mission."""
+    base_title = base_ini.get(title_key) or base_ini.get(title_key + ",P")
+    if not base_title:
+        base_title = X.humanize_key(title_key)
+
+    seen_tiers: list[tuple[int, int, str]] = []
+    for v in variants:
+        tier = (v.success_xp, v.failure_xp, v.rank_name)
+        if tier not in seen_tiers:
+            seen_tiers.append(tier)
+
+    # Merge XP from contractgen variants AND pu_missions for complete coverage
+    unique_xp = sorted(set(sxp for sxp, _, _ in seen_tiers))
+    if pu_title_xps and title_key in pu_title_xps:
+        for xp in pu_title_xps[title_key]:
+            if xp not in unique_xp:
+                unique_xp.append(xp)
+        unique_xp.sort()
+    has_blueprints = title_key in mission_blueprints
+    _bp_variants = [v.has_bp for v in variants]
+    _all_have_bp = has_blueprints and all(_bp_variants)
+
+    _cg_desc_keys = {v.desc_key for v in variants if v.desc_key}
+    _surviving_no_bp_cargo = bool(
+        (pu_cargo_delivery_descs & pu_title_to_descs.get(title_key, set()))
+        - _cg_desc_keys
+    )
+
+    _any_variant_has_bp = any(_bp_variants)
+    # Show [BP?] whenever any variant has BP (not all), regardless of desc-bucket balance
+    _bp_partial = (
+        has_blueprints and _any_variant_has_bp and not _all_have_bp
+    )
+
+    unique_desc_keys: list[str] = []
+    for v in variants:
+        dk = v.desc_key
+        if dk and dk not in unique_desc_keys:
+            unique_desc_keys.append(dk)
+
+    return _MissionContext(
+        title_key=title_key,
+        base_title=base_title,
+        has_blueprints=has_blueprints,
+        all_have_bp=_all_have_bp,
+        any_variant_has_bp=_any_variant_has_bp,
+        bp_partial=_bp_partial,
+        surviving_no_bp_cargo=_surviving_no_bp_cargo,
+        unique_xp=unique_xp,
+        desc_keys=unique_desc_keys,
+        seen_tiers=seen_tiers,
+    )
+
+
+def _aggregate_variant_data(
+    desc_variants: list,
+    desc_key: str,
+    base_ini: dict,
+) -> AggregatedVariantData:
+    """Walk desc_variants and collect flags, spawns, difficulties, tiers, BP info."""
+    base_desc = base_ini.get(desc_key) or base_ini.get(desc_key + ",P")
+    if base_desc is None:
+        contract_debug = next(
+            (v.bp_variant_name for v in desc_variants if v.bp_variant_name), ""
+        )
+        if contract_debug:
+            base_desc = X.humanize_key(contract_debug)
+        else:
+            base_desc = X.humanize_key(desc_key)
+
+    all_flags: list[str] = []
+    agg_spawns = spawns.empty_spawn_breakdown()
+    all_difficulties: list[str] = []
+    bp_variant_names: list[str] = []
+    all_variants_have_bp = True
+    any_variant_has_bp = False
+    variant_bp_chance = 0.0
+    desc_seen_tiers: list[tuple[int, int, str]] = []
+
+    for v in desc_variants:
+        for f in v.flags:
+            if f not in all_flags:
+                all_flags.append(f)
+        spawns.merge_spawn_breakdowns_max(agg_spawns, v.spawn_counts)
+        if v.difficulty and v.difficulty not in all_difficulties:
+            all_difficulties.append(v.difficulty)
+        if v.has_bp:
+            any_variant_has_bp = True
+            variant_bp_chance = max(variant_bp_chance, v.bp_chance)
+            short_name = contracts.variant_label_short(v.bp_variant_name)
+            if short_name and short_name not in bp_variant_names:
+                bp_variant_names.append(short_name)
+        else:
+            all_variants_have_bp = False
+        tier = (v.success_xp, v.failure_xp, v.rank_name)
+        if tier not in desc_seen_tiers:
+            desc_seen_tiers.append(tier)
+
+    return AggregatedVariantData(
+        desc_key=desc_key,
+        base_desc=base_desc,
+        flags=all_flags,
+        spawns=agg_spawns,
+        difficulties=all_difficulties,
+        tiers=desc_seen_tiers,
+        bp_variant_names=bp_variant_names,
+        all_variants_have_bp=all_variants_have_bp,
+        any_variant_has_bp=any_variant_has_bp,
+        variant_bp_chance=variant_bp_chance,
+        desc_variants=desc_variants,
+    )
+
+
+# ────────────────────────────────────────────────────────────────────────────────
+# MissionTextBuilder — builds each text section independently
+# ────────────────────────────────────────────────────────────────────────────────
+
+class MissionTextBuilder:
+    """Builds individual text sections for mission reward enhancements.
+
+    Each method takes pre-parsed data (_MissionContext or AggregatedVariantData)
+    and returns a text string (or \"\").  Methods are pure — they don't mutate state.
+    """
+
+    def __init__(self, mdf: set[str], headers: dict[str, str], rep_label: str,
+                 em_tag: str = "EM3",
+                 mission_blueprints: dict | None = None,
+                 mission_items: dict | None = None):
+        self.mdf = mdf
+        self.headers = headers
+        self.rep_label = rep_label
+        self.em_tag = em_tag
+        self.mission_blueprints = mission_blueprints or {}
+        self.mission_items = mission_items or {}
+
+    def show(self, field: str) -> bool:
+        return field in self.mdf
+
+    # ── Title builders ────────────────────────────────────────────────────
+
+    def build_blueprint_tag(self, ctx: _MissionContext) -> str:
+        """Return ' <EM4>[BP]</EM4>' or ' <EM4>[BP?]</EM4>' or ''."""
+        if not self.show("blueprint_tag"):
+            return ""
+        if ctx.all_have_bp and not ctx.surviving_no_bp_cargo:
+            return " <EM4>[BP]</EM4>"
+        if ctx.bp_partial or (ctx.all_have_bp and ctx.surviving_no_bp_cargo):
+            return " <EM4>[BP?]</EM4>"
+        return ""
+
+    def build_reputation_tag(self, ctx: _MissionContext) -> str:
+        """Return ' <EM4>[1,500 평판]</EM4>' or range form or ''."""
+        if not self.show("reputation"):
+            return ""
+        nonzero_xp = [x for x in ctx.unique_xp if x > 0]
+        if len(nonzero_xp) == 1:
+            return f" <EM4>[{nonzero_xp[0]:,} {self.rep_label}]</EM4>"
+        if len(nonzero_xp) > 1:
+            return f" <EM4>[{min(nonzero_xp):,}-{max(nonzero_xp):,} {self.rep_label}]</EM4>"
+        return ""
+
+    def build_title(self, ctx: _MissionContext) -> str:
+        """Return the fully augmented title string."""
+        result = ctx.base_title
+        result += self.build_blueprint_tag(ctx)
+        result += self.build_reputation_tag(ctx)
+        return result
+
+    # ── Description detail line builders ───────────────────────────────────
+
+    def _build_mission_type_line(self, agg: AggregatedVariantData) -> str:
+        """'<EM4>미션 종류 :</EM4> Chain, Starter' or ''."""
+        if not self.show("mission_type"):
+            return ""
+        return f"<EM4>미션 종류 :</EM4> {', '.join(agg.flags) if agg.flags else '일반'}"
+
+    def _build_difficulty_line(self, agg: AggregatedVariantData) -> str:
+        """'<EM4>난이도 (1-7):</EM4> Combat 4/7' or ''."""
+        if not self.show("difficulty") or not agg.difficulties:
+            return ""
+        return f"<EM4>난이도 (1-7):</EM4> {agg.difficulties[0]}"
+
+    def _build_spawn_lines(self, agg: AggregatedVariantData) -> list[str]:
+        """Delegates to spawns.format_spawn_lines, gated by show('spawns')."""
+        if not self.show("spawns"):
+            return []
+        return spawns.format_spawn_lines(agg.spawns)
+
+    def _build_reputation_lines(self, agg: AggregatedVariantData) -> list[str]:
+        """Single-tier or multi-tier rep lines, gated by show('reputation')."""
+        if not self.show("reputation"):
+            return []
+        nonzero_tiers = [(s, f, rn) for s, f, rn in agg.tiers if s > 0]
+        lines: list[str] = []
+        if len(nonzero_tiers) == 1:
+            sxp, fxp, rn = nonzero_tiers[0]
+            lines.append(mxml.rep_reward_line(rn, f"+{sxp:,}", self.rep_label))
+            if fxp < 0:
+                lines.append(
+                    mxml.rep_reward_line("실패 패널티", f"{fxp:,}", self.rep_label)
+                )
+        elif len(nonzero_tiers) > 1:
+            for i, (sxp, fxp, rn) in enumerate(
+                sorted(nonzero_tiers, key=lambda t: t[0]), 1
+            ):
+                line = mxml.rep_reward_line(
+                    rn if rn else f"Tier {i}", f"+{sxp:,}", self.rep_label
+                )
+                if fxp < 0:
+                    line += f" (실패: {fxp:,})"
+                lines.append(line)
+        return lines
+
+    # ── Section assemblers ────────────────────────────────────────────────
+
+    def _make_bp_header(self, ctx: _MissionContext,
+                        agg: AggregatedVariantData) -> str:
+        """Build the blueprint chance header line (for details section)."""
+        if not ctx.has_blueprints or not agg.any_variant_has_bp or not self.show("blueprints"):
+            return ""
+        chance_pct = int(agg.variant_bp_chance * 100)
+        if agg.all_variants_have_bp:
+            if chance_pct < 100:
+                return f"<EM4>청사진 확률:</EM4> {chance_pct}%"
+            return "<EM4>청사진 확률:</EM4> 확정"
+        elif len(agg.bp_variant_names) > 1:
+            variant_note = ", ".join(agg.bp_variant_names)
+            return f"<EM4>청사진 확률:</EM4> {chance_pct}% ({variant_note} 한정)"
+        return ""
+
+    def build_details_section(self, ctx: _MissionContext,
+                              agg: AggregatedVariantData,
+                              bp_header: str = "") -> str:
+        """Assemble the full '임무 세부내용' block."""
+        lines: list[str] = []
+
+        mt_line = self._build_mission_type_line(agg)
+        if mt_line:
+            lines.append(mt_line)
+
+        diff_line = self._build_difficulty_line(agg)
+        if diff_line:
+            lines.append(diff_line)
+
+        lines.extend(self._build_spawn_lines(agg))
+        lines.extend(self._build_reputation_lines(agg))
+
+        if bp_header:
+            lines.append(bp_header)
+
+        if not lines:
+            return ""
+
+        details_block = "\\n".join(lines)
+        return f"<{self.em_tag}>{self.headers['details']}</{self.em_tag}>\\n{details_block}"
+
+    def build_blueprint_section(self, ctx: _MissionContext,
+                                agg: AggregatedVariantData) -> str:
+        """Assemble the full '청사진 보상' block."""
+        if not ctx.has_blueprints or not agg.any_variant_has_bp or not self.show("blueprints"):
+            return ""
+
+        pools_by_system = self.mission_blueprints.get(ctx.title_key, {})
+        desc_systems = {v.system_name for v in agg.desc_variants if v.has_bp}
+        desc_pools = {
+            s: by_label
+            for s, by_label in pools_by_system.items()
+            if s in desc_systems
+        }
+        if not desc_pools:
+            desc_pools = pools_by_system
+
+        unique_fps: dict = {}
+        for sys_name, by_label in desc_pools.items():
+            for pool_label, items in by_label.items():
+                fp = tuple(items)
+                unique_fps.setdefault(fp, []).append((sys_name, pool_label))
+
+        bp_body_parts: list[str] = []
+        if len(unique_fps) == 1:
+            items = list(next(iter(unique_fps)))
+            only_keys = next(iter(unique_fps.values()))
+            only_labels = sorted({l for _, l in only_keys if l})
+            if only_labels:
+                only_systems = sorted({s for s, _ in only_keys})
+                header = f"{', '.join(only_systems)}, {', '.join(only_labels)}"
+                bp_body_parts.append(
+                    f"<EM4>[{header}]</EM4>\\n"
+                    + "\\n".join(f"- {name}" for name in items)
+                )
+            else:
+                bp_body_parts.append(
+                    "\\n".join(f"- {name}" for name in items)
+                )
+        else:
+            for fp, keys in sorted(unique_fps.items(),
+                                   key=lambda kv: sorted(kv[1])):
+                systems = sorted({s for s, _ in keys})
+                labels = sorted({l for _, l in keys if l})
+                sys_str = ", ".join(systems)
+                header = (
+                    f"{sys_str}, {', '.join(labels)}" if labels else sys_str
+                )
+                bp_body_parts.append(
+                    f"<EM4>[{header}]</EM4>\\n"
+                    + "\\n".join(f"- {name}" for name in fp)
+                )
+
+        bp_body_separator = "\\n\\n" if len(bp_body_parts) > 1 else "\\n"
+        return (
+            f"<{self.em_tag}>{self.headers['blueprints']}</{self.em_tag}>\\n"
+            + bp_body_separator.join(bp_body_parts)
+        )
+
+    def build_items_section(self, ctx: _MissionContext) -> str:
+        """Assemble the '아이템 보상' block."""
+        if ctx.title_key not in self.mission_items:
+            return ""
+        item_list = "\\n".join(
+            f"- {name}" for name in self.mission_items[ctx.title_key]
+        )
+        return f"<{self.em_tag}>{self.headers['items']}</{self.em_tag}>\\n{item_list}"
+
+    def _build_bp_footnote(self, ctx: _MissionContext,
+                           agg: AggregatedVariantData) -> str:
+        """Build the BP-variant footnote line."""
+        if not (
+            agg.any_variant_has_bp
+            and ctx.has_blueprints
+            and not agg.all_variants_have_bp
+            and self.show("blueprints")
+        ):
+            return ""
+        if len(agg.bp_variant_names) > 1:
+            quoted = ", ".join(agg.bp_variant_names)
+            return f"<EM4>? = {quoted} 버전 임무 보상</EM4>"
+        elif not len(agg.bp_variant_names):
+            return "<EM4>일부 버전의 임무만 청사진 보상 존재</EM4>"
+        return ""
+
+    # ── Description orchestrator ──────────────────────────────────────────
+
+    def build_description(self, ctx: _MissionContext,
+                          agg: AggregatedVariantData) -> str:
+        """Return the fully augmented description string.
+
+        Orchestrates: base_desc → blueprint section → items section →
+        details section → BP-variant footnote.  Returns bare base_desc
+        if no sections were added.
+        """
+        sections: list[str] = [agg.base_desc]
+
+        bp_section = self.build_blueprint_section(ctx, agg)
+        if bp_section:
+            sections.append(bp_section)
+
+        items_section = self.build_items_section(ctx)
+        if items_section:
+            sections.append(items_section)
+
+        bp_header = self._make_bp_header(ctx, agg)
+        details_section = self.build_details_section(ctx, agg, bp_header)
+        if details_section:
+            sections.append(details_section)
+
+        footnote = self._build_bp_footnote(ctx, agg)
+        if footnote:
+            sections.append(footnote)
+
+        if len(sections) > 1:
+            return "\\n\\n".join(sections)
+        return agg.base_desc
+
+
+# ────────────────────────────────────────────────────────────────────────────────
 # Main entry point
 # ────────────────────────────────────────────────────────────────────────────────
 
-def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
+def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
+                          mdf: list[str] | None = None) -> dict:
     """Return {loc_key: augmented_text} patches for mission titles and descriptions.
 
     Reads DataForge entity XMLs from *dataforge_dir*/libs/foundry/records/.
@@ -142,6 +557,11 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
             f"DataForge records not found at {records}. "
             f"Run get_datacore() first."
         )
+
+    # Resolve MDF (Mission Details Fields) from parameter, with backward-compat default
+    if mdf is None:
+        mdf = ["blueprint_tag", "reputation", "blueprints"]
+    mdf_set = set(mdf)
 
     # ── Phase 1: XML path index ────────────────────────────────────────────
     print("Building XML path index...")
@@ -222,7 +642,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     out: dict[str, str] = {}
 
     def _show(field: str) -> bool:
-        return True if field in _MDF else False
+        return field in mdf_set
 
     mission_sep = f"\\n\\n<{_MH_EM}>{_HDR_DETAILS}</{_MH_EM}>\\n"
 
@@ -257,227 +677,72 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
     pu_title_to_descs, pu_cargo_delivery_descs, pu_title_xps = \
         _collect_pu_title_info(pu_missions_dir, records, xml_path_index, reputation_lookup)
 
+    # Instantiate builder with runtime config + lookup data
+    builder = MissionTextBuilder(
+        mdf=mdf_set,
+        headers=mxml._DEFAULT_MISSION_HEADERS,
+        rep_label=_REP_LABEL,
+        em_tag=_MH_EM,
+        mission_blueprints=mission_blueprints,
+        mission_items=mission_items,
+    )
+
     mission_titles_augmented = 0
 
     for title_key, variants in contractgen_missions.items():
-        base_title = base_ini.get(title_key) or base_ini.get(title_key + ",P")
-        # ,P placeholder keys: only proceed if there's actual text available
-        if title_key.endswith(',P') and base_title is None:
+        # ,P placeholder: skip if no text (use two-level lookup matching original)
+        _tp_check = base_ini.get(title_key) or base_ini.get(title_key + ",P")
+        if title_key.endswith(',P') and _tp_check is None:
             continue
-        is_discovered_title = not base_title
-        if is_discovered_title:
-            base_title = X.humanize_key(title_key)
 
-        # Unique XP tiers for this title
-        seen_tiers: list[tuple[int, int, str]] = []
-        for v in variants:
-            tier = (v.success_xp, v.failure_xp, v.rank_name)
-            if tier not in seen_tiers:
-                seen_tiers.append(tier)
-
-        unique_xp = sorted(set(sxp for sxp, _, _ in seen_tiers))
-        has_blueprints = title_key in mission_blueprints
-        _bp_variants = [v.has_bp for v in variants]
-        _all_have_bp = has_blueprints and all(_bp_variants)
-
-        _cg_desc_keys = {v.desc_key for v in variants if v.desc_key}
-        _surviving_no_bp_cargo = bool(
-            (pu_cargo_delivery_descs & pu_title_to_descs.get(title_key, set()))
-            - _cg_desc_keys
+        # ── Phase A: compute shared mission context ──
+        ctx = _build_mission_context(
+            title_key, variants, base_ini, mission_blueprints,
+            pu_cargo_delivery_descs, pu_title_to_descs, pu_title_xps,
         )
 
-        desc_bucket_has_bp: dict[str, bool] = {}
-        desc_bucket_count: dict[str, int] = {}
-        for v in variants:
-            dk = v.desc_key
-            if not dk:
-                continue
-            desc_bucket_has_bp[dk] = desc_bucket_has_bp.get(dk, False) or v.has_bp
-            desc_bucket_count[dk] = desc_bucket_count.get(dk, 0) + 1
-        _total_bucketed = sum(desc_bucket_count.values())
-        _any_variant_has_bp = any(_bp_variants)
-        _has_dominant_no_bp_bucket = _total_bucketed > 0 and any(
-            not desc_bucket_has_bp[dk]
-            and desc_bucket_count[dk] / _total_bucketed > 0.5
-            for dk in desc_bucket_has_bp
-        )
-        _bp_partial = (
-            has_blueprints and _any_variant_has_bp and not _has_dominant_no_bp_bucket
-        )
-
-        # Augment title
-        augmented_title = base_title
-        if _show("blueprint_tag"):
-            if _all_have_bp and not _surviving_no_bp_cargo:
-                augmented_title += " <EM4>[BP]</EM4>"
-            elif _bp_partial or (_all_have_bp and _surviving_no_bp_cargo):
-                augmented_title += " <EM4>[BP?]</EM4>"
-        nonzero_xp = [x for x in unique_xp if x > 0]
-        if len(nonzero_xp) == 1:
-            augmented_title += f" <EM4>[{nonzero_xp[0]:,} {_REP_LABEL}]</EM4>"
-        elif len(nonzero_xp) > 1:
-            augmented_title += f" <EM4>[{min(nonzero_xp):,}-{max(nonzero_xp):,} {_REP_LABEL}]</EM4>"
-        if augmented_title != base_title:
-            out[title_key] = augmented_title
+        # ── Phase B: build title from context ──
+        new_title = builder.build_title(ctx)
+        if new_title != ctx.base_title:
+            out[title_key] = new_title
             mission_titles_augmented += 1
 
-        # Unique description keys
-        unique_desc_keys: list[str] = []
-        for v in variants:
-            dk = v.desc_key
-            if dk and dk not in unique_desc_keys:
-                unique_desc_keys.append(dk)
-
-        for desc_key in unique_desc_keys:
-            base_desc = base_ini.get(desc_key)
-            # ,P placeholder keys: only proceed if there's actual text available
-            if desc_key.endswith(',P') and base_desc is None:
+        # ── Phase C: build each description from context + per-desc aggregation ──
+        for desc_key in ctx.desc_keys:
+            if desc_key.endswith(',P') and not base_ini.get(desc_key):
                 continue
             desc_variants = [v for v in variants if v.desc_key == desc_key]
-            base_desc = base_ini.get(desc_key) or base_ini.get(desc_key + ",P")
-            if base_desc is None:
-                contract_debug = next(
-                    (v.bp_variant_name for v in desc_variants if v.bp_variant_name), ""
-                )
-                if contract_debug:
-                    base_desc = X.humanize_key(contract_debug)
-                else:
-                    base_desc = X.humanize_key(desc_key)
-
-            # Aggregate variant data
-            all_flags: list[str] = []
-            agg_spawns = spawns.empty_spawn_breakdown()
-            all_difficulties: list[str] = []
-            bp_variant_names: list[str] = []
-            all_variants_have_bp = True
-            any_variant_has_bp = False
-            variant_bp_chance = 0.0
-            desc_seen_tiers: list[tuple[int, int, str]] = []
-
-            for v in desc_variants:
-                for f in v.flags:
-                    if f not in all_flags:
-                        all_flags.append(f)
-                spawns.merge_spawn_breakdowns_max(agg_spawns, v.spawn_counts)
-                if v.difficulty and v.difficulty not in all_difficulties:
-                    all_difficulties.append(v.difficulty)
-                if v.has_bp:
-                    any_variant_has_bp = True
-                    variant_bp_chance = max(variant_bp_chance, v.bp_chance)
-                    short_name = contracts.variant_label_short(v.bp_variant_name)
-                    if short_name and short_name not in bp_variant_names:
-                        bp_variant_names.append(short_name)
-                else:
-                    all_variants_have_bp = False
-                tier = (v.success_xp, v.failure_xp, v.rank_name)
-                if tier not in desc_seen_tiers:
-                    desc_seen_tiers.append(tier)
-
-            # Build description sections
-            details_lines = []
-            if _show("mission_type"):
-                details_lines.append(f"<EM4>미션 종류 :</EM4> {', '.join(all_flags) if all_flags else '일반'}")
-            if _show("difficulty") and all_difficulties:
-                details_lines.append(f"<EM4>난이도 (1-7):</EM4> {all_difficulties[0]}")
-            if _show("spawns"):
-                details_lines.extend(spawns.format_spawn_lines(agg_spawns))
-            nonzero_tiers = [(s, f, rn) for s, f, rn in desc_seen_tiers if s > 0]
-            if _show("reputation"):
-                if len(nonzero_tiers) == 1:
-                    sxp, fxp, rn = nonzero_tiers[0]
-                    details_lines.append(mxml.rep_reward_line(rn, f"+{sxp:,}", _REP_LABEL))
-                    if fxp < 0:
-                        details_lines.append(
-                            mxml.rep_reward_line("실패 패널티", f"{fxp:,}", _REP_LABEL)
-                        )
-                elif len(nonzero_tiers) > 1:
-                    for i, (sxp, fxp, rn) in enumerate(sorted(nonzero_tiers, key=lambda t: t[0]), 1):
-                        line = mxml.rep_reward_line(rn if rn else f"Tier {i}", f"+{sxp:,}", _REP_LABEL)
-                        if fxp < 0:
-                            line += f" (실패: {fxp:,})"
-                        details_lines.append(line)
-
-            sections: list[str] = [base_desc]
-            if any_variant_has_bp and has_blueprints and _show("blueprints"):
-                chance_pct = int(variant_bp_chance * 100)
-                if all_variants_have_bp:
-                    bp_header = (
-                        f"<EM4>청사진 확률:</EM4> {chance_pct}%"
-                        if chance_pct < 100 else "<EM4>청사진 확률:</EM4> 확정"
-                    )
-                elif len(bp_variant_names) > 1:
-                    variant_note = ", ".join(bp_variant_names)
-                    bp_header = f"<EM4>청사진 확률:</EM4> {chance_pct}% ({variant_note} 한정)"
-                else:
-                    bp_header = ""
-
-                if bp_header:
-                    details_lines.append(bp_header)
-
-                pools_by_system = mission_blueprints.get(title_key, {})
-                desc_systems = {v.system_name for v in desc_variants if v.has_bp}
-                desc_pools = {s: by_label for s, by_label in pools_by_system.items() if s in desc_systems}
-                if not desc_pools:
-                    desc_pools = pools_by_system
-                unique_fps: dict = {}
-                for sys_name, by_label in desc_pools.items():
-                    for pool_label, items in by_label.items():
-                        fp = tuple(items)
-                        unique_fps.setdefault(fp, []).append((sys_name, pool_label))
-                bp_body_parts: list[str] = []
-                if len(unique_fps) == 1:
-                    items = list(next(iter(unique_fps)))
-                    only_keys = next(iter(unique_fps.values()))
-                    only_labels = sorted({l for _, l in only_keys if l})
-                    if only_labels:
-                        only_systems = sorted({s for s, _ in only_keys})
-                        header = f"{', '.join(only_systems)}, {', '.join(only_labels)}"
-                        bp_body_parts.append(
-                            f"<EM4>[{header}]</EM4>\\n" + "\\n".join(f"- {name}" for name in items)
-                        )
-                    else:
-                        bp_body_parts.append("\\n".join(f"- {name}" for name in items))
-                else:
-                    for fp, keys in sorted(unique_fps.items(), key=lambda kv: sorted(kv[1])):
-                        systems = sorted({s for s, _ in keys})
-                        labels = sorted({l for _, l in keys if l})
-                        sys_str = ", ".join(systems)
-                        header = f"{sys_str}, {', '.join(labels)}" if labels else sys_str
-                        bp_body_parts.append(
-                            f"<EM4>[{header}]</EM4>\\n" + "\\n".join(f"- {name}" for name in fp)
-                        )
-                bp_body_separator = "\\n\\n" if len(bp_body_parts) > 1 else "\\n"
-                sections.append(f"<{_MH_EM}>{_HDR_BLUEPRINTS}</{_MH_EM}>\\n" + bp_body_separator.join(bp_body_parts))
-
-            if title_key in mission_items:
-                item_list = "\\n".join(f"- {name}" for name in mission_items[title_key])
-                sections.append(f"<{_MH_EM}>{_HDR_ITEMS}</{_MH_EM}>\\n{item_list}")
-
-            details_block = "\\n".join(details_lines)
-            if details_block:
-                sections.append(f"<{_MH_EM}>{_HDR_DETAILS}</{_MH_EM}>\\n{details_block}")
-
-            if any_variant_has_bp and has_blueprints and not all_variants_have_bp and _show("blueprints"):
-                if len(bp_variant_names) > 1:
-                    quoted = ", ".join(bp_variant_names)
-                    sections.append(
-                        f"<EM4>? = {quoted} 버전 임무 보상</EM4>"
-                    )
-                elif not len(bp_variant_names):
-                    sections.append("<EM4>일부 버전의 임무만 청사진 보상 존재</EM4>")
-
-            if len(sections) > 1:       # exclude base description-only case
-                new_text = "\\n\\n".join(sections)
-                new_has_bp = f"<{_MH_EM}>{_HDR_BLUEPRINTS}</{_MH_EM}>" in new_text
+            agg = _aggregate_variant_data(desc_variants, desc_key, base_ini)
+            new_desc = builder.build_description(ctx, agg)
+            if new_desc != agg.base_desc:
+                # Merge logic: Phase 6 data from contractgen is more accurate than
+                # Phase 5 data from pu_missions scan.  Always use Phase 6 when it
+                # has additional sections, preferring BP-bearing entries.
+                new_has_bp = f"<{_MH_EM}>{_HDR_BLUEPRINTS}</{_MH_EM}>" in new_desc
                 existing = out.get(desc_key)
+                existing_has_bp = (
+                    f"<{_MH_EM}>{_HDR_BLUEPRINTS}</{_MH_EM}>" in existing
+                    if existing else False
+                )
                 if existing is None:
-                    out[desc_key] = new_text
-                elif new_has_bp and f"<{_MH_EM}>{_HDR_BLUEPRINTS}</{_MH_EM}>" not in existing:
+                    out[desc_key] = new_desc
+                elif new_has_bp and not existing_has_bp:
+                    # Phase 6 adds blueprints that Phase 5 lacked — full upgrade
                     logger.debug(
                         f"Upgrading desc_key {desc_key!r} — earlier title wrote "
                         f"without blueprints, title_key {title_key!r} has them"
                     )
-                    out[desc_key] = new_text
+                    out[desc_key] = new_desc
+                elif ctx.has_blueprints and not existing_has_bp:
+                    # Title offers blueprints but this desc's variants don't
+                    # directly list them.  Still use Phase 6 (more accurate
+                    # reputation / spawns from contractgen) and add context note.
+                    note = "<EM4>일부 버전의 임무만 청사진 보상 존재</EM4>"
+                    if note not in new_desc:
+                        merged = new_desc + "\\n\\n" + note
+                    else:
+                        merged = new_desc
+                    out[desc_key] = merged
 
     # ── Phase 7: Backfill XP for pu-only missions ──────────────────────────
     # Clean up orphan pu-only descs from BP-tagged titles
@@ -498,24 +763,25 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict) -> dict:
         )
 
     # Add XP tags to pu-only titles that contractgen missed
-    xp_tag_re = re.compile(r"<EM4>\[\d[\d,]*(?:[–\-]\d[\d,]*)?\s*\w+\]</EM4>")
-    for title_key, xps in pu_title_xps.items():
-        base_title = base_ini.get(title_key)
-        # ,P placeholder keys: only proceed if there's actual text available
-        if title_key.endswith(',P') and base_title is None:
-            continue
-        if not base_title:
-            base_title = X.humanize_key(title_key)
-        current = out.get(title_key, base_title)
-        if xp_tag_re.search(current):
-            continue
-        unique_xp = sorted(set(xps))
-        if len(unique_xp) == 1:
-            current += f" <EM4>[{unique_xp[0]:,} {_REP_LABEL}]</EM4>"
-        else:
-            current += f" <EM4>[{min(unique_xp):,}-{max(unique_xp):,} {_REP_LABEL}]</EM4>"
-        out[title_key] = current
-        mission_titles_augmented += 1
+    if builder.show("reputation"):
+        xp_tag_re = re.compile(r"<EM4>\[\d[\d,]*(?:[–\-]\d[\d,]*)?\s*\w+\]</EM4>")
+        for title_key, xps in pu_title_xps.items():
+            base_title = base_ini.get(title_key)
+            # ,P placeholder keys: only proceed if there's actual text available
+            if title_key.endswith(',P') and base_title is None:
+                continue
+            if not base_title:
+                base_title = X.humanize_key(title_key)
+            current = out.get(title_key, base_title)
+            if xp_tag_re.search(current):
+                continue
+            unique_xp = sorted(set(xps))
+            if len(unique_xp) == 1:
+                current += f" <EM4>[{unique_xp[0]:,} {_REP_LABEL}]</EM4>"
+            else:
+                current += f" <EM4>[{min(unique_xp):,}-{max(unique_xp):,} {_REP_LABEL}]</EM4>"
+            out[title_key] = current
+            mission_titles_augmented += 1
 
     logger.info(f"Augmented {mission_titles_augmented} mission titles")
     print(f"  {len(out)} mission entries generated")

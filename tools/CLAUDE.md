@@ -27,7 +27,15 @@ The `.weblate_token` file in the repo root holds the Weblate API token. It must 
 
 **Translation export pipeline** (run when building a game-ready Korean file):
 
-2. `python merge_sections.py` — Reads the Weblate Korean translation (`../Weblate/ko/global.ini`) and English source, then writes `../Data/Localization/korean_(south_korea)/global.ini` for use in-game. Uses `leading_trailing_space_info.pkl` to restore original spacing. Pass `with_english=True` in the function call to append English names in brackets for ships/locations. Pass `--bp` to apply mission reward enhancements (details, blueprint lists, XP tags).
+2. `python merge_sections.py` — Reads the Weblate Korean translation (`../Weblate/ko/global.ini`) and English source, then writes `../Data/Localization/korean_(south_korea)/global.ini` for use in-game. Uses `leading_trailing_space_info.pkl` to restore original spacing. Pass `with_english=True` in the function call to append English names in brackets for ships/locations.
+
+   **Mission reward enhancement flags** (combine freely; without any flag, no patches are applied):
+   - `--bp` — blueprint reward tags (`[BP]`) and blueprint lists (`blueprint_tag` + `blueprints`)
+   - `--rep` — reputation XP tags and lines (`reputation`)
+   - `--detail` — engagement type, mission type, difficulty, spawns, turrets
+   - `--all` — all eight fields at once
+   - Default (when flags are given): the `build_mission_rewards` function defaults to `["blueprint_tag", "reputation", "blueprints"]` when no `mdf` is passed. The legacy equivalent is `--bp --rep`.
+   - Flags are mapped to an `mdf` list in `merge_sections.py` and threaded through `write_mission_rewards_file` → `build_mission_rewards` → `MissionTextBuilder`.
 
 **Utilities:**
 
@@ -53,11 +61,11 @@ The core library. All scripts above import from it.
   - `read_from_weblate_file()` — reads the translated Weblate `.ini`
   - `write_file_for_weblate()` — writes the sectioned source for Weblate ingestion
   - `write_file_for_game(bp=...)` — merges Korean + English fallbacks for game use; `bp` accepts a path to `mission_rewards_enhancements.ini` (or a pre-parsed dict) whose patches override translated text. Restores leading/trailing spaces, optionally appends `[English]` labels
-  - `write_mission_rewards_file(dataforge_dir, original_data, translated_data, output_path)` — merges Korean over English as base text, calls `missions.build_mission_rewards()`, writes flat `key=value` INI, returns patches dict
+  - `write_mission_rewards_file(dataforge_dir, original_data, translated_data, output_path, mdf)` — merges Korean over English as base text, calls `missions.build_mission_rewards()`, writes flat `key=value` INI, returns patches dict. *mdf* is an optional list of field names (e.g. `["blueprint_tag", "blueprints", "reputation"]`) controlling which enhancement fields appear; defaults to `["blueprint_tag", "reputation", "blueprints"]`.
   - `_parse_bp_file(path)` — reads a BP INI file into a dict
   - `BP_INI_PATH` — default path (`../Data/Localization/mission_rewards_enhancements.ini`)
 - **`missions/`** package — Mission-reward enhancement generator (adapted from external/smart-citizen). No external dependencies beyond `lxml`. Public API through `__init__.py`:
-  - `build_mission_rewards(dataforge_dir, base_ini) -> dict` — returns `{loc_key: augmented_text}` patches. Reads DataForge XMLs, builds lookups (scitem, reputation, standings, blueprint pools), scans contract generators, augments mission titles with `[BP]`/`[N XP]` tags and descriptions with `MISSION DETAILS`/`POTENTIAL BLUEPRINTS`/`ITEM REWARDS` sections
+  - `build_mission_rewards(dataforge_dir, base_ini, mdf=None) -> dict` — returns `{loc_key: augmented_text}` patches. Reads DataForge XMLs, builds lookups (scitem, reputation, standings, blueprint pools), scans contract generators, augments mission titles with `[BP]`/`[N XP]` tags and descriptions with `MISSION DETAILS`/`POTENTIAL BLUEPRINTS`/`ITEM REWARDS` sections. *mdf* is an optional list of field names controlling which enhancements appear; defaults to `["blueprint_tag", "reputation", "blueprints"]`.
   - `append_enhancements(existing_value, enhancements_block, separator=...) -> str` — append enhancement blocks to existing text, stripping old markers
   - Internal modules (all `_`-prefixed, not for external use):
     - `_xml_utils.py` — Generic XML helpers (`find_el`, `loc_key`, `is_sentinel_loc_ref`, etc.) and pickle-cached lookup infrastructure (`cached_lookup`, `build_xml_path_index`)
@@ -65,8 +73,8 @@ The core library. All scripts above import from it.
     - `_entities.py` — `scan_entity_dir` (generic entity XML → enhancement scanner), `build_scitem_lookups`, `component_name_tag`
     - `_mission_xml.py` — Mission-specific XML analysis: `enhancements_mission`, difficulty/XP/flags/engagement extraction
     - `_blueprints.py` — Blueprint pool resolution (`build_blueprint_pool_lookup`)
-    - `_contracts.py` — Contract generator scanning with `MissionVariant` dataclass (replaces old 11-tuple)
-    - `_builder.py` — `build_mission_rewards` orchestrator, phased into: index → lookups → pools → contracts → missions → augment → backfill
+    - `_contracts.py` — Contract generator scanning with `MissionVariant` dataclass. Extracts reputation XP from `ContractResult_LegacyReputation` → `contractResultReputationAmounts` child element (reward UUID resolved via reputation_lookup; positive=success, negative=failure), with a `ContractResult_ScenarioProgress` → `PointsToAward` fallback for non-reputation contracts. Flags (`Chain`, `Starter`, `Unique`, `Standard`) are parsed directly from XML attributes (`linkedMission`, `tutorial`, `onceOnly`, `debugName`) — not via `extract_mission_flags` (different sentinel conventions). Rank name resolved from `minStanding` through `standings_lookup`.
+    - `_builder.py` — `build_mission_rewards` orchestrator (phases: index → lookups → pools → contracts → missions → augment → backfill). Contains `MissionTextBuilder` class (one method per text section: `build_title`, `build_description`, `build_blueprint_section`, `build_details_section`, `build_items_section`, etc.), `_MissionContext` and `AggregatedVariantData` dataclasses (pre-computed state for the builder), and helpers `_build_mission_context()` + `_aggregate_variant_data()`.
 - **`checker.py`** — Django/Weblate check classes deployed to the Weblate server to validate SC-specific variable and parameter formats.
 
 ### BP feature — mission reward enhancements
@@ -78,7 +86,7 @@ When enabled, mission title and description keys in the game `global.ini` are au
 
 **Workflow:**
 1. `update_src.py` runs → extracts DataForge XMLs
-2. `merge_sections.py --bp` generates BP INI and patches the game output
+2. `merge_sections.py --bp --rep` (or with `--detail` / `--all`) generates BP INI and patches the game output
 
 ### Directory layout (relative to `tools/`)
 

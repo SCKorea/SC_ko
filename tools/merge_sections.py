@@ -6,18 +6,37 @@ import scini.getter
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Merge Korean translations into game-ready global.ini")
     ap.add_argument("--bp", action="store_true",
-                    help="Apply pre-generated mission reward enhancements from the BP INI file")
+                    help="Add blueprint reward tags and lists")
+    ap.add_argument("--rep", action="store_true",
+                    help="Add reputation XP tags")
+    ap.add_argument("--detail", action="store_true",
+                    help="Add engagement type, mission type, difficulty, spawns, and turrets")
+    ap.add_argument("--all", action="store_true",
+                    help="Enable all mission detail fields")
     args = ap.parse_args()
 
     original_data = scini.parser.read_from_source_file(sectioned=False)
     translated_data = scini.parser.read_from_weblate_file()
 
-    if args.bp: #Blueprint release
+    # Build MDF (Mission Details Fields) list from CLI flags
+    mdf = []
+    if args.bp:
+        mdf.extend(["blueprint_tag", "blueprints"])
+    if args.rep:
+        mdf.append("reputation")
+    if args.detail:
+        mdf.extend(["engagement_type", "mission_type", "difficulty", "spawns", "turrets"])
+    if args.all:
+        mdf = ["blueprint_tag", "engagement_type", "mission_type",
+               "difficulty", "spawns", "turrets", "reputation", "blueprints"]
+
+    if args.bp or args.rep or args.detail or args.all:
         # Generate mission-reward BP patches from DataForge cache, using Korean base text
         mission_patch_data = scini.parser.write_mission_rewards_file(
             dataforge_dir=scini.getter.DATACORE_PATH / "archive" / scini.getter.get_versioninfo(scini.getter.SC_Channel.LIVE),
             original_data=original_data,
             translated_data=translated_data,
+            mdf=mdf,
         )
 
         scini.parser.write_file_for_game(
