@@ -162,8 +162,10 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
     with open(path / filename, "w", encoding="utf-8-sig") as f:
         for keyword in sorted(fallback_data.keys()):
             # Determine the base text (translated or English fallback)
+            isTranslated = False
             if keyword in target_data and len(target_data[keyword]) > 0:
                 resolved_text = target_data[keyword]
+                isTranslated = True
             else:
                 resolved_text = fallback_data[keyword]
 
@@ -172,28 +174,26 @@ def write_file_for_game(target_data: dict, fallback_data: dict, path: Path=PATH_
             if keyword in bp_patches:
                 resolved_text = resolved_text + bp_patches[keyword]
 
-            if keyword in leading_trailing_space_info.keys():
+            if keyword in leading_trailing_space_info.keys() and isTranslated:
                 leading_spaces, trailing_spaces = leading_trailing_space_info[keyword]
-                f.write(f"{keyword}=" + ' ' * leading_spaces + resolved_text + ' ' * trailing_spaces + "\n")
+                resolved_text = ' ' * leading_spaces + resolved_text + ' ' * trailing_spaces
             elif 'text_ui_currency_UEC' in keyword:
-                f.write(f"{keyword}={resolved_text}   \n")
-            else:
-                if with_english:
-                    if _is_shipname(keyword) and resolved_text:
-                        f.write("{}={} [{}]\n".format(keyword, resolved_text.strip().replace('\\n', ''), fallback_data[keyword].strip().replace('\\n', '')))
-                    elif keyword in loc_data:
-                        f.write("{}={} [{}]\n".format(keyword, resolved_text, loc_data[keyword].strip()))
-                    else:
-                        f.write("{}={}\n".format(keyword, resolved_text))
-                else:
-                    f.write("{}={}\n".format(keyword, resolved_text))
+                resolved_text = f"{resolved_text}   "
+
+            if with_english and isTranslated:
+                if _is_shipname(keyword):
+                    resolved_text = "{} [{}]".format(resolved_text.strip().replace('\\n', ''), fallback_data[keyword].strip().replace('\\n', ''))
+                elif keyword in loc_data:
+                    resolved_text = "{} [{}]".format(resolved_text, loc_data[keyword].strip())
+            
+            f.write("{}={}\n".format(keyword, resolved_text))
     return str(path/filename)
 
 def _is_shipname(context: str) -> bool:
     shipname_keywords = ("vehicle_Name","vehicle_name", "VehicleName")
     for keyword in shipname_keywords:
-        if (context.startswith(keyword) and not context.endswith("_short"))\
-            or (context.startswith("TheCollector_ShipMod") and keyword in context and not context.endswith("Short")):          # TheCollector_ShipMod_F7_Hornet_VehicleName
+        if (context.startswith(keyword) and not context.endswith("_short") and not context.endswith("_Short"))\
+            or (context.startswith("TheCollector_ShipMod") and keyword in context and not context.endswith("Short") and not context.endswith("short")):          # TheCollector_ShipMod_F7_Hornet_VehicleName
             return True
     return False
 
