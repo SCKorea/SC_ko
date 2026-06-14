@@ -34,6 +34,8 @@ class MissionVariant:
     bp_chance: float = 0.0
     bp_variant_name: str = ""
     rank_name: str = ""
+    personal_cooldown: int = 0
+    abandoned_cooldown: int = 0
 
 
 # ── Template resolution ────────────────────────────────────────────────────────
@@ -159,6 +161,22 @@ def scan_contract_generators(
                 if len(handler.findall(".//ContractPrerequisite_CompletedContractTags")) > 0:
                     handler_flags.append("연속")
 
+                # Extract handler-level cooldown from defaultAvailability.
+                # hasPersonalCooldown="0" means the game ignores the
+                # personalCooldownTime value; treat as 0 in that case.
+                handler_personal_cd = 0
+                handler_abandoned_cd = 0
+                if da is not None:
+                    try:
+                        if da.get("hasPersonalCooldown", "0") == "1":
+                            handler_personal_cd = int(da.get("personalCooldownTime", "0"))
+                    except (ValueError, TypeError):
+                        pass
+                    try:
+                        handler_abandoned_cd = int(da.get("abandonedCooldownTime", "0"))
+                    except (ValueError, TypeError):
+                        pass
+
                 # Extract handler-level spawn breakdown (fallback when a
                 # contract has no spawn info of its own).
                 handler_spawns = spawnmod.extract_spawn_counts(handler)
@@ -169,6 +187,7 @@ def scan_contract_generators(
                         entity_names, missions, mission_blueprints, mission_bp_chance,
                         mission_items, pool_names, standings_lookup,
                         xml_file.stem, handler_flags, handler_spawns,
+                        handler_personal_cd, handler_abandoned_cd,
                     )
 
     return missions, mission_blueprints, mission_bp_chance, mission_items
@@ -191,6 +210,8 @@ def _process_contract(
     debug_name: str,
     handler_flags: list[str],
     handler_spawns,
+    handler_personal_cd: int = 0,
+    handler_abandoned_cd: int = 0,
 ) -> None:
     """Process one CareerContract or Contract element into the mission dicts.
 
@@ -342,6 +363,25 @@ def _process_contract(
             if name not in existing:
                 existing.append(name)
 
+    # ── Contract-level cooldown overrides (ContractIntParam) ────────────
+    # Per-contract intParamOverrides/ContractIntParam can override
+    # PersonalCooldownTime and AbandonedCooldownTime from the handler's
+    # defaultAvailability.
+    # 0 is a meaningful override (explicitly disables cooldown for this
+    # contract variant), so we track whether each param was seen.
+    effective_personal_cd = handler_personal_cd
+    effective_abandoned_cd = handler_abandoned_cd
+    for ip in contract.findall(".//ContractIntParam"):
+        pname = ip.get("param", "")
+        try:
+            val = int(ip.get("value", "0"))
+        except (ValueError, TypeError):
+            continue
+        if pname == "PersonalCooldownTime":
+            effective_personal_cd = val
+        elif pname == "AbandonedCooldownTime":
+            effective_abandoned_cd = val
+
     # ── Build and store the variant ───────────────────────────────────────
     variant = MissionVariant(
         system_name=system_name,
@@ -355,6 +395,8 @@ def _process_contract(
         bp_chance=bp_chance,
         bp_variant_name=bp_variant_name,
         rank_name=rank_name,
+        personal_cooldown=effective_personal_cd,
+        abandoned_cooldown=effective_abandoned_cd,
     )
     missions.setdefault(title_key, []).append(variant)
 
@@ -380,6 +422,8 @@ def _process_contract(
             bp_chance=variant.bp_chance,
             bp_variant_name=variant.bp_variant_name,
             rank_name=variant.rank_name,
+            personal_cooldown=variant.personal_cooldown,
+            abandoned_cooldown=variant.abandoned_cooldown,
         )
         missions.setdefault(sub_title, []).append(sub_variant)
 

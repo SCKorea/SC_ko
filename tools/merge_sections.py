@@ -11,6 +11,8 @@ if __name__ == "__main__":
                     help="Add reputation XP tags")
     ap.add_argument("--detail", action="store_true",
                     help="Add engagement type, mission type, difficulty, spawns, and turrets")
+    ap.add_argument("--cd", action="store_true",
+                    help="Add mission cooldown information")
     ap.add_argument("--all", action="store_true",
                     help="Enable all mission detail fields")
     args = ap.parse_args()
@@ -26,11 +28,13 @@ if __name__ == "__main__":
         mdf.append("reputation")
     if args.detail:
         mdf.extend(["engagement_type", "mission_type", "difficulty", "spawns", "turrets"])
+    if args.cd:
+        mdf.append("cooldown")
     if args.all:
         mdf = ["blueprint_tag", "engagement_type", "mission_type",
-               "difficulty", "spawns", "turrets", "reputation", "blueprints"]
+               "difficulty", "spawns", "turrets", "reputation", "blueprints", "cooldown"]
 
-    if args.bp or args.rep or args.detail or args.all:
+    if args.bp or args.rep or args.detail or args.cd or args.all:
         # Generate mission-reward BP patches from DataForge cache, using Korean base text
         mission_patch_data = scini.parser.write_mission_rewards_file(
             dataforge_dir=scini.getter.DATACORE_PATH / "archive" / scini.getter.get_versioninfo(scini.getter.SC_Channel.LIVE),

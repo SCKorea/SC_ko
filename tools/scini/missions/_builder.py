@@ -43,6 +43,8 @@ class _MissionContext:
     unique_xp: list[int]
     desc_keys: list[str]
     seen_tiers: list[tuple[int, int, str]]
+    personal_cooldown: int = 0
+    abandoned_cooldown: int = 0
 
 
 @dataclass
@@ -206,6 +208,17 @@ def _build_mission_context(
         if dk and dk not in unique_desc_keys:
             unique_desc_keys.append(dk)
 
+    # Extract handler-level cooldown (all variants of a mission share the same values)
+    _personal_cd = 0
+    _abandoned_cd = 0
+    for v in variants:
+        if v.personal_cooldown and not _personal_cd:
+            _personal_cd = v.personal_cooldown
+        if v.abandoned_cooldown and not _abandoned_cd:
+            _abandoned_cd = v.abandoned_cooldown
+        if _personal_cd and _abandoned_cd:
+            break
+
     return _MissionContext(
         title_key=title_key,
         base_title=base_title,
@@ -217,6 +230,8 @@ def _build_mission_context(
         unique_xp=unique_xp,
         desc_keys=unique_desc_keys,
         seen_tiers=seen_tiers,
+        personal_cooldown=_personal_cd,
+        abandoned_cooldown=_abandoned_cd,
     )
 
 
@@ -396,6 +411,45 @@ class MissionTextBuilder:
             return f"<EM4>청사진 확률:</EM4> {chance_pct}% ({variant_note} 한정)"
         return ""
 
+    def _build_cooldown_lines(self, ctx: _MissionContext,
+                             agg: AggregatedVariantData | None = None) -> list[str]:
+        """Cooldown lines for completion and abandonment, gated by show('cooldown').
+
+        Personal cooldown (완수 후 재수행 대기 시간) is suppressed for
+        non-repeatable missions (튜토리얼 / 일회성 flags) since there is
+        no meaningful "next time."  Abandon cooldown is always shown.
+        """
+        if not self.show("cooldown"):
+            return []
+        lines: list[str] = []
+        # Suppress personal cooldown for non-repeatable missions
+        is_non_repeatable = bool(
+            agg and ("튜토리얼" in agg.flags or "일회성" in agg.flags)
+        )
+        if ctx.personal_cooldown and not is_non_repeatable:
+            minutes = ctx.personal_cooldown
+            if minutes >= 60:
+                hours = minutes // 60
+                rem = minutes % 60
+                if rem:
+                    lines.append(f"<EM4>완수 후 재수행 대기 시간:</EM4> {hours}시간 {rem}분")
+                else:
+                    lines.append(f"<EM4>완수 후 재수행 대기 시간:</EM4> {hours}시간")
+            else:
+                lines.append(f"<EM4>완수 후 재수행 대기 시간:</EM4> {minutes}분")
+        if ctx.abandoned_cooldown:
+            minutes = ctx.abandoned_cooldown
+            if minutes >= 60:
+                hours = minutes // 60
+                rem = minutes % 60
+                if rem:
+                    lines.append(f"<EM4>파기 시 재수행 대기 시간:</EM4> {hours}시간 {rem}분")
+                else:
+                    lines.append(f"<EM4>파기 시 재수행 대기 시간:</EM4> {hours}시간")
+            else:
+                lines.append(f"<EM4>파기 시 재수행 대기 시간:</EM4> {minutes}분")
+        return lines
+
     def build_details_section(self, ctx: _MissionContext,
                               agg: AggregatedVariantData,
                               bp_header: str = "") -> str:
@@ -412,6 +466,7 @@ class MissionTextBuilder:
 
         lines.extend(self._build_spawn_lines(agg))
         lines.extend(self._build_reputation_lines(agg))
+        lines.extend(self._build_cooldown_lines(ctx, agg))
 
         if bp_header:
             lines.append(bp_header)
