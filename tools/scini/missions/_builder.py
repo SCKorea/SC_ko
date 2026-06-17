@@ -475,7 +475,7 @@ class MissionTextBuilder:
             return ""
 
         details_block = "\\n".join(lines)
-        return f"<{self.em_tag}>{self.headers['details']}</{self.em_tag}>\\n{details_block}"
+        return f"\n\n<{self.em_tag}>{self.headers['details']}</{self.em_tag}>\\n{details_block}"
 
     def build_blueprint_section(self, ctx: _MissionContext,
                                 agg: AggregatedVariantData) -> str:
@@ -531,7 +531,7 @@ class MissionTextBuilder:
 
         bp_body_separator = "\\n\\n" if len(bp_body_parts) > 1 else "\\n"
         return (
-            f"<{self.em_tag}>{self.headers['blueprints']}</{self.em_tag}>\\n"
+            f"\n\n<{self.em_tag}>{self.headers['blueprints']}</{self.em_tag}>\\n"
             + bp_body_separator.join(bp_body_parts)
         )
 
@@ -542,7 +542,7 @@ class MissionTextBuilder:
         item_list = "\\n".join(
             f"- {name}" for name in self.mission_items[ctx.title_key]
         )
-        return f"<{self.em_tag}>{self.headers['items']}</{self.em_tag}>\\n{item_list}"
+        return f"\n\n<{self.em_tag}>{self.headers['items']}</{self.em_tag}>\\n{item_list}"
 
     def _build_bp_footnote(self, ctx: _MissionContext,
                            agg: AggregatedVariantData) -> str:
