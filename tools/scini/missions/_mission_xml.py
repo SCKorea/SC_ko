@@ -15,10 +15,11 @@ logger = logging.getLogger(__name__)
 # ── Default Korean labels ──────────────────────────────────────────────────────
 
 _DEFAULT_MISSION_HEADERS = {
-    "details":        "임무 세부내용",
+    "details":        "임무 정보",
     "blueprints":     "청사진 보상",
     "items":          "아이템 보상",
     "blueprint_data": "청사진 데이터",
+    "reputation":     "평판 보상",
 }
 _DEFAULT_REP_XP_LABEL = "평판"
 _DEFAULT_MISSION_HEADER_EM_TAG = "EM3"
@@ -64,6 +65,21 @@ def classify_mission_engagement(loc_key: str | None) -> str:
 
 # ── Difficulty ─────────────────────────────────────────────────────────────────
 
+
+# Short Korean difficulty labels keyed by combat rating (1–7).
+# Used as variant-grouping labels in reputation lines when all
+# tiers share the same rank name.
+_DIFFICULTY_SHORT: dict[int, str] = {
+    1: "매우 쉬움",
+    2: "쉬움",
+    3: "보통",
+    4: "다소 어려움",
+    5: "어려움",
+    6: "매우 어려움",
+    7: "극한",
+}
+
+
 def _parse_difficulty_rating(value: str) -> int:
     if not value:
         return 0
@@ -102,6 +118,25 @@ def extract_difficulty(element: ET.Element) -> str:
 
 # ── Mission XP ─────────────────────────────────────────────────────────────────
 
+def short_difficulty_label(difficulty_str: str | None) -> str:
+    """Return a compact Korean difficulty label from a full difficulty string.
+
+    Maps the combat rating (first number) through ``_DIFFICULTY_SHORT``,
+    falling back to the original string when parsing fails.  Returns ""
+    for None / empty input.
+    """
+    if not difficulty_str:
+        return ""
+    # Extract the first number (combat rating) from strings like
+    # "전투 3/7 | 복잡성 3/7 | 위험도 2/7 | 지식 수준 3/7"
+    import re
+    m = re.match(r"전투\s+(\d+)/7", difficulty_str)
+    if m:
+        rating = int(m.group(1))
+        return _DIFFICULTY_SHORT.get(rating, difficulty_str)
+    return difficulty_str
+
+
 def extract_mission_xp(root: ET.Element, reputation_lookup: dict[str, int] | None = None) -> int:
     reputation_lookup = reputation_lookup or {}
     total_rep_xp = 0
@@ -138,7 +173,7 @@ def extract_mission_flags(root: ET.Element) -> list[str]:
 
 def rep_reward_line(field_name: str, amount_str: str, rep_xp_label: str) -> str:
     if field_name and field_name != rep_xp_label:
-        return f"<EM4>{field_name}:</EM4> {amount_str} {rep_xp_label}"
+        return f"{field_name}: {amount_str} {rep_xp_label}"
     return f"<EM4>{rep_xp_label}:</EM4> {amount_str}"
 
 

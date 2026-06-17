@@ -42,7 +42,7 @@ class _MissionContext:
     surviving_no_bp_cargo: bool
     unique_xp: list[int]
     desc_keys: list[str]
-    seen_tiers: list[tuple[int, int, str]]
+    seen_tiers: list[tuple[int, int, str, str, str]]
     personal_cooldown: int = 0
     abandoned_cooldown: int = 0
 
@@ -55,7 +55,7 @@ class AggregatedVariantData:
     flags: list[str]
     spawns: spawns.SpawnBreakdown
     difficulties: list[str]
-    tiers: list[tuple[int, int, str]]
+    tiers: list[tuple[int, int, str, str]]
     bp_variant_names: list[str]
     all_variants_have_bp: bool
     any_variant_has_bp: bool
@@ -67,6 +67,7 @@ class AggregatedVariantData:
 
 _MH_EM = mxml._DEFAULT_MISSION_HEADER_EM_TAG
 _HDR_DETAILS = mxml._DEFAULT_MISSION_HEADERS["details"]
+_HDR_REPUTATION = mxml._DEFAULT_MISSION_HEADERS["reputation"]
 _HDR_BLUEPRINTS = mxml._DEFAULT_MISSION_HEADERS["blueprints"]
 _HDR_ITEMS = mxml._DEFAULT_MISSION_HEADERS["items"]
 _REP_LABEL = mxml._DEFAULT_REP_XP_LABEL
@@ -175,12 +176,12 @@ def _build_mission_context(
 
     seen_tiers: list[tuple[int, int, str]] = []
     for v in variants:
-        tier = (v.success_xp, v.failure_xp, v.rank_name)
+        tier = (v.success_xp, v.failure_xp, v.rank_name, v.system_name, v.difficulty)
         if tier not in seen_tiers:
             seen_tiers.append(tier)
 
     # Merge XP from contractgen variants AND pu_missions for complete coverage
-    unique_xp = sorted(set(sxp for sxp, _, _ in seen_tiers))
+    unique_xp = sorted(set(sxp for sxp, _, _, _, _ in seen_tiers))
     if pu_title_xps and title_key in pu_title_xps:
         for xp in pu_title_xps[title_key]:
             if xp not in unique_xp:
@@ -258,7 +259,7 @@ def _aggregate_variant_data(
     all_variants_have_bp = True
     any_variant_has_bp = False
     variant_bp_chance = 0.0
-    desc_seen_tiers: list[tuple[int, int, str]] = []
+    desc_seen_tiers: list[tuple[int, int, str, str, str]] = []
 
     for v in desc_variants:
         for f in v.flags:
@@ -275,7 +276,7 @@ def _aggregate_variant_data(
                 bp_variant_names.append(short_name)
         else:
             all_variants_have_bp = False
-        tier = (v.success_xp, v.failure_xp, v.rank_name)
+        tier = (v.success_xp, v.failure_xp, v.rank_name, v.system_name, v.difficulty)
         if tier not in desc_seen_tiers:
             desc_seen_tiers.append(tier)
 
@@ -370,32 +371,65 @@ class MissionTextBuilder:
         return spawns.format_spawn_lines(agg.spawns)
 
     def _build_reputation_lines(self, agg: AggregatedVariantData) -> list[str]:
-        """Single-tier or multi-tier rep lines, gated by show('reputation')."""
+        """Single-tier or multi-tier rep lines, gated by show("reputation").
+
+        When multiple tiers share the same rank name, labels are derived
+        from **system** (first) then **short difficulty** (second) so that
+        each line has a unique, human-readable label.  Smart-citizen-style
+        variant grouping.
+
+        Duplicate (label, sxp, fxp) tuples are collapsed into a single line
+        so that Safe/Unsafe or sub-type variants with identical XP don't
+        produce redundant labels.
+        """
         if not self.show("reputation"):
             return []
-        nonzero_tiers = [(s, f, rn) for s, f, rn in agg.tiers if s > 0]
+        # (success_xp, failure_xp, rank_name, system_name, difficulty)
+        nonzero_tiers = [(s, f, rn, sys, diff)
+                         for s, f, rn, sys, diff in agg.tiers if s > 0]
+        if not nonzero_tiers:
+            return []
+
         lines: list[str] = []
         if len(nonzero_tiers) == 1:
-            sxp, fxp, rn = nonzero_tiers[0]
-            lines.append(mxml.rep_reward_line(rn, f"+{sxp:,}", self.rep_label))
+            sxp, fxp, rn, _sys, _diff = nonzero_tiers[0]
+            lines.append(mxml.rep_reward_line(self.rep_label, f"+{sxp:,}", self.rep_label))
             if fxp < 0:
                 lines.append(
-                    mxml.rep_reward_line("실패 패널티", f"{fxp:,}", self.rep_label)
+                    mxml.rep_reward_line("<EM4>실패 패널티</EM4>", f"{fxp:,}", self.rep_label)
                 )
-        elif len(nonzero_tiers) > 1:
-            for i, (sxp, fxp, rn) in enumerate(
-                sorted(nonzero_tiers, key=lambda t: t[0]), 1
-            ):
-                line = mxml.rep_reward_line(
-                    rn if rn else f"{i}단계", f"+{sxp:,}", self.rep_label
-                )
-                if fxp < 0:
-                    line += f" (실패: {fxp:,})"
-                lines.append(line)
+            return lines
+
+        # ── Label resolution ──────────────────────────────────────────
+        # 1) If every tier has a unique rank name → use rn (original logic).
+        # 2) If all tiers share the same rn → use (system → short difficulty)
+        #    sequence so each line gets a unique identifier.
+        # 3) Fallback: "{i}단계".
+        _all_rns = {rn for _, _, rn, _, _ in nonzero_tiers}
+        _all_same_rn = len(_all_rns) == 1
+        _use_grouping = _all_same_rn and len(nonzero_tiers) > 1
+        lines.append(f"<EM4>{self.headers['reputation']}:</EM4>")
+
+        seen: set[tuple[str, int, int]] = set()
+        for idx, (sxp, fxp, rn, sys_name, diff) in enumerate(
+            sorted(nonzero_tiers, key=lambda t: t[0])
+        ):
+            if _use_grouping:
+                short_sys = mxml._SYSTEM_NAME.get(sys_name, sys_name or "")
+                short_diff = mxml.short_difficulty_label(diff) or diff
+                label = " / ".join(p for p in (short_sys, short_diff) if p) or f"{idx+1}단계"
+            else:
+                label = rn if rn else f"{idx+1}단계"
+            key = (label, sxp, fxp)
+            if key in seen:
+                continue
+            seen.add(key)
+            line = mxml.rep_reward_line(label, f"+{sxp:,}", self.rep_label)
+            if fxp < 0:
+                line += f" (실패시: {fxp:,})"
+            lines.append(line)
+
         return lines
-
-    # ── Section assemblers ────────────────────────────────────────────────
-
     def _make_bp_header(self, ctx: _MissionContext,
                         agg: AggregatedVariantData) -> str:
         """Build the blueprint chance header line (for details section)."""
@@ -475,7 +509,7 @@ class MissionTextBuilder:
             return ""
 
         details_block = "\\n".join(lines)
-        return f"\n\n<{self.em_tag}>{self.headers['details']}</{self.em_tag}>\\n{details_block}"
+        return details_block
 
     def build_blueprint_section(self, ctx: _MissionContext,
                                 agg: AggregatedVariantData) -> str:
@@ -531,7 +565,7 @@ class MissionTextBuilder:
 
         bp_body_separator = "\\n\\n" if len(bp_body_parts) > 1 else "\\n"
         return (
-            f"\n\n<{self.em_tag}>{self.headers['blueprints']}</{self.em_tag}>\\n"
+            f"<{self.em_tag}>{self.headers['blueprints']}</{self.em_tag}>\\n"
             + bp_body_separator.join(bp_body_parts)
         )
 
@@ -542,7 +576,7 @@ class MissionTextBuilder:
         item_list = "\\n".join(
             f"- {name}" for name in self.mission_items[ctx.title_key]
         )
-        return f"\n\n<{self.em_tag}>{self.headers['items']}</{self.em_tag}>\\n{item_list}"
+        return f"<{self.em_tag}>{self.headers['items']}</{self.em_tag}>\\n{item_list}"
 
     def _build_bp_footnote(self, ctx: _MissionContext,
                            agg: AggregatedVariantData) -> str:
@@ -571,20 +605,20 @@ class MissionTextBuilder:
         details section → BP-variant footnote.  Returns \"\"
         if no sections were added.
         """
-        sections: list[str] = []
-
-        bp_section = self.build_blueprint_section(ctx, agg)
-        if bp_section:
-            sections.append(bp_section)
-
-        items_section = self.build_items_section(ctx)
-        if items_section:
-            sections.append(items_section)
+        sections: list[str] = [f"\\n\\n<EM3>{self.headers['details']}</EM3>"]    # Starting line feeds for spacing after base text
 
         bp_header = self._make_bp_header(ctx, agg)
         details_section = self.build_details_section(ctx, agg, bp_header)
         if details_section:
             sections.append(details_section)
+
+        items_section = self.build_items_section(ctx)
+        if items_section:
+            sections.append(items_section)
+
+        bp_section = self.build_blueprint_section(ctx, agg)
+        if bp_section:
+            sections.append(bp_section)
 
         footnote = self._build_bp_footnote(ctx, agg)
         if footnote:

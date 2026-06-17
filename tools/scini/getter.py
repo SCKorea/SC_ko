@@ -23,6 +23,7 @@ class SC_Channel(Enum):
     EPTU = 'EPTU'
     PTU  = 'PTU'
     TECHPREVIEW  = 'TECH-PREVIEW'
+    HOTFIX  = 'HOTFIX'
 
 # TODO: Get path from config
 PATH_LOC = Path("../Data/Localization")
