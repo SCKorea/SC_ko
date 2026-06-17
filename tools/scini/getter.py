@@ -114,8 +114,13 @@ DATAFORGE_KEEP_SUBPATHS: tuple[str, ...] = (
 
 
 def _copy_filtered_records(src_libs: Path, dst_libs: Path) -> tuple[int, int]:
-    """Copy only DATAFORGE_KEEP_SUBPATHS from src_libs → dst_libs.
-    Returns (copied, skipped).
+    """Move only DATAFORGE_KEEP_SUBPATHS from src_libs → dst_libs.
+
+    Uses ``shutil.move`` instead of ``shutil.copytree`` so that when
+    source and destination are on the same filesystem (the common case)
+    only directory-rename syscalls happen — no per-file I/O.
+
+    Returns (moved, skipped).
     """
     records_src = src_libs / "foundry" / "records"
     records_dst = dst_libs / "foundry" / "records"
@@ -127,7 +132,7 @@ def _copy_filtered_records(src_libs: Path, dst_libs: Path) -> tuple[int, int]:
 
     records_dst.mkdir(parents=True, exist_ok=True)
 
-    copied = 0
+    moved = 0
     skipped = 0
     for rel in DATAFORGE_KEEP_SUBPATHS:
         src = records_src / rel
@@ -137,10 +142,10 @@ def _copy_filtered_records(src_libs: Path, dst_libs: Path) -> tuple[int, int]:
             skipped += 1
             continue
         dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copytree(src, dst)
-        copied += 1
+        shutil.move(str(src), str(dst))
+        moved += 1
 
-    return copied, skipped
+    return moved, skipped
 
 
 def is_datacore_processed(sc_channel: SC_Channel = SC_Channel.LIVE) -> bool:
@@ -266,8 +271,8 @@ def get_datacore(sc_channel: SC_Channel = SC_Channel.LIVE) -> Path:
         if xml_dir.exists():
             print(f"    Warning: should not be possible to reach this section, as already filtered at first. check dir: {xml_dir.resolve()}")
 
-        copied, skipped = _copy_filtered_records(libs_src, xml_dir / "libs")
-        print(f"    DataForge cache: {copied}/{len(DATAFORGE_KEEP_SUBPATHS)} "
+        moved, skipped = _copy_filtered_records(libs_src, xml_dir / "libs")
+        print(f"    DataForge cache: {moved}/{len(DATAFORGE_KEEP_SUBPATHS)} "
               f"keep-subpaths copied ({skipped} not in this build)")
 
         print(f"    DataForge extraction complete. Cache at {DATACORE_PATH.resolve()}")
