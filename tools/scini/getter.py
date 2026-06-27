@@ -1,21 +1,12 @@
 import json
 import os
 import shutil
+import tempfile
 from enum import Enum
 from pathlib import Path
-# from scdatatools.sc import StarCitizen # DEPRICATED: this module is no longer maintained, causing parsing error on p4k. rather use unp4k library.
+# (scdatatools removed — now using StarBreaker for both global.ini and DataForge extraction)
 import subprocess
 
-def wsl_to_windows(wsl_path_str):
-    """Convert WSL path (/mnt/c/...) to Windows path (C:\\...)"""
-    if isinstance(wsl_path_str, Path):
-        wsl_path_str = str(wsl_path_str)
-    if wsl_path_str.startswith('/mnt/'):
-        parts = wsl_path_str.split('/')
-        drive = parts[2].upper()
-        rest = '\\'.join(parts[3:])
-        return f"{drive}:\\{rest}"
-    return wsl_path_str
 
 SC_PATH = Path('/mnt/c/Games/StarCitizen')
 class SC_Channel(Enum):
@@ -30,7 +21,7 @@ PATH_LOC = Path("../Data/Localization")
 LANG_LOC_SRC = "english"
 INI_PATH = Path("Data/Localization/english/global.ini") 
 
-DLL_PATH = Path(__file__).parent.parent / "unp4k/win_release"
+STARBREAKER_BIN = Path(__file__).parent.parent / "StarBreaker/target/release/starbreaker"
 
 
 def get_versioninfo(sc_channel: SC_Channel) -> (str):
@@ -68,27 +59,35 @@ def get_global(sc_channel: SC_Channel = SC_Channel.LIVE) -> str:
     archive_filepath = locfilepath/f'archive/global_ref_{version_label}.ini'
 
     p4k_file = SC_PATH / sc_channel.value / "Data.p4k"
-    unp4k_exe = DLL_PATH / "unp4k.exe"
-    
-    # Convert to Windows format for exe
-    p4k_windows = wsl_to_windows(p4k_file)
-    unp4k_windows = wsl_to_windows(unp4k_exe)
-    
-    print(f"Opening {sc_channel.value} datapack")
-    result = subprocess.run([unp4k_exe, p4k_windows, str(INI_PATH) ],
-                    capture_output=True, text=True)
-    if result.stderr:
-        print(f"Error extracting global.ini from {sc_channel.value}:\n{result.stderr}")
-        return ""
-    else:
+
+    if not STARBREAKER_BIN.exists():
+        raise FileNotFoundError(f"starbreaker binary not found at: {STARBREAKER_BIN}")
+
+    print(f"Opening {sc_channel.value} datapack with StarBreaker")
+    with tempfile.TemporaryDirectory() as tmpdir:
+        result = subprocess.run(
+            [str(STARBREAKER_BIN), "p4k", "extract",
+             "-o", tmpdir,
+             "--p4k", str(p4k_file),
+             "--filter", "Data/Localization/english/global.ini"],
+            capture_output=True, text=True, timeout=120
+        )
+        if result.returncode != 0:
+            print(f"Error extracting global.ini from {sc_channel.value}:\n{result.stderr or result.stdout}")
+            return ""
+
+        extracted = Path(tmpdir) / "Data" / "Localization" / "english" / "global.ini"
+        if not extracted.is_file():
+            print(f"Error: global.ini not found in StarBreaker output at {extracted}")
+            return ""
+
         if archive_filepath.is_file():
-            print(f"Warning: There is already file named {archive_filepath.name}.",end=" ")
-            archive_filepath = archive_filepath.with_name(archive_filepath.stem+"_newer"+archive_filepath.suffix)
+            print(f"Warning: There is already file named {archive_filepath.name}.", end=" ")
+            archive_filepath = archive_filepath.with_name(archive_filepath.stem + "_newer" + archive_filepath.suffix)
             print(f"write file {archive_filepath.name} instead.")
-        
-        shutil.move(str(INI_PATH), archive_filepath)
-        shutil.copy(archive_filepath, locfilepath/"global.ini")
-        shutil.rmtree(str(Path(os.getcwd()) / "Data"))
+
+        shutil.copy(str(extracted), archive_filepath)
+        shutil.copy(archive_filepath, locfilepath / "global.ini")
         print(f"Extracted global.ini of {sc_channel.value}. version = {version_label}")
         return str(archive_filepath)
 
@@ -97,12 +96,12 @@ def get_global(sc_channel: SC_Channel = SC_Channel.LIVE) -> str:
 
 DATACORE_PATH = Path("../Data/Datacore")
 
-# Subtrees of unforge's libs/foundry/records/ that missions.py needs.
+# Subtrees of DataForge records that missions.py needs (filtered from starbreaker dcb extract output).
 DATAFORGE_KEEP_SUBPATHS: tuple[str, ...] = (
     "entities/scitem",
-    "entities/missions",
-    "entities/contracts",
-    "entities/jobterminal",
+    # "entities/missions",
+    # "entities/contracts",
+    # "entities/jobterminal",
     "contracts/contractgenerator",
     "contracts/contracttemplates",
     "crafting/blueprintrewards",
@@ -113,24 +112,21 @@ DATAFORGE_KEEP_SUBPATHS: tuple[str, ...] = (
 )
 
 
-def _copy_filtered_records(src_libs: Path, dst_libs: Path) -> tuple[int, int]:
-    """Move only DATAFORGE_KEEP_SUBPATHS from src_libs → dst_libs.
+def _copy_filtered_records(extract_dir: Path, archive_dir: Path) -> tuple[int, int]:
+    """Move DATAFORGE_KEEP_SUBPATHS from StarBreaker DCB extract → archive.
 
-    Uses ``shutil.move`` instead of ``shutil.copytree`` so that when
-    source and destination are on the same filesystem (the common case)
-    only directory-rename syscalls happen — no per-file I/O.
+    StarBreaker ``dcb extract`` outputs files using the record's ``__path``
+    (e.g. ``libs/foundry/records/entities/scitem/foo.xml``).  We move matching
+    subtrees from there into
+    ``archive_dir/libs/foundry/records/`` so the downstream missions code
+    finds them at the expected path.
 
     Returns (moved, skipped).
     """
-    records_src = src_libs / "foundry" / "records"
-    records_dst = dst_libs / "foundry" / "records"
-
-    if not records_src.exists():
-        raise FileNotFoundError(
-            f"unforge output missing expected 'foundry/records/' layout at {records_src}"
-        )
-
+    records_dst = archive_dir / "libs" / "foundry" / "records"
     records_dst.mkdir(parents=True, exist_ok=True)
+
+    records_src = extract_dir / "libs" / "foundry" / "records"
 
     moved = 0
     skipped = 0
@@ -155,90 +151,17 @@ def is_datacore_processed(sc_channel: SC_Channel = SC_Channel.LIVE) -> bool:
         return True
     return False
 
-def get_datacore_raw(sc_channel: SC_Channel = SC_Channel.LIVE, out_dir: Path = DATACORE_PATH / "extracted"):
-    """unp4k.exe extracts Game2.dcb from Data.p4k into a out_dir."""
-
-    unp4k_exe = DLL_PATH / "unp4k.exe"
-    p4k_file = SC_PATH / sc_channel.value / "Data.p4k"
-    p4k_windows = wsl_to_windows(p4k_file)
-
-    # check file existence before running unp4k
-    if not p4k_file.exists():
-        raise FileNotFoundError(f"Data.p4k not found at: {p4k_file}")
-    if not unp4k_exe.exists():
-        raise FileNotFoundError(f"unp4k.exe not found at: {unp4k_exe}")
-
-    print(f"Extracting DataForge from {sc_channel.value} Data.p4k...")
-    result = subprocess.run(
-        [str(unp4k_exe), p4k_windows, ".dcb"],
-        cwd=str(out_dir),
-        capture_output=True, text=True,
-        timeout=600,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"unp4k.exe failed (code {result.returncode}):\n{result.stderr or result.stdout}"
-        )
-
-    dcb_candidates = list(out_dir.glob("Data/Game*.dcb"))
-    if not dcb_candidates:
-        raise FileNotFoundError(
-            "Game*.dcb not found in p4k output — check game install path."
-        )
-    dcb_path = dcb_candidates[0].resolve()
-    print(f"    Found DCB: {dcb_path.name} ({dcb_path.stat().st_size / 1_048_576:.0f} MB)")
-    
-    return dcb_path
-
-def unforge_datacore(dcb_path: Path) -> None:
-    """Run unforge.cli.exe on a DCB file and place the output in the specified directory."""
-
-    # Check unforge.exe existence
-    unforge_exe = DLL_PATH / "unforge.cli.exe"
-    if not unforge_exe.exists():
-        raise FileNotFoundError(f"unforge.cli.exe not found at: {unforge_exe}")
-
-    dcb_windows = wsl_to_windows(dcb_path)
-    dcb_parent_windows = wsl_to_windows(dcb_path.parent)
-
-    print("Running unforge.cli.exe...")
-    # print(f"    unforge command: {unforge_exe} {dcb_windows}")  # Debug log for command
-    result = subprocess.run(
-        [str(unforge_exe), dcb_windows],
-        cwd=str(dcb_path.parent),
-        capture_output=True, text=True,
-        timeout=1800,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"    unforge.cli.exe failed (code {result.returncode}):\n"
-            f"{result.stderr or result.stdout or '(no output)'}"
-        )
-
-    #NOTE: unforge.cli.exe may write libs/ next to the DCB OR in its CWD. 
-    libs_src = dcb_path.parent / "libs"
-    
-    if not libs_src.exists():
-        raise FileNotFoundError(
-            "    unforge ran but libs/ directory was not created — "
-            "    unexpected output structure.\n"
-            f"    stdout: {(result.stdout or '').strip()[:500]}\n"
-            f"    stderr: {(result.stderr or '').strip()[:500]}"
-        )
-    return libs_src
-
 def get_datacore(sc_channel: SC_Channel = SC_Channel.LIVE) -> Path:
     """Extract DataForge entity XMLs from Data.p4k and cache them.
 
     Pipeline:
-      1. unp4k.exe extracts Game2.dcb from Data.p4k into a extracted dir.
-      2. unforge.cli.exe converts Game2.dcb → individual XML entity files.
-      3. Filtered records are copied to DATACORE_PATH/archive/<version>/ for downstream use.
+      1. StarBreaker reads Game2.dcb from Data.p4k and exports matching
+         records as unp4k-compatible XML into DATACORE_PATH/extracted/.
+      2. Filtered records are moved to DATACORE_PATH/archive/<version>/
+         for downstream use.
 
-    The filtered directory is named after the build version (e.g. sc-alpha-4.0.2_1234567)
-    so freshness is checked by whether that directory already exists.
     Skips extraction if there are already cached files for this version.
-    Returns Processed xml directory path on success.
+    Returns cached xml directory path on success.
     """
     version_label = get_versioninfo(sc_channel)
     xml_dir = DATACORE_PATH / "archive" / version_label
@@ -251,37 +174,39 @@ def get_datacore(sc_channel: SC_Channel = SC_Channel.LIVE) -> Path:
     if not p4k_file.exists():
         raise FileNotFoundError(f"Data.p4k not found at: {p4k_file}")
 
+    if not STARBREAKER_BIN.exists():
+        raise FileNotFoundError(f"starbreaker binary not found at: {STARBREAKER_BIN}")
 
-    # Extracted directory is used as a temporary workspace for unp4k
-    work_dir = DATACORE_PATH / "extracted"
-    if work_dir.exists():
-        shutil.rmtree(work_dir)
-    work_dir.mkdir(parents=True, exist_ok=True)
+    extract_dir = DATACORE_PATH / "extracted"
+    if extract_dir.exists():
+        print(f"    Removing previous extraction at {extract_dir}...")
+        shutil.rmtree(str(extract_dir))
+    extract_dir.mkdir(parents=True, exist_ok=True)
 
-    try:
-        # Step 1: Extract Game2.dcb from p4k into work_dir
-        dcb_path = get_datacore_raw(sc_channel, work_dir)
+    print(f"Extracting DataForge records from {sc_channel.value} Data.p4k via StarBreaker...")
+    result = subprocess.run(
+        [str(STARBREAKER_BIN), "dcb", "extract",
+         "--p4k", str(p4k_file),
+         "--format", "unp4k",
+         "-o", str(extract_dir)],
+        capture_output=True, text=True, timeout=1800
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"starbreaker dcb extract failed (code {result.returncode}):\n"
+            f"{result.stderr or result.stdout or '(no output)'}"
+        )
+    # StarBreaker prints progress to stderr; collect it
+    for line in (result.stderr or "").splitlines():
+        if line.strip():
+            print(f"    {line.strip()}")
 
-        # Step 2: unforge — convert DCB to entity XMLs.
-        libs_src = unforge_datacore(dcb_path)
+    print("    Caching DataForge entity XMLs...")
+    moved, skipped = _copy_filtered_records(extract_dir, xml_dir)
+    print(f"    DataForge cache: {moved}/{len(DATAFORGE_KEEP_SUBPATHS)} "
+          f"keep-subpaths copied ({skipped} not in this build)")
 
-        # Step 3: Copy filtered records to persistent cache
-        print("    Caching DataForge entity XMLs...")
-        
-        if xml_dir.exists():
-            print(f"    Warning: should not be possible to reach this section, as already filtered at first. check dir: {xml_dir.resolve()}")
-
-        moved, skipped = _copy_filtered_records(libs_src, xml_dir / "libs")
-        print(f"    DataForge cache: {moved}/{len(DATAFORGE_KEEP_SUBPATHS)} "
-              f"keep-subpaths copied ({skipped} not in this build)")
-
-        print(f"    DataForge extraction complete. Cache at {DATACORE_PATH.resolve()}")
-
-    finally:
-        # Clean up work directory regardless of outcome
-        # if work_dir.exists():
-        #     shutil.rmtree(work_dir)
-        print(f"    Work directory retained at {work_dir.resolve()} for inspection.")
+    print(f"    DataForge extraction complete. Cache at {DATACORE_PATH.resolve()}")
 
     return xml_dir
 
