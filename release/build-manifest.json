@@ -1,6 +1,6 @@
 {
-  "tag": "0.69.0",
-  "target_game_version": "4.10.2",
+  "tag": "0.67.1",
+  "target_game_version": "4.10.1",
   "game_channel": "LIVE",
   "game_build": "4100_12660092",
   "source_sha256": "44faed74de853fde1a6e199fd20056679dd16a8ddb318122c6941ae3b318d98e",

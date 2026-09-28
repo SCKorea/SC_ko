@@ -1,8 +1,8 @@
-# 스타 시티즌 한국어 번역 작업
+# 스타 시티즌 유저 한국어 프로젝트
 
-샤타곤, MSF가 함께 진행하는 [스타 시티즌 유저 한국어 프로젝트](https://sc.galaxyhub.kr)의 작업 저장소입니다.
+[스타 시티즌 유저 한국어 프로젝트](https://sc.galaxyhub.kr)의 작업 저장소입니다.
 
-Weblate에서 편집한 번역을 게임용 `global.ini`로 만들고, 한 태그의 Release에 네 가지 variant를 제공하는 작업 저장소입니다. 사용자 설치 방법은 통합 저장소의 `INSTALLATION.md`를 참고합니다.
+현재 번역 플랫폼으로 Weblate을 사용하고 있습니다. 번역 기여는 관리자에게 문의하십시오.
 
 ## 디렉터리
 
@@ -15,7 +15,7 @@ Weblate에서 편집한 번역을 게임용 `global.ini`로 만들고, 한 태�
 - `release/variants/`, `release/build-manifest.json`: 태그에 포함할 결과와 입력·결과 해시
 - `release/assets/`: GitHub Release에 첨부할 ZIP 네 개와 릴리즈 노트 초안. Git에서는 무시됩니다.
 
-`Data`와 `data`를 저장소에 함께 두지 않습니다. ZIP 안의 설치 경로만 `data/Localization/korean_(south_korea)/global.ini`입니다.
+ZIP 안의 설치 경로만 `data/Localization/korean_(south_korea)/global.ini`입니다.
 
 ## 준비
 
@@ -55,7 +55,7 @@ python verify_release.py
 | `cd` | BP + 쿨다운 | 청사진·평판·쿨다운 |
 | `all` | 전체 | 모든 미션 정보 |
 
-기본 선택은 `all`이고, 선택한 asset이 없으면 패쳐가 경고 후 같은 릴리즈의 `standard`를 시도합니다. 기본 asset도 없거나 ZIP이 잘못되면 설치 전에 실패합니다. 구형 릴리즈는 해당 태그의 기존 소스 ZIP을 사용합니다.
+기본 선택은 `cd`이고, 선택한 asset이 없으면 패쳐가 경고 후 같은 릴리즈의 `standard`를 시도합니다. 기본 asset도 없거나 ZIP이 잘못되면 설치 전에 실패합니다. 구형 릴리즈는 해당 태그의 기존 소스 ZIP을 사용합니다.
 
 `verify_release.py`는 네 INI와 ZIP, ZIP 내부 경로, 기본 `global.ini`, 입력·결과 해시를 확인합니다. `release/assets/sc-ko-<tag>-release-notes.md`의 `[작성]`을 실제 번역 변경 사항으로 바꾼 뒤 결과 파일과 `release/build-manifest.json`을 검토합니다. 같은 검수된 커밋에 단일 태그를 붙이고 GitHub Release 하나에 `sc-ko-<tag>-{standard,bp,cd,all}.zip` 네 개를 첨부합니다. 릴리즈 전 호환 패쳐의 Windows 설치와 비공개 asset 다운로드를 검증합니다.
 
