@@ -55,6 +55,19 @@ def prepare_repository(repo):
     return remote, branch.name
 
 
+def publish_generated(repo, paths, remote_branch, commit_message):
+    """Commit only generated files, and push only when their contents changed."""
+    repo.index.add(paths)
+    if not repo.index.diff("HEAD", paths=paths):
+        print("Source content unchanged; no commit or push")
+        return False
+    repo.index.commit(commit_message)
+    remote, branch = remote_branch
+    repo.git.push(remote, f"HEAD:{branch}")
+    print(f"Pushed {branch} to {remote}")
+    return True
+
+
 def main():
     repo = Repo(Path(__file__).resolve().parent.parent)
     remote_branch = prepare_repository(repo) if use_autocommit else None
@@ -83,14 +96,7 @@ def main():
     if not use_autocommit:
         return
 
-    repo.index.add(paths)
-    if not repo.index.diff("HEAD", paths=paths):
-        print("Source content unchanged; no commit or push")
-        return
-    repo.index.commit(commit_message)
-    remote, branch = remote_branch
-    repo.git.push(remote, f"HEAD:{branch}")
-    print(f"Pushed {branch} to {remote}")
+    publish_generated(repo, paths, remote_branch, commit_message)
 
 
 if __name__ == "__main__":
