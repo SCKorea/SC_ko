@@ -67,10 +67,10 @@ def make_zip(source, output):
             raise ValueError(f"Invalid asset ZIP: {output}")
 
 
-def build(tag, game_version, expected_build=None):
+def build(tag, game_version=None, expected_build=None):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]*", tag):
         raise ValueError("Tag contains unsupported characters")
-    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", game_version):
+    if game_version and not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", game_version):
         raise ValueError("Game version must have the form major.minor.patch")
     repo = Repo(ROOT)
     if tag in repo.tags:
@@ -84,8 +84,17 @@ def build(tag, game_version, expected_build=None):
     version = scini.getter.get_versioninfo(SC_CHANNEL)
     if "UNKNOWN" in version:
         raise ValueError("Game build is unknown; check the configured channel")
-    if expected_build is not None and version != expected_build:
-        raise ValueError(f"Expected data pack build {expected_build}, found {version}")
+    real_game_version, build_number = version.split("_")
+    if game_version is None:    # split the parsed real game version from nnnn to format x.yy.z, or nnnnn to x.yy.zz
+        if len(real_game_version) == 4:
+            game_version = f"{real_game_version[0]}.{real_game_version[1:3]}.{real_game_version[3]}"
+        elif len(real_game_version) == 5:
+            game_version = f"{real_game_version[0]}.{real_game_version[1:3]}.{real_game_version[3:]}"
+        else:
+            raise ValueError(f"Unexpected game version format: {real_game_version}")
+
+    if expected_build is not None and build_number != expected_build:
+        raise ValueError(f"Expected data pack build {expected_build}, found {build_number}")
     dataforge = scini.getter.DATACORE_PATH / "archive" / version
     if not dataforge.is_dir():
         raise FileNotFoundError(f"DataForge cache missing for {SC_CHANNEL.value} {version}: {dataforge}")
@@ -131,7 +140,7 @@ def build(tag, game_version, expected_build=None):
             "tag": tag,
             "target_game_version": game_version,
             "game_channel": SC_CHANNEL.value,
-            "game_build": version,
+            "game_build": build_number,
             "source_sha256": sha256(ROOT / "Data/Localization/english/global.ini"),
             "translation_sha256": sha256(ROOT / "Weblate/ko/global.ini"),
             "zip_entry": ZIP_ENTRY,
@@ -150,8 +159,33 @@ def build(tag, game_version, expected_build=None):
         (RELEASE_DIR / "build-manifest.json").write_text(
             json.dumps(manifest, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
-        notes = [f"# {tag} (스타 시티즌 {game_version})", "", f"- 데이터팩: {SC_CHANNEL.value} {version}", "", "## 번역 변경 사항", "", "- [작성]", "", "## Variant", ""]
-        notes.extend(f"- {variant['name']}: {variant['description']}" for variant in variants)
+        notes = [
+            f"# {tag} ({game_version}-{SC_CHANNEL.value})",
+            "",
+            f"- {game_version} 버전 ({build_number} 빌드)에 대응하는 한국어 패치 릴리즈입니다.",
+            "",
+            "# 번역",
+            "- 게임 업데이트에 따라 추가/수정된 내용을 반영했습니다.",
+            "# 알려진 문제",
+            "스타시티즌 원본 게임의 버그로, npc와의 직접 상호작용에 번역된 텍스트가 보이지 않습니다."
+            "",
+            "# 부가기능 설명",
+            """## 쿨다운
+            - 미션 설명에 완료시, 실패시 재수행 대기시간을 표시합니다.
+            - 표시되는 시간은 개인 재수행 대기시간으로, 서버 상태에 따라 실제 대기시간은 다를 수 있습니다.
+            ## 평판
+            - 미션 이름에 [xxx 평판] 형태로 표시합니다.  
+            - 미션 설명에 자세한 수치, 받을 수 있는 평판 등급을 표시합니다.  
+            - 화물 미션과 같이, 미션의 진행 상황에 따라 보상이 다른 경우, 단계별 보상 수치가 표시됩니다.  
+            - 미션 완수/실패에 따라 평판의 증가/감소 수치를 표시합니다.  
+            ## 청사진 
+            - 청사진을 주는 미션 이름에 [BP]를 표시합니다.  
+            - 확률 또는 여러 변종이 있는 경우 [BP?]를 표시합니다.  
+            - 미션 설명란에 받을 수 있는 청사진 아이템 목록과 확률을 표시합니다.  """
+            "# 선택할 수 있는 부가기능 팩",
+            ""
+            ]
+        notes.extend([f"## {variant['name']}", f"{- variant['description']}"] for variant in variants)
         (ASSETS_DIR / f"sc-ko-{tag}-release-notes.md").write_text("\n".join(notes) + "\n", encoding="utf-8")
         print(json.dumps(manifest, ensure_ascii=False, indent=2))
         print("Release candidate ready. Review files, commit them, tag that commit, then attach the four ZIP assets.")
@@ -160,10 +194,10 @@ def build(tag, game_version, expected_build=None):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--tag", required=True, help="New single release tag")
-    parser.add_argument("--game-version", required=True, help="Target game version shown in release notes")
+    parser.add_argument("--game-version", help="Target game version shown in release notes")
     parser.add_argument("--expected-build", help="Require this exact data pack build before generating assets")
     args = parser.parse_args()
-    build(args.tag, args.game_version, args.expected_build)
+    build(args.tag, args.game_version, args.expected_build )
 
 
 if __name__ == "__main__":
