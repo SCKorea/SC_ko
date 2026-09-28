@@ -1,0 +1,7 @@
+﻿itemPort_hardpoint_right_wing_missile_launcher=우측 날개 미사일 랙
+itemPort_hardpoint_left_wing_missile_launcher=좌측 날개 미사일 랙
+itemPort_hardpoint_weapon_nose=기수 무장
+itemPort_hardpoint_weapon_wing_left=좌측 날개 무장
+itemPort_hardpoint_weapon_wing_right=우측 날개 무장
+itemPort_Missile=미사일
+itemPort_hardpoint_weapon_missilelauncher=미사일 런처

@@ -1,0 +1,10 @@
+{
+  "default_selection": "all",
+  "fallback": "standard",
+  "variants": [
+    {"id": "standard", "name": "기본", "description": "미션 정보 없음", "flags": []},
+    {"id": "bp", "name": "BP", "description": "청사진과 평판", "flags": ["bp", "rep"]},
+    {"id": "cd", "name": "BP + 쿨다운", "description": "청사진, 평판, 쿨다운", "flags": ["bp", "rep", "cd"]},
+    {"id": "all", "name": "전체", "description": "모든 미션 정보", "flags": ["bp", "rep", "detail", "cd"]}
+  ]
+}

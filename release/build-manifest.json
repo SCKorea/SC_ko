@@ -1,0 +1,27 @@
+{
+  "tag": "0.69.0",
+  "target_game_version": "4.10.2",
+  "game_channel": "LIVE",
+  "game_build": "4100_12660092",
+  "source_sha256": "44faed74de853fde1a6e199fd20056679dd16a8ddb318122c6941ae3b318d98e",
+  "translation_sha256": "2c6af0ca47895d897cc54e334432d95eedaf2437924d60ae2cfc1ccc2aca8966",
+  "zip_entry": "data/Localization/korean_(south_korea)/global.ini",
+  "variants": {
+    "standard": {
+      "ini_sha256": "05d48681d07282690bff6d0149f5c59d4d69ccb05ee312c7c5383383ed8a4770",
+      "asset_sha256": "2694f18bd383f172f8a0371af8f295205bb47b1cc7a4be20d1e5e321573cdc4c"
+    },
+    "bp": {
+      "ini_sha256": "91441923e26c772b7afe8965af3eee7981342f6fa1a3e7f3f2c6fb8090786fb0",
+      "asset_sha256": "e61276a1aa9b8fe7940c53fdfdcd25af255b8fc214ea9eaae04bdc0254e0170c"
+    },
+    "cd": {
+      "ini_sha256": "483f02eae739eac94ab6082460e509378814b0be33095ad772dfcc90639ddffb",
+      "asset_sha256": "f060fd924aff42c79ad9348d1b5099e028d5047ac40ed2971c315e29cf108a2a"
+    },
+    "all": {
+      "ini_sha256": "a9707a5530ccee873fa191b04e6b2297bddb07dc95a674c24e7e8ab78bea010b",
+      "asset_sha256": "f19b5b4903d644f252ed4ba9822bc0c03b6bc05cecd3ef7a2d18f318b816fdd0"
+    }
+  }
+}
