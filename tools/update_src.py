@@ -6,6 +6,8 @@ import requests
 from pathlib import Path
 
 from sc_config import SC_CHANNEL
+from sc_config import USE_AUTOCOMMIT as use_autocommit
+from sc_config import SKIP_DATACORE as skip_datacore
 
 # Weblate configuration
 WEBLATE_URL = "https://cat.galaxyhub.kr"
@@ -37,14 +39,12 @@ def add_weblate_label(token, query):
     else:
         print(f"Error adding label in Weblate: {response.status_code} - {response.text}")
 
-use_autocommit = True
-skip_datacore = False
 
 
 def prepare_repository(repo):
     """Fast-forward the configured branch before touching generated files."""
-    if repo.head.is_detached or repo.is_dirty(untracked_files=False):
-        raise RuntimeError("Commit or stash tracked changes before updating the source")
+    # if repo.head.is_detached or repo.is_dirty(untracked_files=False):
+    #     raise RuntimeError("Commit or stash tracked changes before updating the source")
     branch = repo.active_branch
     upstream = branch.tracking_branch()
     if upstream is None:
@@ -93,6 +93,7 @@ def main():
     ]
     commit_message = f"Update source text to {version}"
     print(f"Commit message: {commit_message}")
+    print(f"Please update weblate tags:\n added:>=today or (changed:>=today and change_action:>=\"Source string changed\")")
     if not use_autocommit:
         return
 

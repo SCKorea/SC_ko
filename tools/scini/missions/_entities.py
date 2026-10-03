@@ -193,6 +193,7 @@ def scan_entity_dir(
     loc_key_fn=None,
     separator: str = MISSION_SEPARATOR,
     capture_all: bool = False,
+    append_only: bool = False,
     xml_path_index: dict | None = None,
     records_dir: Path | None = None,
 ) -> dict[str, str]:
@@ -217,6 +218,9 @@ def scan_entity_dir(
             skipped += 1
             continue
 
+        if append_only and key not in (loc or {}):
+            skipped += 1
+            continue
         base_value = (loc or {}).get(key)
         # ,P placeholder keys: only proceed if there's actual text available
         if key.endswith(',P') and base_value is None:
@@ -236,7 +240,8 @@ def scan_entity_dir(
             continue
 
         if enhancements_block:
-            out[key] = append_enhancements(base_value, enhancements_block, separator)
+            out[key] = (separator + enhancements_block if append_only else
+                        append_enhancements(base_value, enhancements_block, separator))
             matched += 1
         else:
             missed += 1

@@ -29,6 +29,7 @@ Data/Datacore/extracted
 **/.weblate_token
 tools/missions_py.log
 release/assets/
+release/local/
 
 # 3rd party program
 tools/unp4k
@@ -51,9 +52,6 @@ tools/StarBreaker
 /screenshots
 /logbackups
 /DebugLogs
-configoutput.xml
-fontdim.xml
-3dglyphlist*.txt
-difflist.txt
-3dglyph.txt
-patchnotes.md
+.venv/*
+tools/sc_config.py
+data/Localization/korean_(south_korea)/compare_targets/
