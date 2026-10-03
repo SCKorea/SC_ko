@@ -18,8 +18,9 @@
   },
   "base": {
     "path": "base/global.ini",
-    "asset": "sc-ko-0.67.2-base.ini",
+    "asset": "sc-ko-0.67.2-base.zip",
     "sha256": "325128cfdfab3413d31b6b10935a916c7fac899c7f8ffe5030ea2803d7b00630",
+    "asset_sha256": "aa0c3bedb1861e5730a349e29ce65051e9a307be8d131bd2fc5cf2aa8800182f",
     "entries": 90648
   },
   "features": {

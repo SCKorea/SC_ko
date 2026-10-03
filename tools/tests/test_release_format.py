@@ -1,18 +1,47 @@
 import copy
+import io
 from pathlib import Path
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
+import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from compose_release import compose_release
 from make_release import GAME_RELATIVE, package_release
-from scini.features import Catalog, ini_bytes, sha256
+from scini.features import (
+    Catalog, ini_bytes, json_bytes, read_ini_asset_bytes, read_json_bytes,
+    sha256, validate_manifest, zip_ini_bytes,
+)
 from verify_release import verify
 
 
 class ReleaseFormatTest(unittest.TestCase):
+    @staticmethod
+    def archive(entries):
+        output = io.BytesIO()
+        with zipfile.ZipFile(output, "w", compression=zipfile.ZIP_DEFLATED) as archive:
+            for name, data in entries:
+                archive.writestr(name, data)
+        return output.getvalue()
+
+    @staticmethod
+    def replace_asset(root, identifier, name, payload):
+        manifest = read_json_bytes((root / "release/build-manifest.json").read_bytes())
+        descriptor = manifest["base"] if identifier == "base" else manifest["features"][identifier]
+        (root / "release/assets" / descriptor["asset"]).unlink()
+        descriptor["asset"] = name
+        if name.endswith(".zip"):
+            descriptor["asset_sha256"] = sha256(payload)
+        else:
+            descriptor.pop("asset_sha256", None)
+        (root / "release/assets" / name).write_bytes(payload)
+        data = json_bytes(manifest)
+        (root / "release/build-manifest.json").write_bytes(data)
+        (root / "release/assets/sc-ko-test-build-manifest.json").write_bytes(data)
+        return manifest
+
     def prepare(self, root):
         source, translation = b"a=one\nb=two\n", b"[General]\na=uno\n"
         paths = {"Data/Localization/english/global.ini": source, "Weblate/ko/global.ini": translation}
@@ -50,7 +79,88 @@ class ReleaseFormatTest(unittest.TestCase):
             compose_release(root, identifiers=[])
             self.assertEqual(output.read_bytes(), arguments[1])
             self.assertEqual(len(after), 6)
-            self.assertFalse(any(name.endswith(".zip") for name in after))
+            self.assertEqual([name for name in after if name.endswith(".zip")], ["sc-ko-test-base.zip"])
+            payload = after["sc-ko-test-base.zip"]
+            with zipfile.ZipFile(io.BytesIO(payload)) as archive:
+                self.assertEqual(archive.namelist(), ["global.ini"])
+                self.assertEqual(archive.read("global.ini"), arguments[1])
+            self.assertEqual(manifest["base"]["sha256"], sha256(arguments[1]))
+            self.assertEqual(manifest["base"]["asset_sha256"], sha256(payload))
+
+    def test_direct_ini_base_and_zipped_suffix_are_backward_compatible(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            catalog, base, parts, metadata, inputs = self.prepare(root)
+            package_release(root, "test", catalog, base, parts, metadata, inputs)
+            self.replace_asset(root, "base", "sc-ko-test-base.ini", base)
+            payload = self.archive([("docs/readme.txt", b"text"), ("ignored.ini/", b""),
+                                    ("nested/FEATURE.INI", parts["addon"])])
+            self.replace_asset(root, "addon", "sc-ko-test-addon.zip", payload)
+            verify(root)
+            output = compose_release(root, identifiers=["addon"])
+            self.assertEqual(output.read_bytes(), ini_bytes({"a": "uno [one]", "b": "two"}))
+
+    def test_zip_without_ini_fails_like_a_missing_candidate_file(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            for identifier in ("base", "addon"):
+                for entries in ([], [("readme.txt", b"text"), ("empty.ini/", b"")]):
+                    with self.subTest(identifier=identifier, entries=len(entries)):
+                        package_release(root, "test", *self.prepare(root))
+                        output = compose_release(root, identifiers=["addon"])
+                        previous = output.read_bytes()
+                        self.replace_asset(root, identifier, f"sc-ko-test-{identifier}.zip", self.archive(entries))
+                        with self.assertRaises(FileNotFoundError):
+                            verify(root)
+                        with self.assertRaises(FileNotFoundError):
+                            compose_release(root, identifiers=["addon"])
+                        self.assertEqual(output.read_bytes(), previous)
+
+    def test_invalid_zip_and_multiple_inis_are_errors(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            arguments = self.prepare(root)
+            for payload in (b"not a zip", self.archive([("one.ini", arguments[1]), ("two.INI", arguments[1])])):
+                with self.subTest(size=len(payload)):
+                    package_release(root, "test", *arguments)
+                    self.replace_asset(root, "base", "sc-ko-test-base.zip", payload)
+                    with self.assertRaises(ValueError):
+                        verify(root)
+
+    def test_zip_transport_and_extracted_content_are_both_verified(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            arguments = self.prepare(root)
+            package_release(root, "test", *arguments)
+            (root / "release/assets/sc-ko-test-base.zip").write_bytes(zip_ini_bytes(ini_bytes({"a": "changed", "b": "two"})))
+            with self.assertRaisesRegex(ValueError, "Asset checksum"):
+                verify(root)
+            self.replace_asset(root, "base", "sc-ko-test-base.zip", zip_ini_bytes(ini_bytes({"a": "changed", "b": "two"})))
+            with self.assertRaisesRegex(ValueError, "Asset differs"):
+                verify(root)
+
+    def test_zip_requires_transport_hash_and_ini_has_matching_hash(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            arguments = self.prepare(root)
+            manifest = package_release(root, "test", *arguments)
+            for change in (
+                    lambda descriptor: descriptor.pop("asset_sha256"),
+                    lambda descriptor: descriptor.update(asset_sha256="invalid"),
+                    lambda descriptor: descriptor.update(asset="sc-ko-test-base.tar"),
+                    lambda descriptor: descriptor.update(asset="sc-ko-test-base.ini", asset_sha256="0" * 64)):
+                candidate = copy.deepcopy(manifest)
+                change(candidate["base"])
+                with self.assertRaises(ValueError):
+                    validate_manifest(candidate, arguments[0])
+
+    def test_asset_uncompressed_size_limit(self):
+        data = ini_bytes({"a": "한글" * 40})
+        for asset, payload in (("test.ini", data), ("test.zip", zip_ini_bytes(data))):
+            with self.subTest(asset=asset):
+                with self.assertRaisesRegex(ValueError, "supported size"):
+                    read_ini_asset_bytes(payload, asset, ini_limit=20)
+                self.assertEqual(read_ini_asset_bytes(payload, asset, ini_limit=len(data)), data)
 
     def test_corrupted_asset_cannot_overwrite_existing_composition(self):
         with tempfile.TemporaryDirectory() as directory:

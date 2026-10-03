@@ -6,6 +6,7 @@ This module has no extraction, Git, XML, or third-party dependencies.
 from collections import defaultdict
 from dataclasses import dataclass, field
 import hashlib
+import io
 import json
 import os
 from pathlib import Path
@@ -13,12 +14,16 @@ import re
 import tempfile
 from typing import Callable, Mapping
 import warnings
+import zipfile
+import zlib
 
 SCHEMA_VERSION = 2
 ID_PATTERN = re.compile(r"[a-z0-9][a-z0-9_-]*")
 TAG_PATTERN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]*")
 HASH_PATTERN = re.compile(r"[0-9a-f]{64}")
 BOM = b"\xef\xbb\xbf"
+INI_LIMIT = 150 * 1024 * 1024
+ZIP_LIMIT = 256 * 1024 * 1024
 
 
 class FeaturePriorityWarning(UserWarning):
@@ -44,6 +49,48 @@ def json_bytes(value) -> bytes:
 
 def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
+
+
+def zip_ini_bytes(data: bytes) -> bytes:
+    """Create a reproducible transport ZIP containing one global.ini."""
+    output = io.BytesIO()
+    entry = zipfile.ZipInfo("global.ini", date_time=(1980, 1, 1, 0, 0, 0))
+    entry.compress_type = zipfile.ZIP_DEFLATED
+    entry.create_system = 3
+    entry.external_attr = 0o100644 << 16
+    with zipfile.ZipFile(output, "w") as archive:
+        archive.writestr(entry, data, compresslevel=9)
+    return output.getvalue()
+
+
+def read_ini_asset_bytes(data: bytes, asset: str, *, ini_limit=INI_LIMIT) -> bytes:
+    """Read a direct INI or the sole INI in a ZIP, without extracting paths."""
+    if asset.endswith(".ini"):
+        if len(data) > ini_limit:
+            raise ValueError(f"INI exceeds the supported size: {asset}")
+        return data
+    if not asset.endswith(".zip"):
+        raise ValueError(f"Unsupported INI asset: {asset}")
+    if len(data) > ZIP_LIMIT:
+        raise ValueError(f"ZIP exceeds the supported size: {asset}")
+    try:
+        with zipfile.ZipFile(io.BytesIO(data)) as archive:
+            entries = [entry for entry in archive.infolist()
+                       if not entry.is_dir() and entry.filename.lower().endswith(".ini")]
+            if not entries:
+                raise FileNotFoundError(f"INI file is missing from release asset: {asset}")
+            if len(entries) != 1:
+                raise ValueError(f"ZIP must contain exactly one INI: {asset}")
+            entry = entries[0]
+            if entry.file_size > ini_limit:
+                raise ValueError(f"INI exceeds the supported size: {asset}")
+            with archive.open(entry) as stream:
+                result = stream.read(ini_limit + 1)
+            if len(result) > ini_limit:
+                raise ValueError(f"INI exceeds the supported size: {asset}")
+            return result
+    except (zipfile.BadZipFile, RuntimeError, NotImplementedError, zlib.error) as error:
+        raise ValueError(f"Invalid INI ZIP: {asset}") from error
 
 
 @dataclass(frozen=True)
@@ -227,20 +274,28 @@ def validate_manifest(manifest: dict, catalog: Catalog, tag: str | None = None):
     if not isinstance(features, dict) or set(features) != set(catalog.by_id):
         raise ValueError("Manifest feature IDs differ from the catalog")
     descriptors = [
-        ("catalog", manifest.get("catalog"), "variants.json", f"sc-ko-{actual_tag}-variants.json", False),
-        ("base", manifest.get("base"), "base/global.ini", f"sc-ko-{actual_tag}-base.ini", True),
+        ("catalog", manifest.get("catalog"), "variants.json", (f"sc-ko-{actual_tag}-variants.json",), False),
+        ("base", manifest.get("base"), "base/global.ini",
+         (f"sc-ko-{actual_tag}-base.ini", f"sc-ko-{actual_tag}-base.zip"), True),
     ] + [
         (identifier, descriptor, f"features/{identifier}.ini",
-         f"sc-ko-{actual_tag}-{identifier}.ini", True)
+         (f"sc-ko-{actual_tag}-{identifier}.ini", f"sc-ko-{actual_tag}-{identifier}.zip"), True)
         for identifier, descriptor in features.items()
     ]
-    for label, descriptor, path, asset, needs_count in descriptors:
+    for label, descriptor, path, assets, needs_count in descriptors:
         if (not isinstance(descriptor, dict) or descriptor.get("path") != path
-                or descriptor.get("asset") != asset):
+                or descriptor.get("asset") not in assets):
             raise ValueError(f"Unexpected manifest file: {label}")
         digest = descriptor.get("sha256")
         if not isinstance(digest, str) or not HASH_PATTERN.fullmatch(digest):
             raise ValueError(f"Invalid checksum: {label}")
+        compressed = descriptor["asset"].endswith(".zip")
+        if compressed or "asset_sha256" in descriptor:
+            asset_digest = descriptor.get("asset_sha256")
+            if not isinstance(asset_digest, str) or not HASH_PATTERN.fullmatch(asset_digest):
+                raise ValueError(f"Invalid asset checksum: {label}")
+            if not compressed and asset_digest != digest:
+                raise ValueError(f"Direct asset checksum differs from its content: {label}")
         if needs_count:
             count = descriptor.get("entries")
             if type(count) is not int or not 0 <= count <= 2147483647 or (label == "base" and count == 0):

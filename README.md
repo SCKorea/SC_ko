@@ -77,7 +77,7 @@ python -m unittest discover -s tests -v
 
 `--game-version`은 표시할 게임 버전, `--expected-build`는 실제 빌드 검증값입니다. 빌드 번호만 지정해도 됩니다. `--channel PTU`는 설정 파일을 바꾸지 않고 이번 실행의 채널을 지정하며, `--output-root <경로>`는 별도 후보를 만듭니다.
 
-생성기는 기본 1개와 기능 N개를 staging에서 검증한 뒤 반영합니다. 이전 생성물은 `release/local/backups/`에 보관하고, 삭제된 기능이나 구형 전체 결과가 새 첨부 후보에 섞이지 않게 합니다. 검증기는 카탈로그/manifest, 키 집합·중복·형식, 항목 수·입력/결과 해시, 첨부 파일의 바이트, 오래된 산출물과 기본/기본 선택/전체 조합을 검사합니다.
+생성기는 기본 1개와 기능 N개를 staging에서 검증한 뒤 반영합니다. 기본 번역의 로컬 INI는 유지하고 Release용으로 `global.ini` 하나를 담은 ZIP을 만듭니다. ZIP의 timestamp와 권한은 고정하여 같은 입력의 첨부물이 재현되도록 합니다. 이전 생성물은 `release/local/backups/`에 보관하고, 삭제된 기능이나 구형 전체 결과가 새 첨부 후보에 섞이지 않게 합니다. 검증기는 카탈로그/manifest, 키 집합·중복·형식, 항목 수·입력/결과 해시, 압축 해제된 첨부 파일의 바이트, 오래된 산출물과 기본/기본 선택/전체 조합을 검사합니다.
 
 스탠드얼론 `compose_release.py`는 파일 상단의 `SELECTED_FEATURE_IDS`를 읽어 `release/local/global.ini`를 만듭니다. 목록을 수정하면 다른 조합을 확인할 수 있고 `[]`는 기본과 같습니다. `--root`와 `--output`도 지원합니다. 검증 실패 시 기존 출력은 보존되며 게임 설치나 네트워크 접속은 하지 않습니다.
 
@@ -89,14 +89,16 @@ Python/C#의 공통 기대 바이트는 `tools/tests/fixtures/feature-compose.js
 
 같은 검증 후보의 다음 파일을 **단일 Release**에 첨부합니다.
 
-- `sc-ko-<tag>-base.ini`
+- `sc-ko-<tag>-base.zip`: `global.ini` 하나를 압축한 기본 번역
 - `sc-ko-<tag>-<id>.ini`: 카탈로그의 모든 기능 파일
 - `sc-ko-<tag>-variants.json`
 - `sc-ko-<tag>-build-manifest.json`
 
 `release/assets/sc-ko-<tag>-release-notes.md`를 실제 변경 내용으로 정리하고 검수된 커밋에 태그를 붙입니다. 생성 스크립트는 태그 생성이나 원격 발행을 자동으로 하지 않습니다. **호환 패처를 먼저 배포한 뒤 새 번역 Release를 공개**합니다. 이전 태그·asset은 덮어쓰지 않습니다.
 
-패처는 선택한 태그의 metadata를 읽고 기본 파일과 선택한 접미사의 해시·INI를 검증한 뒤 로컬에서 합성합니다. 실제 설치 ZIP에는 `data/Localization/korean_(south_korea)/global.ini`만 들어갑니다. 선택 기능의 asset이 목록에 없으면 경고 후 그 기능을 제외합니다. 기본/metadata 누락, 파일 훼손, 인증·통신 실패는 설치 전에 중단합니다.
+패처와 검증기는 기본·기능 첨부물 모두 manifest에 지정된 `.ini` 또는 `.zip`을 지원합니다. `path`는 계속 로컬 INI 경로이며, `sha256`은 압축 해제된 INI의 해시입니다. ZIP은 다운로드 파일 자체의 `asset_sha256`도 필수로 기록합니다. 기존 직접 INI 릴리즈는 추가 필드 없이 지원합니다.
+
+패처는 선택한 태그의 metadata를 읽고 기본 파일과 선택한 접미사의 해시·INI를 검증한 뒤 로컬에서 합성합니다. ZIP 안의 INI는 위치나 대소문자와 관계없이 하나만 읽고 메모리에서 압축을 풉니다. INI가 없으면 파일 누락으로 처리하여 기본 번역은 설치를 중단하고 선택 기능은 경고 후 제외합니다. INI가 여러 개이거나 ZIP/INI가 손상되면 오류로 처리합니다. ZIP 다운로드는 256 MiB, 압축 해제된 INI는 150 MiB까지 지원합니다. 실제 설치 ZIP에는 `data/Localization/korean_(south_korea)/global.ini`만 들어갑니다. 기본/metadata 누락, 해시 불일치, 인증·통신 실패는 설치 전에 중단합니다. 로컬 후보 검증에서는 어떤 첨부물이든 누락되면 실패합니다.
 
 기존 선택은 업데이트 때 유지하며 새 기능을 자동으로 체크하지 않습니다. 제거된 저장 ID는 안내 후 제외합니다. `InstalledFeatures: null`과 명시적 기본 선택 `[]`를 구분하고, 성공 후에만 실제 적용 목록을 저장합니다. 구형 `bp/cd/all` 기록을 이관할 때는 당시 항상 포함됐던 아이템 보상도 복원합니다.
 

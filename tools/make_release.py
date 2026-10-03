@@ -8,7 +8,7 @@ import uuid
 
 from scini.features import (
     Catalog, atomic_write, ini_bytes, json_bytes, read_ini_bytes, sha256,
-    validate_manifest, validate_tag,
+    validate_manifest, validate_tag, zip_ini_bytes,
 )
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -17,8 +17,10 @@ SOURCE_RELATIVE = "Data/Localization/english/global.ini"
 TRANSLATION_RELATIVE = "Weblate/ko/global.ini"
 
 
-def _descriptor(path, asset, data, *, count=None):
+def _descriptor(path, asset, data, *, count=None, asset_data=None):
     result = {"path": path, "asset": asset, "sha256": sha256(data)}
+    if asset_data is not None:
+        result["asset_sha256"] = sha256(asset_data)
     if count is not None:
         result["entries"] = count
     return result
@@ -85,11 +87,12 @@ def package_release(root: Path, tag: str, catalog: Catalog, base: bytes,
         assets.mkdir()
         catalog_data = json_bytes(catalog.definition)
         catalog_asset = f"sc-ko-{tag}-variants.json"
-        base_asset = f"sc-ko-{tag}-base.ini"
+        base_asset = f"sc-ko-{tag}-base.zip"
+        base_zip = zip_ini_bytes(base)
         atomic_write(release / "variants.json", catalog_data)
         atomic_write(assets / catalog_asset, catalog_data)
         atomic_write(release / "base/global.ini", base)
-        atomic_write(assets / base_asset, base)
+        atomic_write(assets / base_asset, base_zip)
         atomic_write(staging / GAME_RELATIVE, base)
         feature_descriptors = {}
         for identifier in catalog.ordered_selection(catalog.by_id):
@@ -104,7 +107,8 @@ def package_release(root: Path, tag: str, catalog: Catalog, base: bytes,
         manifest = {
             "schema_version": 2, "tag": tag, **metadata, "inputs": inputs,
             "catalog": _descriptor("variants.json", catalog_asset, catalog_data),
-            "base": _descriptor("base/global.ini", base_asset, base, count=len(base_entries)),
+            "base": _descriptor("base/global.ini", base_asset, base,
+                                count=len(base_entries), asset_data=base_zip),
             "features": feature_descriptors,
         }
         validate_manifest(manifest, catalog, tag)
@@ -117,6 +121,7 @@ def package_release(root: Path, tag: str, catalog: Catalog, base: bytes,
             "## 번역 변경", "", "- [작성] 이번 번역 변경 사항을 적습니다.", "",
             "## 부가기능", "",
             "기본 번역에 선택한 기능을 우선순위 순서로 연결하여 설치합니다.", "",
+            "기본 번역은 global.ini 하나를 담은 ZIP으로 배포합니다. 패처는 INI와 ZIP을 모두 지원합니다.", "",
         ]
         for identifier in catalog.ordered_selection(catalog.by_id):
             feature = catalog.by_id[identifier]

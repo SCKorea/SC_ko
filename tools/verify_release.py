@@ -5,7 +5,7 @@ import argparse
 from pathlib import Path, PurePosixPath
 
 from scini.features import (
-    Catalog, HASH_PATTERN, compose_bytes, ini_bytes, read_ini_bytes,
+    Catalog, HASH_PATTERN, compose_bytes, ini_bytes, read_ini_asset_bytes, read_ini_bytes,
     read_json_bytes, sha256, validate_manifest,
 )
 
@@ -40,7 +40,10 @@ def verify(root=ROOT, *, input_root=None, check_inputs=True, quiet=False):
             raise ValueError(f"Checksum or entry count mismatch: {identifier}")
         if ini_bytes(entries) != data:
             raise ValueError(f"Noncanonical INI: {identifier}")
-        if (assets / descriptor["asset"]).read_bytes() != data:
+        asset_data = (assets / descriptor["asset"]).read_bytes()
+        if sha256(asset_data) != descriptor.get("asset_sha256", descriptor["sha256"]):
+            raise ValueError(f"Asset checksum mismatch: {identifier}")
+        if read_ini_asset_bytes(asset_data, descriptor["asset"]) != data:
             raise ValueError(f"Asset differs from the generated file: {identifier}")
         if identifier == "base":
             base = data
