@@ -1,27 +1,70 @@
 {
-  "tag": "0.67.1",
-  "target_game_version": "4.10.1",
-  "game_channel": "LIVE",
-  "game_build": "4100_12660092",
-  "source_sha256": "44faed74de853fde1a6e199fd20056679dd16a8ddb318122c6941ae3b318d98e",
-  "translation_sha256": "2c6af0ca47895d897cc54e334432d95eedaf2437924d60ae2cfc1ccc2aca8966",
-  "zip_entry": "data/Localization/korean_(south_korea)/global.ini",
-  "variants": {
-    "standard": {
-      "ini_sha256": "05d48681d07282690bff6d0149f5c59d4d69ccb05ee312c7c5383383ed8a4770",
-      "asset_sha256": "2694f18bd383f172f8a0371af8f295205bb47b1cc7a4be20d1e5e321573cdc4c"
-    },
+  "schema_version": 2,
+  "tag": "0.67.2",
+  "target_game_version": "4.10.2",
+  "game_channel": "PTU",
+  "game_build": "12839153",
+  "data_version": "4102_12839153",
+  "inputs": {
+    "Data/Localization/english/global.ini": "445911dfb1106ae3e67f0989cf00b4f83ab97b9ee3868277df3f82a682704740",
+    "Weblate/ko/global.ini": "2c6af0ca47895d897cc54e334432d95eedaf2437924d60ae2cfc1ccc2aca8966",
+    "tools/locations.txt": "d8fcb7f0aa99e60a3bfb9cd40335ef17cbee45b7467a4e873e96195580ef8484",
+    "tools/leading_trailing_space_info.pkl": "04d39a1d7b9cac6601bd5285509ae268f020fc38b4582331500a8007547377d2"
+  },
+  "catalog": {
+    "path": "variants.json",
+    "asset": "sc-ko-0.67.2-variants.json",
+    "sha256": "35cdc667ebbe659cb85f1761c76100a49bd2c6b27b6096f247df9ccd93619f43"
+  },
+  "base": {
+    "path": "base/global.ini",
+    "asset": "sc-ko-0.67.2-base.zip",
+    "sha256": "325128cfdfab3413d31b6b10935a916c7fac899c7f8ffe5030ea2803d7b00630",
+    "asset_sha256": "aa0c3bedb1861e5730a349e29ce65051e9a307be8d131bd2fc5cf2aa8800182f",
+    "entries": 90648
+  },
+  "features": {
     "bp": {
-      "ini_sha256": "91441923e26c772b7afe8965af3eee7981342f6fa1a3e7f3f2c6fb8090786fb0",
-      "asset_sha256": "e61276a1aa9b8fe7940c53fdfdcd25af255b8fc214ea9eaae04bdc0254e0170c"
+      "path": "features/bp.ini",
+      "asset": "sc-ko-0.67.2-bp.ini",
+      "sha256": "3246ec61ad10648da365a20f3e8bf57162ad5208c3f25d86dc94345a0190a930",
+      "entries": 684
+    },
+    "rep": {
+      "path": "features/rep.ini",
+      "asset": "sc-ko-0.67.2-rep.ini",
+      "sha256": "92fb5fef2f36373459cce95e03268650b2758f8f72ab26a7ccc93888c2a6c6ec",
+      "entries": 1920
     },
     "cd": {
-      "ini_sha256": "483f02eae739eac94ab6082460e509378814b0be33095ad772dfcc90639ddffb",
-      "asset_sha256": "f060fd924aff42c79ad9348d1b5099e028d5047ac40ed2971c315e29cf108a2a"
+      "path": "features/cd.ini",
+      "asset": "sc-ko-0.67.2-cd.ini",
+      "sha256": "023d20c8e1ced9e063b1ff92c2debab6175fe3b7d6ff2700c79bd25812ec354d",
+      "entries": 686
     },
-    "all": {
-      "ini_sha256": "a9707a5530ccee873fa191b04e6b2297bddb07dc95a674c24e7e8ab78bea010b",
-      "asset_sha256": "f19b5b4903d644f252ed4ba9822bc0c03b6bc05cecd3ef7a2d18f318b816fdd0"
+    "detail": {
+      "path": "features/detail.ini",
+      "asset": "sc-ko-0.67.2-detail.ini",
+      "sha256": "7b910446b218673fe700fe4f3e621d6390e89563c6466fcdbd2d2c83f55fdaa3",
+      "entries": 1196
+    },
+    "item_reward": {
+      "path": "features/item_reward.ini",
+      "asset": "sc-ko-0.67.2-item_reward.ini",
+      "sha256": "0736281d5d4f40e7b5ec94ac7ed5af341cd6d233d1b4ed4e76a0c067fed0413b",
+      "entries": 136
+    },
+    "ship_en": {
+      "path": "features/ship_en.ini",
+      "asset": "sc-ko-0.67.2-ship_en.ini",
+      "sha256": "e49d204f5031cdbff655360922095915eaf3687e6bf1bce5bf0d6c9d0214af0d",
+      "entries": 350
+    },
+    "location_en": {
+      "path": "features/location_en.ini",
+      "asset": "sc-ko-0.67.2-location_en.ini",
+      "sha256": "fc467b9598543771cf4d9750c0d5e2a56159253ba0770d6ffdc8ad4d86c17a3d",
+      "entries": 410
     }
   }
 }

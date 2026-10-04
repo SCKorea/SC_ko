@@ -1,0 +1,63 @@
+{
+  "catalog": {
+    "schema_version": 2,
+    "default_selection": ["ship_en"],
+    "variants": [
+      {"id": "ship_en", "name": "함선 영문 이름", "description": "영문 이름", "prior": 50, "generator": "ship_names"},
+      {"id": "marker", "name": "태그", "description": "테스트 태그", "prior": 50, "generator": "ship_names"},
+      {"id": "empty", "name": "빈 기능", "description": "해당 항목 없음", "prior": 70, "generator": "ship_names"}
+    ]
+  },
+  "base": "\ufeffvehicle_NameRSI_Aurora_MR=RSI 오로라 Mk I MR\r\ntext,P=  한글=원문\\n\u2028  \r\nblank=\r\n",
+  "parts": {
+    "ship_en": "vehicle_NameRSI_Aurora_MR= [RSI Aurora Mk I MR]\n",
+    "marker": "\ufeffvehicle_NameRSI_Aurora_MR= <EM4>[태그]</EM4>\r\ntext,P= [부록=값] \r\n",
+    "empty": ""
+  },
+  "cases": [
+    {
+      "name": "base_only",
+      "selected": [],
+      "expected": "\ufeffvehicle_NameRSI_Aurora_MR=RSI 오로라 Mk I MR\ntext,P=  한글=원문\\n\u2028  \nblank=\n",
+      "warnings": 0
+    },
+    {
+      "name": "user_ship_example",
+      "selected": ["ship_en"],
+      "expected": "\ufeffvehicle_NameRSI_Aurora_MR=RSI 오로라 Mk I MR [RSI Aurora Mk I MR]\ntext,P=  한글=원문\\n\u2028  \nblank=\n",
+      "warnings": 0
+    },
+    {
+      "name": "reverse_selection_same_priority",
+      "selected": ["ship_en", "empty", "marker"],
+      "expected": "\ufeffvehicle_NameRSI_Aurora_MR=RSI 오로라 Mk I MR <EM4>[태그]</EM4> [RSI Aurora Mk I MR]\ntext,P=  한글=원문\\n\u2028   [부록=값] \nblank=\n",
+      "warnings": 1
+    },
+    {
+      "name": "empty_suffix_file",
+      "selected": ["empty"],
+      "expected": "\ufeffvehicle_NameRSI_Aurora_MR=RSI 오로라 Mk I MR\ntext,P=  한글=원문\\n\u2028  \nblank=\n",
+      "warnings": 0
+    },
+    {"name": "duplicate_selection", "selected": ["ship_en", "ship_en"], "error": true},
+    {"name": "unknown_selection", "selected": ["missing"], "error": true},
+    {
+      "name": "unknown_base_key",
+      "selected": ["marker"],
+      "parts": {"marker": "unknown= [x]\n"},
+      "error": true
+    },
+    {
+      "name": "duplicate_suffix_key",
+      "selected": ["marker"],
+      "parts": {"marker": "text,P= [a]\ntext,P= [b]\n"},
+      "error": true
+    },
+    {
+      "name": "malformed_suffix",
+      "selected": ["marker"],
+      "parts": {"marker": "[section]\n"},
+      "error": true
+    }
+  ]
+}

@@ -1,10 +1,76 @@
 {
-  "default_selection": "cd",
-  "fallback": "standard",
+  "schema_version": 2,
+  "default_selection": [
+    "bp",
+    "rep",
+    "cd",
+    "ship_en",
+    "location_en"
+  ],
   "variants": [
-    {"id": "standard", "name": "기본", "description": "미션 정보 없음", "flags": []},
-    {"id": "bp", "name": "청사진", "description": "청사진 + 평판", "flags": ["bp", "rep"]},
-    {"id": "cd", "name": "쿨다운", "description": "청사진 + 평판 + 쿨다운", "flags": ["bp", "rep", "cd"]},
-    {"id": "all", "name": "전체", "description": "(실험기능) 모든 미션 정보를 표기합니다.", "flags": ["bp", "rep", "detail", "cd"]}
+    {
+      "id": "bp",
+      "name": "청사진",
+      "description": "미션 제목에 청사진 보상 태그를 붙이고 보상 목록과 확률을 표시합니다.",
+      "prior": 10,
+      "generator": "mission",
+      "flags": [
+        "bp"
+      ]
+    },
+    {
+      "id": "rep",
+      "name": "평판",
+      "description": "미션의 평판 획득량과 실패 패널티를 표시합니다.",
+      "prior": 20,
+      "generator": "mission",
+      "flags": [
+        "rep"
+      ]
+    },
+    {
+      "id": "cd",
+      "name": "쿨다운",
+      "description": "미션 완수·파기 후 재수행 대기 시간을 표시합니다.",
+      "prior": 30,
+      "generator": "mission",
+      "flags": [
+        "cd"
+      ]
+    },
+    {
+      "id": "detail",
+      "name": "미션 상세 정보",
+      "description": "(실험기능) 미션 종류, 난이도, 전투 유형 등 상세 정보를 표시합니다.",
+      "prior": 40,
+      "generator": "mission",
+      "flags": [
+        "detail"
+      ]
+    },
+    {
+      "id": "item_reward",
+      "name": "아이템 보상",
+      "description": "미션에서 받을 수 있는 일반 아이템 보상 목록을 표시합니다.",
+      "prior": 45,
+      "generator": "mission",
+      "flags": [
+        "item_reward"
+      ]
+    },
+    {
+      "id": "ship_en",
+      "name": "함선 영문 이름",
+      "description": "번역된 함선 이름 뒤에 영문 이름을 병기합니다.",
+      "prior": 50,
+      "generator": "ship_names"
+    },
+    {
+      "id": "location_en",
+      "name": "지명 영문 이름",
+      "description": "번역된 지명 뒤에 영문 이름을 병기합니다.",
+      "prior": 60,
+      "generator": "location_names"
+    }
   ]
 }

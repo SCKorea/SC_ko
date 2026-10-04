@@ -309,13 +309,15 @@ class MissionTextBuilder:
     def __init__(self, mdf: set[str], headers: dict[str, str], rep_label: str,
                  em_tag: str = "EM3",
                  mission_blueprints: dict | None = None,
-                 mission_items: dict | None = None):
+                 mission_items: dict | None = None,
+                 section_title: str | None = None):
         self.mdf = mdf
         self.headers = headers
         self.rep_label = rep_label
         self.em_tag = em_tag
         self.mission_blueprints = mission_blueprints or {}
         self.mission_items = mission_items or {}
+        self.section_title = section_title
 
     def show(self, field: str) -> bool:
         return field in self.mdf
@@ -571,7 +573,7 @@ class MissionTextBuilder:
 
     def build_items_section(self, ctx: _MissionContext) -> str:
         """Assemble the '아이템 보상' block."""
-        if ctx.title_key not in self.mission_items:
+        if not self.show("items") or not self.mission_items.get(ctx.title_key):
             return ""
         item_list = "\\n".join(
             f"- {name}" for name in self.mission_items[ctx.title_key]
@@ -605,7 +607,7 @@ class MissionTextBuilder:
         details section → BP-variant footnote.  Returns \"\"
         if no sections were added.
         """
-        sections: list[str] = [f"\\n\\n<EM3>{self.headers['details']}</EM3>"]    # Starting line feeds for spacing after base text
+        sections: list[str] = []
 
         bp_header = self._make_bp_header(ctx, agg)
         details_section = self.build_details_section(ctx, agg, bp_header)
@@ -627,7 +629,11 @@ class MissionTextBuilder:
         if not sections:
             return ""
 
-        return "\\n\\n".join(sections)
+        title = self.section_title or self.headers["details"]
+        header = f"<{self.em_tag}>{title}</{self.em_tag}>"
+        if not sections[0].startswith(header):
+            sections.insert(0, header)
+        return "\\n\\n" + "\\n\\n".join(sections)
 
 
 # ────────────────────────────────────────────────────────────────────────────────
@@ -635,11 +641,12 @@ class MissionTextBuilder:
 # ────────────────────────────────────────────────────────────────────────────────
 
 def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
-                          mdf: list[str] | None = None) -> dict:
-    """Return {loc_key: augmented_text} patches for mission titles and descriptions.
+                          mdf: list[str] | None = None,
+                          section_title: str | None = None) -> dict:
+    """Return {loc_key: suffix} patches for mission titles and descriptions.
 
     Reads DataForge entity XMLs from *dataforge_dir*/libs/foundry/records/.
-    *base_ini* is the flat English source dict (key → text).
+    *base_ini* is the merged translation/fallback lookup (key → text).
     """
     records = dataforge_dir / "libs" / "foundry" / "records"
     if not records.exists():
@@ -735,16 +742,8 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
     def _show(field: str) -> bool:
         return field in mdf_set
 
-    mission_sep = f"\\n\\n<{_MH_EM}>{_HDR_DETAILS}</{_MH_EM}>\\n"
-
-    # Helper: extract only the appendix from an ``append_enhancements`` result.
-    # ``append_enhancements`` always produces ``stripped_base + separator + block``,
-    # so the appendix starts at the first occurrence of *separator*.
-    def _appendix_only(augmented: str) -> str:
-        idx = augmented.find(mission_sep)
-        if idx >= 0:
-            return augmented[idx:]
-        return augmented  # fallback
+    heading = section_title or _HDR_DETAILS
+    mission_sep = f"\\n\\n<{_MH_EM}>{heading}</{_MH_EM}>\\n"
 
     pu_missions_dir = records / "missionbroker" / "pu_missions"
     if pu_missions_dir.exists():
@@ -752,10 +751,10 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
             pu_missions_dir,
             lambda root: mxml.enhancements_mission(root, reputation_lookup, rep_xp_label=_REP_LABEL, show_fn=_show),
             loc=base_ini, loc_key_fn=mxml.mission_loc_key,
-            separator=mission_sep, capture_all=True,
+            separator=mission_sep, capture_all=True, append_only=True,
             xml_path_index=xml_path_index, records_dir=records,
         )
-        out.update({k: _appendix_only(v) for k, v in phase5_out.items()})
+        out.update(phase5_out)
 
     # Scan legacy mission directories
     for mission_dir in [
@@ -767,10 +766,10 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
             phase5_out = ent.scan_entity_dir(
                 mission_dir,
                 lambda root: mxml.enhancements_mission(root, reputation_lookup, rep_xp_label=_REP_LABEL, show_fn=_show),
-                loc=base_ini, separator=mission_sep, capture_all=True,
+                loc=base_ini, separator=mission_sep, capture_all=True, append_only=True,
                 xml_path_index=xml_path_index, records_dir=records,
             )
-            out.update({k: _appendix_only(v) for k, v in phase5_out.items()})
+            out.update(phase5_out)
 
     logger.info(f"Finished missions scan ({len(out)} entries)")
 
@@ -787,6 +786,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
         em_tag=_MH_EM,
         mission_blueprints=mission_blueprints,
         mission_items=mission_items,
+        section_title=section_title,
     )
 
     mission_titles_augmented = 0
@@ -835,7 +835,9 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
                         f"without blueprints, title_key {title_key!r} has them"
                     )
                     out[desc_key] = desc_appendix
-                elif ctx.has_blueprints and not existing_has_bp:
+                elif not builder.show("blueprints"):
+                    out[desc_key] = desc_appendix
+                elif builder.show("blueprints") and ctx.has_blueprints and not existing_has_bp:
                     # Title offers blueprints but this desc's variants don't
                     # directly list them.  Still use Phase 6 (more accurate
                     # reputation / spawns from contractgen) and add context note.
@@ -850,7 +852,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
     # Clean up orphan pu-only descs from BP-tagged titles
     orphans_dropped = 0
     for _title_key, _variants in contractgen_missions.items():
-        if _title_key not in mission_blueprints:
+        if not builder.show("blueprints") or _title_key not in mission_blueprints:
             continue
         _cg_descs = {v.desc_key for v in _variants if v.desc_key}
         for _orphan in pu_title_to_descs.get(_title_key, set()) - _cg_descs:
@@ -886,5 +888,9 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
             mission_titles_augmented += 1
 
     logger.info(f"Augmented {mission_titles_augmented} mission titles")
-    print(f"  {len(out)} mission entries generated")
+    unknown = out.keys() - base_ini.keys()
+    if unknown:
+        logger.info("Omitted %s mission keys absent from the source", len(unknown))
+    out = {key: value for key, value in out.items() if key in base_ini and value}
+    print(f"  {len(out)} mission suffix entries generated")
     return out

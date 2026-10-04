@@ -5,4 +5,6 @@ Change this value once when switching the source game installation.
 
 from scini.getter import SC_Channel
 
-SC_CHANNEL = SC_Channel.LIVE
+SC_CHANNEL = SC_Channel.PTU
+USE_AUTOCOMMIT = True
+SKIP_DATACORE = False
