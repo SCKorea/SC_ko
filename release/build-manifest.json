@@ -1,68 +1,68 @@
 {
   "schema_version": 2,
-  "tag": "0.67.2",
+  "tag": "0.68.0",
   "target_game_version": "4.10.2",
-  "game_channel": "PTU",
-  "game_build": "12839153",
-  "data_version": "4102_12839153",
+  "game_channel": "LIVE",
+  "game_build": "12881860",
+  "data_version": "4102_12881860",
   "inputs": {
-    "Data/Localization/english/global.ini": "445911dfb1106ae3e67f0989cf00b4f83ab97b9ee3868277df3f82a682704740",
-    "Weblate/ko/global.ini": "2c6af0ca47895d897cc54e334432d95eedaf2437924d60ae2cfc1ccc2aca8966",
+    "Data/Localization/english/global.ini": "80d0df503c47cc0e31fe5f841880c03d0fc0a261912169e3482988412ff7e9b1",
+    "Weblate/ko/global.ini": "2271da997632dd42d7488793946e9fc7c20b92b24dfa16c92cce011a2043c766",
     "tools/locations.txt": "d8fcb7f0aa99e60a3bfb9cd40335ef17cbee45b7467a4e873e96195580ef8484",
-    "tools/leading_trailing_space_info.pkl": "04d39a1d7b9cac6601bd5285509ae268f020fc38b4582331500a8007547377d2"
+    "tools/leading_trailing_space_info.pkl": "37e5d6a3b3a89dc4a0e13fa3f33cd7592c9b210ffadf342fc43b90658c5a0b5f"
   },
   "catalog": {
     "path": "variants.json",
-    "asset": "sc-ko-0.67.2-variants.json",
+    "asset": "sc-ko-0.68.0-variants.json",
     "sha256": "35cdc667ebbe659cb85f1761c76100a49bd2c6b27b6096f247df9ccd93619f43"
   },
   "base": {
     "path": "base/global.ini",
-    "asset": "sc-ko-0.67.2-base.zip",
-    "sha256": "325128cfdfab3413d31b6b10935a916c7fac899c7f8ffe5030ea2803d7b00630",
-    "asset_sha256": "aa0c3bedb1861e5730a349e29ce65051e9a307be8d131bd2fc5cf2aa8800182f",
-    "entries": 90648
+    "asset": "sc-ko-0.68.0-base.zip",
+    "sha256": "3bea383579581b7f2b8674ca8b94604d7e0791d60d1f159924919c562c55a125",
+    "asset_sha256": "7f34bf3107bdc84962e1df77a28c12eb743f00fce83370d117fd10baaf761182",
+    "entries": 90946
   },
   "features": {
     "bp": {
       "path": "features/bp.ini",
-      "asset": "sc-ko-0.67.2-bp.ini",
-      "sha256": "3246ec61ad10648da365a20f3e8bf57162ad5208c3f25d86dc94345a0190a930",
+      "asset": "sc-ko-0.68.0-bp.ini",
+      "sha256": "93193fa27ade8ccf706421909e23fa83448fdc5c2e1ac786ae5846976006f503",
       "entries": 684
     },
     "rep": {
       "path": "features/rep.ini",
-      "asset": "sc-ko-0.67.2-rep.ini",
-      "sha256": "92fb5fef2f36373459cce95e03268650b2758f8f72ab26a7ccc93888c2a6c6ec",
-      "entries": 1920
+      "asset": "sc-ko-0.68.0-rep.ini",
+      "sha256": "47a48fe2da5f3d59cadff4a7f3710ad4471d7ed829176503e7635f65162dfbc5",
+      "entries": 1921
     },
     "cd": {
       "path": "features/cd.ini",
-      "asset": "sc-ko-0.67.2-cd.ini",
-      "sha256": "023d20c8e1ced9e063b1ff92c2debab6175fe3b7d6ff2700c79bd25812ec354d",
+      "asset": "sc-ko-0.68.0-cd.ini",
+      "sha256": "00abeb6f43caa3d5ef3c0f4e982a1384cdab7467eea8f43fc112e09e967c7fb1",
       "entries": 686
     },
     "detail": {
       "path": "features/detail.ini",
-      "asset": "sc-ko-0.67.2-detail.ini",
-      "sha256": "7b910446b218673fe700fe4f3e621d6390e89563c6466fcdbd2d2c83f55fdaa3",
+      "asset": "sc-ko-0.68.0-detail.ini",
+      "sha256": "d9fda9ff7277f4deb8e671d2d580a9df00786b0a3da318b6cd2c8730cfb2160f",
       "entries": 1196
     },
     "item_reward": {
       "path": "features/item_reward.ini",
-      "asset": "sc-ko-0.67.2-item_reward.ini",
-      "sha256": "0736281d5d4f40e7b5ec94ac7ed5af341cd6d233d1b4ed4e76a0c067fed0413b",
+      "asset": "sc-ko-0.68.0-item_reward.ini",
+      "sha256": "815b240982304efa60c5f8011e9f26609bb978753174151adf0eedf257f7f6d4",
       "entries": 136
     },
     "ship_en": {
       "path": "features/ship_en.ini",
-      "asset": "sc-ko-0.67.2-ship_en.ini",
-      "sha256": "e49d204f5031cdbff655360922095915eaf3687e6bf1bce5bf0d6c9d0214af0d",
-      "entries": 350
+      "asset": "sc-ko-0.68.0-ship_en.ini",
+      "sha256": "497263278859a976f8497dc2f99847ba692c3165471b971b5fa0d21087ab7533",
+      "entries": 354
     },
     "location_en": {
       "path": "features/location_en.ini",
-      "asset": "sc-ko-0.67.2-location_en.ini",
+      "asset": "sc-ko-0.68.0-location_en.ini",
       "sha256": "fc467b9598543771cf4d9750c0d5e2a56159253ba0770d6ffdc8ad4d86c17a3d",
       "entries": 410
     }
