@@ -1,69 +1,69 @@
 {
   "schema_version": 2,
-  "tag": "0.68.0",
-  "target_game_version": "4.10.2",
+  "tag": "0.69.0",
+  "target_game_version": "4.10.3",
   "game_channel": "LIVE",
-  "game_build": "12881860",
-  "data_version": "4102_12881860",
+  "game_build": "13165946",
+  "data_version": "4100_13165946",
   "inputs": {
-    "Data/Localization/english/global.ini": "80d0df503c47cc0e31fe5f841880c03d0fc0a261912169e3482988412ff7e9b1",
-    "Weblate/ko/global.ini": "2271da997632dd42d7488793946e9fc7c20b92b24dfa16c92cce011a2043c766",
-    "tools/locations.txt": "d8fcb7f0aa99e60a3bfb9cd40335ef17cbee45b7467a4e873e96195580ef8484",
-    "tools/leading_trailing_space_info.pkl": "37e5d6a3b3a89dc4a0e13fa3f33cd7592c9b210ffadf342fc43b90658c5a0b5f"
+    "Data/Localization/english/global.ini": "99113d762aaabeb1519458e6fdca7b45610bcce3c5e3adfb795c79a96fcb7cea",
+    "Weblate/ko/global.ini": "fe7e51d086374e540e9be41997bea50ff8d937b9367775c2039db6d3058aa8bf",
+    "tools/locations.txt": "f6e24956c001b23d1a0335b940d90d7b66532b97fe16a6b4159a989bc929a965",
+    "tools/leading_trailing_space_info.pkl": "e9c510865f4be5c0b6e1b8608e10691ecf913d6c9173dc9ba976919f3c2dfa28"
   },
   "catalog": {
     "path": "variants.json",
-    "asset": "sc-ko-0.68.0-variants.json",
+    "asset": "sc-ko-0.69.0-variants.json",
     "sha256": "35cdc667ebbe659cb85f1761c76100a49bd2c6b27b6096f247df9ccd93619f43"
   },
   "base": {
     "path": "base/global.ini",
-    "asset": "sc-ko-0.68.0-base.zip",
-    "sha256": "3bea383579581b7f2b8674ca8b94604d7e0791d60d1f159924919c562c55a125",
-    "asset_sha256": "7f34bf3107bdc84962e1df77a28c12eb743f00fce83370d117fd10baaf761182",
-    "entries": 90946
+    "asset": "sc-ko-0.69.0-base.zip",
+    "sha256": "17a5740a0365c491f84d833bf56ecff3b00c69d6eec6ef77f12cf5cd7fff0c41",
+    "asset_sha256": "1171620151ab6d24b60408677bde1dffe215084c969034ee7df9d4efa61974de",
+    "entries": 91358
   },
   "features": {
     "bp": {
       "path": "features/bp.ini",
-      "asset": "sc-ko-0.68.0-bp.ini",
-      "sha256": "93193fa27ade8ccf706421909e23fa83448fdc5c2e1ac786ae5846976006f503",
-      "entries": 684
+      "asset": "sc-ko-0.69.0-bp.ini",
+      "sha256": "a86c69ba72a7ba3ef96fef8a342cf4ad0d31cc6a7397e5db6d5daeaa5df0a942",
+      "entries": 698
     },
     "rep": {
       "path": "features/rep.ini",
-      "asset": "sc-ko-0.68.0-rep.ini",
-      "sha256": "47a48fe2da5f3d59cadff4a7f3710ad4471d7ed829176503e7635f65162dfbc5",
-      "entries": 1921
+      "asset": "sc-ko-0.69.0-rep.ini",
+      "sha256": "d4a4ff0905d3dc52b7e42f338fd7fabd2b8fbb7747178a24ec5d2c153b33f9c6",
+      "entries": 1941
     },
     "cd": {
       "path": "features/cd.ini",
-      "asset": "sc-ko-0.68.0-cd.ini",
-      "sha256": "00abeb6f43caa3d5ef3c0f4e982a1384cdab7467eea8f43fc112e09e967c7fb1",
-      "entries": 686
+      "asset": "sc-ko-0.69.0-cd.ini",
+      "sha256": "83322a1c4255223865c8a9fc096b23f15160350dfa5d08a332a149333501904c",
+      "entries": 697
     },
     "detail": {
       "path": "features/detail.ini",
-      "asset": "sc-ko-0.68.0-detail.ini",
-      "sha256": "d9fda9ff7277f4deb8e671d2d580a9df00786b0a3da318b6cd2c8730cfb2160f",
-      "entries": 1196
+      "asset": "sc-ko-0.69.0-detail.ini",
+      "sha256": "be866de91e66f2e4bd2b289ccf6f6ab691de58eeb314a3671423fd4f129aa323",
+      "entries": 1207
     },
     "item_reward": {
       "path": "features/item_reward.ini",
-      "asset": "sc-ko-0.68.0-item_reward.ini",
+      "asset": "sc-ko-0.69.0-item_reward.ini",
       "sha256": "815b240982304efa60c5f8011e9f26609bb978753174151adf0eedf257f7f6d4",
       "entries": 136
     },
     "ship_en": {
       "path": "features/ship_en.ini",
-      "asset": "sc-ko-0.68.0-ship_en.ini",
-      "sha256": "497263278859a976f8497dc2f99847ba692c3165471b971b5fa0d21087ab7533",
-      "entries": 354
+      "asset": "sc-ko-0.69.0-ship_en.ini",
+      "sha256": "efb98dce343e369e1cad6d1c1dafd70c928958be8c2c226a341939f34aacf97f",
+      "entries": 357
     },
     "location_en": {
       "path": "features/location_en.ini",
-      "asset": "sc-ko-0.68.0-location_en.ini",
-      "sha256": "fc467b9598543771cf4d9750c0d5e2a56159253ba0770d6ffdc8ad4d86c17a3d",
+      "asset": "sc-ko-0.69.0-location_en.ini",
+      "sha256": "25cda46fecc5e9cee1f759d2697b1db510a350e23ca397b86bd925f165edf606",
       "entries": 410
     }
   }

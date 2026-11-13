@@ -507,11 +507,11 @@ Pyro6_Outpost_col_s_trdpst_otlw_001
 Pyro6_Outpost_col_xs_dpt_otlw_001
 Pyro_asteroidbeltA
 Pyro_ruinstation,P
-Nyx_SocialStation_001=Alpha
-Nyx_SocialStation_002=Delta
-Nyx_SocialStation_003=Theta
-Nyx_SocialStation_004=Lambda
-Nyx_SocialStation_005=Omicron
+Nyx_SocialStation_001=Service Alpha
+Nyx_SocialStation_002=Service Delta
+Nyx_SocialStation_003=Service Theta
+Nyx_SocialStation_004=Service Lambda
+Nyx_SocialStation_005=Service Omicron
 Nyx_Glaciem_Segment_Social_001
 Nyx_Keeger_Segment_Social_001
 ea_ui_map_BrokenMoon
@@ -543,6 +543,6 @@ ea_ui_map_ShiftingSands
 ea_ui_map_JerichoStation
 ea_ui_map_TheGoodDoctor
 Stanton_JumpPoint_Pyro
-nyx_transit_Glaciem_01
-nyx_transit_Glaciem_02
-nyx_transit_Glaciem_03
+nyx_transit_Glaciem_01=Glaciem Alpha
+nyx_transit_Glaciem_02=Glaciem Bravo
+nyx_transit_Glaciem_03=Glaciem Charlie
