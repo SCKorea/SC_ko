@@ -1,95 +1,151 @@
 # Translation tools
 
-These instructions describe the current NEWTRY implementation. Follow the workspace `AGENTS.md` and the user's revised feature-select plan as well. Work in `SCKorea/NEWTRY`; the older `SCKorea/Weblate` checkout is superseded. Record each work unit in the workspace's `agent_doc/` using its required naming convention.
+These instructions describe the current `NEWTRY` implementation so a new session can inspect, modify, and verify the toolchain without contradictions. See [../README.md](../README.md) for the project overview and [../WORKFLOW.md](../WORKFLOW.md) for the end-to-end maintainer workflow.
 
 ## Environment and data boundaries
 
-Run scripts from `NEWTRY/tools` and always activate the repository's existing environment:
+This repository assumes **WSL (Linux)** execution. Run scripts from `NEWTRY/tools` with the repository virtual environment activated:
 
 ```bash
+cd tools
 source ../.venv/bin/activate
 ```
 
-For a new environment, create `NEWTRY/.venv` with `python3 -m venv .venv` from NEWTRY, then install `tools/requirements.txt`. Do not assume `tools/venv` exists.
+For a fresh setup, create `NEWTRY/.venv` from `NEWTRY` (`python3 -m venv .venv`), activate it, and install `tools/requirements.txt` (`GitPython`, `requests`, `lxml`). Do not assume `tools/venv` exists.
 
-`sc_config.py` owns `SC_CHANNEL`, `USE_AUTOCOMMIT` and `SKIP_DATACORE`. Preserve the user's local values; do not switch channels to make a check pass. `make_release.py --channel PTU` can override the channel for that invocation without editing the file. Extraction uses the native Linux StarBreaker binary at `tools/StarBreaker/target/release/starbreaker`.
+- `tools/sc_config.py` (git-ignored) owns `SC_CHANNEL`, `USE_AUTOCOMMIT`, and `SKIP_DATACORE`. Preserve the user's local values; do not edit it to make a check pass. Use `make_release.py --channel <CHANNEL>` to override the channel for a single invocation.
+- `tools/scini/getter.py` owns `SC_PATH` (default `/mnt/c/Games/StarCitizen`), `SC_Channel`, `STARBREAKER_BIN` (`tools/StarBreaker/target/release/starbreaker`), and `DATAFORGE_KEEP_SUBPATHS`.
+- **Data boundary**: Do not open or dump raw game/translation INIs (`Data/Localization/*`, `Weblate/*`, `release/base/*`, `release/features/*`), DataForge XML trees, archives, or pickle caches into the agent context. Inspect code, small synthetic fixtures, metadata (`variants.json`, `build-manifest.json`), counts, and hashes. Authorized generation/verification scripts may process the real data without printing its text.
+- **Secrets & ignored paths**: Do not read or print `tools/.weblate_token`, GitHub credentials, certificates, or login data. Do not commit local caches, tokens, `tools/sc_config.py`, `tools/external/`, `release/assets/`, or `release/local/`.
 
-Do not open or dump raw game/translation INIs, DataForge XML trees, archives or pickle cache contents into the agent context. These are data, not implementation source. Inspect code, small synthetic fixtures, metadata, counts and hashes. Authorized generation/verification scripts may process the real data without printing its text. Do not read or print `.weblate_token`, GitHub credentials, certificates or login data. Do not commit local caches, tokens or generated asset/local directories.
+## Source and Weblate pipeline
 
-## Source and translation workflow
-
-- `python update_src.py` fast-forwards the configured upstream before extraction, prepares English source and DataForge cache, and optionally commits/pushes only changed generated source files. It reads the shared configuration above. This command changes source files and may use the network; do not run it merely to validate a release or compose translations.
-- `python make_sections.py` only repeats English source parsing and the sectioned Weblate source write. `General`, `Dialog` and `Placeholder` classification remains in `scini/parser.py`.
-- Weblate translation work is external at `cat.galaxyhub.kr`. Label changes are currently manual; the source-update script prints the suggested query. Weblate API helpers require the local `.weblate_token` when called, but the normal extraction/Git pipeline does not read it.
-- `python merge_sections.py` writes the feature-free base translation to `Data/Localization/korean_(south_korea)/global.ini`. Explicit `--features <ids...>` composes a local file at `release/local/global.ini`. Convenience flags are `--bp`, `--rep`, `--cd`, `--detail`, `--item_reward`, `--ship_en`, `--location_en`; `--all` selects every catalog entry. New IDs use `--features` without adding a CLI branch.
+- `python update_src.py`:
+  - Fast-forwards the active branch's configured upstream **only when `USE_AUTOCOMMIT = True`** (`prepare_repository`).
+  - Extracts English `global.ini` via StarBreaker to `Data/Localization/english/global.ini` and `archive/global_ref_<version>.ini` (returns early without updating if that version archive already exists and writes `_newer.ini`).
+  - Extracts filtered DataForge XML subtrees to `Data/Datacore/archive/<version>/libs/foundry/records/` unless `SKIP_DATACORE = True` or already cached.
+  - Writes sectioned `Weblate/en/global.ini` (`General`, `Dialog`, `Placeholder`) and saves spacing metadata to `tools/leading_trailing_space_info.pkl`.
+  - When `USE_AUTOCOMMIT = True`, commits and pushes **only** `Weblate/en/global.ini` and `Data/Localization/english/global.ini` when their contents changed.
+  - Do not run `update_src.py` merely to validate a release or compose translations.
+- `python make_sections.py`: repeats English source parsing and writes sectioned `Weblate/en/global.ini` (and spacing pickle) without touching Data.p4k or Git.
+- Weblate is self-hosted at `https://cat.galaxyhub.kr`. Label updates (`PTU` / `Recently Updated`) are currently manual using the search query printed by `update_src.py`. `add_weblate_label` uses `tools/.weblate_token` only when explicitly called; normal extraction/Git runs do not read it. `scini/checker.py` contains custom Weblate target checks (`SCVariableCheck`, `SCParameterCheck`).
+- `python merge_sections.py`: writes the feature-free base translation to `Data/Localization/korean_(south_korea)/global.ini`. Passing `--features <ids...>`, convenience flags (`--bp`, `--rep`, `--cd`, `--detail`, `--item_reward`, `--ship_en`, `--location_en`), or `--all` additionally composes a local test file at `release/local/global.ini`. New catalog IDs work with `--features` without adding CLI flags.
 
 ## Feature catalog and generation
 
-`release/variants.json` is the schema-2 catalog. It contains a list `default_selection`, and a `variants` array whose entries require `id`, `name`, `description`, nonnegative 32-bit `prior` and `generator`. Use `description`; `descripion` is not an alias. IDs are lowercase ASCII letters/digits/underscore/hyphen, start with a letter/digit, are unique and cannot be `base`. Empty variants/default lists are valid.
+`release/variants.json` is the schema-2 catalog (`schema_version: 2`). It defines `default_selection` (list of IDs) and `variants`, each requiring `id`, `name`, `description`, nonnegative 32-bit integer `prior`, and `generator` (plus `flags` for `mission`). IDs match `[a-z0-9][a-z0-9_-]*`, are unique, and cannot be `base`. Empty `variants` and `default_selection` are valid.
 
-The initial independent features are:
+Current independent features:
 
 | ID | prior | generator | flags |
 | --- | ---: | --- | --- |
-| bp | 10 | mission | bp |
-| rep | 20 | mission | rep |
-| cd | 30 | mission | cd |
-| detail | 40 | mission | detail |
-| item_reward | 45 | mission | item_reward |
-| ship_en | 50 | ship_names | — |
-| location_en | 60 | location_names | — |
+| `bp` | 10 | `mission` | `bp` |
+| `rep` | 20 | `mission` | `rep` |
+| `cd` | 30 | `mission` | `cd` |
+| `detail` | 40 | `mission` | `detail` |
+| `item_reward` | 45 | `mission` | `item_reward` |
+| `ship_en` | 50 | `ship_names` | — |
+| `location_en` | 60 | `location_names` | — |
 
-Default selection is `["bp", "rep", "cd", "ship_en", "location_en"]`. `[]` means base only. Do not reintroduce cumulative `standard/bp/cd/all` packs into schema 2. `item_reward` is independent of detail and is not selected by default.
+Default selection is `["bp", "rep", "cd", "ship_en", "location_en"]`. `[]` produces the base translation only. `detail` and `item_reward` are independent and off by default. Do not reintroduce cumulative packs (`standard/bp/cd/all`) into schema 2.
 
-`scini/feature_generators.py` registers algorithms in `GENERATORS`. Existing algorithms can serve any catalog ID; add/remove catalog entries and regenerate, without ID branches in the release generator, verifier or patcher. New algorithms require registration here. Validate unknown generators/flags before generation. Mission flag mapping is `bp → blueprint_tag, blueprints`, `rep → reputation`, `cd → cooldown`, `detail → engagement_type, mission_type, difficulty, spawns, turrets`, `item_reward → items`.
+`scini/feature_generators.py`:
+- Registers algorithms in `GENERATORS` (`mission`, `ship_names`, `location_names`) and validates generators/flags before generation (`validate_generators`).
+- Mission flag expansion (`FIELDS`):
+  - `bp` → `blueprint_tag`, `blueprints`
+  - `rep` → `reputation`
+  - `cd` → `cooldown`
+  - `detail` → `engagement_type`, `mission_type`, `difficulty`, `spawns`, `turrets`, `ace`
+  - `item_reward` → `items`
+- `_ship_names` and `_location_names` (`tools/locations.txt`) emit suffixes only (`" [<English>]"`), preserve ship short-name exclusions, location comments/overrides, and translated-only eligibility, and never rewrite the Korean base.
+- `_mission` passes both merged `base` (Korean with English fallback) and `english_ini=context.original` to `build_mission_rewards`.
 
-Ship-name detection and `tools/locations.txt` parsing live in the name generators, not parser postprocessing. Ship short-name exclusions, location overrides/comments and translated-only eligibility are preserved. Normalize the English suffix inside its generator; never trim or rewrite the Korean base when appending it.
+### Mission enhancement internals (`scini/missions/`)
 
-Mission generators return suffixes only. Field selection gates title tags, descriptions, item rewards, blueprint notes, backfill and entity scans. Blocks own their feature-specific heading; do not repeat a generic mission-details heading. No-content blocks emit nothing. `scan_entity_dir(..., append_only=True)` returns a direct suffix for existing base keys; do not infer a suffix by slicing an augmented translation.
+Adapted from `tools/external/smart-citizen/scripts/generate_enhancements_ini.py` (synced against `smart-citizen` v3.0.1 / `0d619d18`) while producing append-only suffixes scoped strictly to each feature's requested fields:
 
-## APIs and composition contract
+- Entry point: `missions.build_mission_rewards(dataforge_dir, base_ini, mdf=None, section_title=None, english_ini=None) -> dict[str, str]`.
+- **Loc-free XML fact caching** (`_xml_utils.py` `_LOOKUP_VERSIONS`): `scitem_lookups` (`v10`), `blueprint_pools` (`v13`), and `standings` (`v3`) cache raw XML facts under `Data/Datacore/archive/<version>/.lookups/` and resolve localized text/tags from `base_ini`/`english_ini` on each run so Weblate translation updates take effect immediately without stale pickles.
+- **`bp` (`_blueprints.py`, `_entities.py`, `_contracts.py`, `_builder.py`)**:
+  - `[BP]` title tag requires all variants to carry blueprints, every BP variant to have `bp_chance >= 1.0`, and no surviving BP-less `pu_missions` cargo/delivery descriptions; otherwise emits `[BP?]` when any variant awards blueprints.
+  - Partial-BP chance headers and `? = ...` footnotes handle 0, 1, or multiple variant names.
+  - Blueprint pools are accumulated per contract by rank label (`Rank N-M` / `Rank N`) and keyed in `mission_blueprints` by pool identity tuple (`tuple(sorted(label_uuids))`) so distinct unlabeled pools for the same title/system stay separated, sort deterministically, and disambiguate colliding headers (`<시스템>, <대표 아이템> 세트`).
+  - Blueprint item names resolve via `entity_class` UUID (`CraftingProcess_Creation` via tag or `__polymorphicType`) → `displayName` → lowercased filename stem (`bp_craft_`/`bp_rewards_`/`bp_` stripped) → `item_Name_<stem>` → filename fallback with known CIG fuel-nozzle aliases (`Norfield`, `Marlin`, `Lindstrom`, `Harkin`, `RN-7s`, `Bendix`, `Torrez`, `Ezra`).
+  - Component tags (`[MIL-S1-A]`, `[MIN-S0]`, `[FN]`, etc.) are parsed from `english_ini` (`Size: S?N`, `Grade:`, `Class:`, `Item Type: Fuel Nozzle`) and looked up by `entity_class` (with bare-type name fallback); combat `weapons` (except `SEntityComponentMiningLaserParams`) and typeless `[Sx-G]` tags are excluded.
+- **`rep`**:
+  - Single-walk standings lookup yields both rank names and reputation tracks (`RepStanding_`/`RepScope_` prefix → `RepScope_<family>_Name`), rendered as `(<트랙>)` on reputation lines when distinct from the label.
+  - `PointsToAward` guards `OverflowError`; zero-XP contractgen titles are logged split between dynamic `ContractResult_CalculatedReward` and static-none.
+- **`cd`**:
+  - Handler-level `defaultAvailability` (`hasPersonalCooldown`/`personalCooldownTime`, `abandonedCooldownTime`) with per-contract `ContractIntParam` overrides and per-description aggregation; suppresses completion cooldown for `튜토리얼`/`일회성` missions.
+- **`detail`**:
+  - Emits `전투 유형`, `미션 종류`, `난이도 (1-7)`, spawn breakdown (`적`/`아군`/`목표`, suppressing `알 수 없음`), `에이스 파일럿: 있음` + `[ACE]`/`[ACE?]` title tags, and `터렛` across both `pu_missions` and contractgen Phase 6.
+  - Handler-level spawn and turret extraction passes `exclude_within=("CareerContract", "Contract")` so intro/sibling contract rosters never leak onto unrelated contracts.
+  - Spawn counts accept whole floats (`"4.0"`) and log warnings on malformed values instead of crashing.
+  - Single-pass `_scan_pu_missions` suppresses `SPAWN_HOSTILE` on shared `pu_missions` descriptions with conflicting hostile rosters while preserving consistent buckets.
+- **`item_reward`**:
+  - Extracts `ContractResult_Item` and `ItemAwardEntityClass`; sub-contracts inherit both parent blueprint pools and item rewards.
+- **Contractgen safety (`_contracts.py`, `_builder.py`)**:
+  - Skips `notForRelease="1"` on both handlers and individual contracts.
+  - Skips `desc_key == title_key` collisions so description blocks never overwrite title tags.
+  - `_extract_system` handles dual-system (`Nyx/Stanton`) and intra-system `Region<X>` tokens.
+  - Per-contract `try/except` commits blueprints/items only after variant creation and raises `ContractScanFailed` if skipped contracts exceed built contracts.
+- **Suffix contract**: Mission blocks own their feature-specific heading (`section_title`), never repeat a generic mission-details heading, emit nothing when empty, and only return keys present in `base_ini`. `scan_entity_dir(..., append_only=True)` returns direct suffixes for existing base keys.
 
-- `scini/parser.py`: `read_from_source_file(sectioned=...)`, `read_from_weblate_file()`, `write_file_for_weblate()`, `build_game_data(target_data, fallback_data)` and `write_file_for_game(target_data, fallback_data)` handle source/base output and the existing translation/fallback/spacing rules. The removed `with_english`, `bp`, `_parse_bp_file` and `write_mission_rewards_file` APIs must not be used.
-- `scini/features.py` has no XML/Git/third-party dependencies. `Catalog.from_bytes`, `ordered_selection`, `read_ini_bytes`, `ini_bytes`, `compose_bytes`, `zip_ini_bytes`, `read_ini_asset_bytes`, `sha256`, `validate_manifest` and `atomic_write` are the common contract.
-- INI is strict UTF-8, with an optional initial BOM and LF or CRLF input. Split physical lines on LF only and split each record at the first `=`. Preserve the entire key, including `,P`, extra equals, all value spaces, Unicode separators and literal `\n`. Reject malformed rows, duplicate keys, NUL/embedded CR and unknown base keys in suffix files. An empty suffix file is valid; an empty base is not.
-- Canonical output is UTF-8 BOM + LF + final newline; a zero-entry suffix is just the BOM. Preserve base key order. Append selected suffixes sorted by `(prior, ASCII/ordinal id)`. Duplicate/unknown selected IDs fail. Selected priority ties emit a warning during final composition. Never deduplicate equal text or append to an already composed game file.
-- `missions.build_mission_rewards(dataforge_dir, base_ini, mdf=None, section_title=None)` remains the DataForge entry point. Use `feature_generators` for catalog-driven releases. XML lookup caches, contract inheritance/cooldown rules and `,P` loc-reference fallback remain in the internal mission modules.
+## Core APIs and composition contract
 
-## Release preparation and checks
+- `scini/parser.py`: `read_from_source_file(sectioned=...)`, `read_from_weblate_file()`, `write_file_for_weblate()`, `build_game_data(target_data, fallback_data)`, and `write_file_for_game(target_data, fallback_data)`.
+- `scini/features.py`: zero XML/Git/third-party dependencies. Exposes `Catalog`, `Feature`, `ordered_selection`, `read_ini_bytes`, `ini_bytes`, `compose_bytes`, `zip_ini_bytes`, `read_ini_asset_bytes`, `sha256`, `validate_tag`, `validate_manifest`, and `atomic_write`.
+- INI rules: strict UTF-8 (optional BOM, LF or CRLF input), split on LF only and partition on the first `=`, preserve entire key (including `,P`), extra `=`, all value spaces, Unicode separators, and literal `\n`. Reject malformed rows, duplicate keys, NUL/embedded CR, empty base INI, and unknown base keys in suffix files. Empty suffix files are valid.
+- Canonical output: UTF-8 BOM + LF + trailing newline (empty suffix is BOM only). Base key order is preserved. Selected suffixes are appended in `(prior, ASCII id)` order; duplicate/unknown IDs fail; priority ties warn during final composition.
+
+## Release preparation and verification
 
 ```bash
-python make_release.py --tag 0.67.2 --game-version 4.10.2 --expected-build 4102_12839153
+cd tools
+source ../.venv/bin/activate
+
+python make_release.py --tag <tag> --game-version <major.minor.patch> --expected-build <build>
 python verify_release.py
 python compose_release.py
 python -m unittest discover -s tests -v
 ```
 
-The example is the 2026-10-03 PTU candidate, not a tag to reuse after publication. `--expected-build` accepts either the build number or complete `version_build`. `--output-root` creates a separate candidate while using this repository's inputs. `make_release.py` prepares one base and N suffixes, verifies staging, then replaces managed outputs. Previous generated files (including obsolete `release/variants`) are retained under ignored `release/local/backups/`. Preserve unrelated/user changes.
+- `make_release.py` rejects tags already in Git, supports 3-, 4-, or 5-digit `raw_version` auto-parsing (`500` → `5.0.0`, `4102` → `4.10.2`), verifies staging before atomic promotion, and backs up replaced outputs (including legacy `release/variants`) under `release/local/backups/`. Generation is strictly local and never creates/pushes tags or publishes releases.
+- `verify_release.py` checks catalog/manifest schemas, paths, entry counts, SHA-256 of canonical INIs and transport archives (`asset_sha256`), source/base key parity, canonical bytes, suffix subsets, stale/missing generated files or assets, current input hashes, and `()` / `default_selection` / all-feature compositions.
+- `compose_release.py` uses its top-level `SELECTED_FEATURE_IDS` list, verifies the candidate (`check_inputs=False`), and atomically writes `release/local/global.ini` (preserving previous output on error).
+- Unit test suite (`tools/tests/`): `test_features.py` (shared Python/C# fixture `tests/fixtures/feature-compose.json` + feature & mission generation), `test_release_format.py` (packaging, ZIP/INI transport, verification, rollback), `test_update_src_git.py` (fast-forward & change-only commit/push).
 
-`verify_release.py` checks catalog/manifest IDs, paths, counts, SHA-256, source/base keys, canonical bytes, suffix subsets, matching extracted asset bytes, current input hashes, unexpected/stale generated files and empty/default/all composition. It accepts direct INI and ZIP transports. It uses metadata, not four hardcoded pack IDs. Fixture tests also verify rollback when candidate promotion fails.
-
-`compose_release.py` reads the top-level hardcoded `SELECTED_FEATURE_IDS`, verifies the candidate and atomically writes `release/local/global.ini`. Edit that list for another combination. `--root` and `--output` are available. This script neither installs into the game nor contacts GitHub/Weblate; errors preserve the previous output.
+## Repository layout
 
 ```text
 NEWTRY/
-  Weblate/en/global.ini, Weblate/ko/global.ini       # raw source/translation
-  Data/Localization/english/global.ini              # extracted source
-  Data/Localization/english/archive/                 # ignored snapshots
-  Data/Datacore/archive/<version>/libs/foundry/records/ # ignored XML cache
-  Data/Datacore/.lookups/                             # derived pickle cache
-  Data/Localization/korean_(south_korea)/global.ini   # base only
-  release/variants.json                              # catalog
-  release/base/global.ini                            # same base
-  release/features/<id>.ini                          # suffixes only
-  release/build-manifest.json                        # inputs/output hashes
-  release/assets/                                   # ignored Release attachments
-  release/local/                                    # ignored compositions/backups
+  README.md                                         # project overview & release contract
+  WORKFLOW.md                                       # maintainer end-to-end workflow
+  Weblate/en/global.ini, Weblate/ko/global.ini      # sectioned Weblate source & Korean translation
+  Data/Localization/english/global.ini              # extracted English source
+  Data/Localization/english/archive/                # ignored build snapshots
+  Data/Datacore/archive/<version>/
+    libs/foundry/records/                           # ignored filtered DataForge XML cache
+    .lookups/                                       # ignored loc-free XML fact pickle cache
+  Data/Localization/korean_(south_korea)/global.ini # base translation only
+  release/variants.json                             # schema-2 feature catalog
+  release/base/global.ini                           # candidate base translation
+  release/features/<id>.ini                         # independent feature suffixes
+  release/build-manifest.json                       # metadata, input & output checksums
+  release/assets/                                   # ignored GitHub Release attachments
+  release/local/                                    # ignored local compositions & backups
+  tools/
+    AGENTS.md                                       # this file
+    sc_config.py                                    # ignored local channel/autocommit/datacore config
+    update_src.py, make_sections.py, merge_sections.py
+    make_release.py, verify_release.py, compose_release.py
+    scini/                                          # getter, parser, checker, features, feature_generators, missions/
+    tests/                                          # unittest suite & shared compose fixture
+    external/smart-citizen/                         # ignored upstream reference checkout
 ```
 
-Attach `sc-ko-<tag>-base.zip`, all `sc-ko-<tag>-<id>.ini`, `sc-ko-<tag>-variants.json` and `sc-ko-<tag>-build-manifest.json` from one verified candidate to one Release. The base ZIP contains a single `global.ini`; local `release/base/global.ini` and the game base remain uncompressed. `zip_ini_bytes` uses DEFLATE with fixed timestamp and permissions. Review the generated release-notes draft. Generation is local and does not create/push tags or publish. Preserve historical tags/assets. Deploy the compatible patcher before making the new feature release public.
+## Patcher and Release transport contract
 
-Schema-2 base/feature descriptors accept the corresponding `.ini` or `.zip` asset name; the local `path` stays an INI path. `sha256` always hashes the canonical INI. ZIP descriptors additionally require `asset_sha256` for the downloaded archive, and both hashes must be checked. Existing direct INI descriptors need no new field; if supplied, their `asset_sha256` must equal `sha256`.
+Attach `sc-ko-<tag>-base.zip`, all `sc-ko-<tag>-<id>.ini`, `sc-ko-<tag>-variants.json`, and `sc-ko-<tag>-build-manifest.json` from one verified candidate to one GitHub Release. `zip_ini_bytes` produces deterministic DEFLATE ZIPs containing a single `global.ini`. Schema-2 descriptors accept `.ini` or `.zip` for base and features: `path` stays an INI path, `sha256` hashes the canonical INI, and `.zip` descriptors require `asset_sha256` for the archive bytes (for direct `.ini`, `asset_sha256` is optional and must match `sha256` if present).
 
-The patcher reads metadata from the selected release, verifies INI/ZIP files, composes locally, and creates a ZIP containing only `data/Localization/korean_(south_korea)/global.ini`. Read the sole non-directory INI in a ZIP in memory, accepting nested paths and a case-insensitive inner extension. Never extract archive paths to disk. A valid ZIP without an INI is treated exactly like a missing file: a base fails before installation; a selected feature warns and is omitted. Multiple INIs, corrupt ZIP/INI, download/hash/authentication failures are fatal. Enforce 256 MiB ZIP download and 150 MiB extracted INI limits, including streamed reads and cancellation. Local candidate verification fails for any missing attachment/inner INI. Legacy ZIP releases read `release/variants.json?ref=<selected-tag>` and permit exactly one pack; known historical assetless tags use source ZIPs. Do not fall back to master metadata or infer legacy format from broken modern assets; `base.zip` is modern-format evidence even when its metadata is missing.
-
-Python's shared fixture is `tests/fixtures/feature-compose.json`. The C# package-free runner is `SCLauncher_dev/SCTools/SCTool_Redesigned/Tests/FeatureComposition`. Validate byte parity and meaningful download/migration failures, then build the WPF application with Windows .NET. Distinguish fake-HTTP, build and actual Windows/private-download/game-install checks in work records.
+The patcher reads release metadata, verifies INI/ZIP transports in memory (single non-directory `.ini`, case-insensitive, 256 MiB ZIP / 150 MiB INI limits, never extracts archive paths to disk), composes locally, and packages only `data/Localization/korean_(south_korea)/global.ini`. A valid ZIP without an INI is treated as a missing file (fatal for base; warn and omit for a selected feature). Multiple INIs, corrupt archives/INIs, hash mismatches, or auth/network errors fail before installation. Never fall back to `master` metadata or infer legacy format from broken modern assets.
