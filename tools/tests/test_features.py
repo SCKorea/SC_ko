@@ -463,7 +463,7 @@ class FeatureGenerationTest(unittest.TestCase):
             self.assertEqual(read_ini_bytes(generated["item_reward"], allow_empty=True), item_out)
             self.assertIn("prepared", ctx._mission_state)
 
-    def test_mission_output_label_constants(self):
+    def test_unified_mission_text_builder_and_label_constants(self):
         self.assertEqual(mxml.classify_mission_engagement(None), mxml._ENGAGEMENT_TYPES["ship"])
         self.assertEqual(mxml.classify_mission_engagement("mission_fps_bunker"), mxml._ENGAGEMENT_TYPES["fps"])
         self.assertEqual(
@@ -478,6 +478,37 @@ class FeatureGenerationTest(unittest.TestCase):
             entities._mining_laser_tag("", "mining_laser_s1"),
             f"[{entities._COMPONENT_CLASSES['MiningLaser']}-S1]",
         )
+
+        breakdown = spawns_mod.empty_spawn_breakdown()
+        spawns_mod.add_spawn(breakdown, spawns_mod.SPAWN_HOSTILE, spawns_mod._SPAWN_LABELS["ace_pilot"], 1)
+        spawns_mod.add_spawn(breakdown, spawns_mod.SPAWN_FRIENDLY, "아군 함선", 2)
+        entry = builder._ParsedMissionEntry(
+            key="m_fps_desc",
+            engagement=mxml.classify_mission_engagement("m_fps_desc"),
+            flags=(mxml._MISSION_FLAGS["linked"],),
+            difficulty="전투 3/7",
+            rep_xp=750,
+            spawns=breakdown,
+            turret_info="2 (적)",
+        )
+        tb = builder.MissionTextBuilder(
+            set(FIELDS["detail"]) | set(FIELDS["rep"]),
+            mxml._DEFAULT_MISSION_HEADERS,
+            mxml._DEFAULT_REP_XP_LABEL,
+            section_title="미션 상세 정보",
+        )
+        rendered = tb.build_parsed_entry(entry, ambiguous=False)
+        self.assertTrue(rendered.startswith("\\n\\n<EM3>미션 상세 정보</EM3>\\n"))
+        self.assertIn(f"<EM4>{builder._DETAIL_LABELS['engagement_type']}:</EM4> FPS", rendered)
+        self.assertIn(f"<EM4>{builder._DETAIL_LABELS['mission_type']}:</EM4> 연속", rendered)
+        self.assertIn(f"<EM4>{builder._DETAIL_LABELS['difficulty']}:</EM4> 전투 3/7", rendered)
+        self.assertIn(f"<EM4>{builder._DETAIL_LABELS['ace']}:</EM4> 있음", rendered)
+        self.assertIn(f"<EM4>{builder._DETAIL_LABELS['turrets']}:</EM4> 2 (적)", rendered)
+        self.assertIn("<EM4>평판:</EM4> +750", rendered)
+
+        ambiguous_rendered = tb.build_parsed_entry(entry, ambiguous=True)
+        self.assertNotIn(builder._DETAIL_LABELS["ace"], ambiguous_rendered)
+        self.assertIn("아군 함선 x2", ambiguous_rendered)
 
 
 if __name__ == "__main__":

@@ -100,10 +100,7 @@ class PreparedMissionData:
 # ── Short aliases for commonly-accessed config ─────────────────────────────────
 
 _MH_EM = mxml._DEFAULT_MISSION_HEADER_EM_TAG
-_HDR_DETAILS = mxml._DEFAULT_MISSION_HEADERS["details"]
-_HDR_REPUTATION = mxml._DEFAULT_MISSION_HEADERS["reputation"]
 _HDR_BLUEPRINTS = mxml._DEFAULT_MISSION_HEADERS["blueprints"]
-_HDR_ITEMS = mxml._DEFAULT_MISSION_HEADERS["items"]
 _REP_LABEL = mxml._DEFAULT_REP_XP_LABEL
 
 _TITLE_TAGS = {
@@ -212,7 +209,7 @@ def _extract_parsed_mission_entry(
     reputation_lookup: dict[str, int],
     breakdown: spawns.SpawnBreakdown | None = None,
 ) -> _ParsedMissionEntry:
-    """Extract all enhancements_mission fields once so they can be formatted for any MDF."""
+    """Extract mission metadata fields once so they can be formatted for any MDF."""
     engagement = mxml.classify_mission_engagement(key)
     flags = tuple(mxml.extract_mission_flags(root))
     difficulty = mxml.extract_difficulty(root)
@@ -229,41 +226,6 @@ def _extract_parsed_mission_entry(
         spawns=breakdown,
         turret_info=turret_info,
     )
-
-
-def _format_parsed_mission_entry(
-    entry: _ParsedMissionEntry,
-    show_fn,
-    ambiguous: bool,
-) -> str:
-    """Format a pre-extracted mission entry identically to mxml.enhancements_mission."""
-    lines: list[str] = []
-    if show_fn("engagement_type"):
-        lines.append(f"<EM4>{_DETAIL_LABELS['engagement_type']}:</EM4> {entry.engagement}")
-    if show_fn("mission_type"):
-        flag_str = ", ".join(entry.flags) if entry.flags else mxml._MISSION_FLAGS["normal"]
-        lines.append(f"<EM4>{_DETAIL_LABELS['mission_type']}:</EM4> {flag_str}")
-    if show_fn("difficulty") and entry.difficulty:
-        lines.append(f"<EM4>{_DETAIL_LABELS['difficulty']}:</EM4> {entry.difficulty}")
-    if show_fn("reputation") and entry.rep_xp > 0:
-        lines.append(f"<EM4>{_REP_LABEL}:</EM4> +{entry.rep_xp:,}")
-    if show_fn("spawns") or show_fn("ace"):
-        breakdown = (
-            {**entry.spawns, spawns.SPAWN_HOSTILE: {}}
-            if ambiguous
-            else entry.spawns
-        )
-        if show_fn("spawns"):
-            lines.extend(spawns.format_spawn_lines(breakdown))
-        if show_fn("ace") and breakdown.get(spawns.SPAWN_HOSTILE, {}).get(
-            spawns._SPAWN_LABELS["ace_pilot"], 0
-        ):
-            lines.append(
-                f"<EM4>{_DETAIL_LABELS['ace']}:</EM4> {_MISSION_TEXT['ace_present']}"
-            )
-    if show_fn("turrets") and entry.turret_info:
-        lines.append(f"<EM4>{_DETAIL_LABELS['turrets']}:</EM4> {entry.turret_info}")
-    return "\\n".join(lines) if lines else ""
 
 
 def _scan_pu_missions_raw(
@@ -615,6 +577,38 @@ class MissionTextBuilder:
     def show(self, field: str) -> bool:
         return field in self.mdf
 
+    # ── Shared formatting helpers ─────────────────────────────────────────
+
+    def _rep_reward_line(
+        self, field_name: str, amount_str: str, track: str = "",
+    ) -> str:
+        suffix = f" ({track})" if track and track != field_name else ""
+        if field_name and field_name != self.rep_label:
+            if field_name.startswith("<EM4>"):
+                return f"{field_name}: {amount_str} {self.rep_label}{suffix}"
+            return f"<EM4>{field_name}:</EM4> {amount_str} {self.rep_label}{suffix}"
+        return f"<EM4>{self.rep_label}:</EM4> {amount_str}{suffix}"
+
+    @staticmethod
+    def _format_duration(minutes: int) -> str:
+        hours, rem = divmod(minutes, 60)
+        hour_unit = _MISSION_TEXT["hour"]
+        min_unit = _MISSION_TEXT["minute"]
+        if hours and rem:
+            return f"{hours}{hour_unit} {rem}{min_unit}"
+        if hours:
+            return f"{hours}{hour_unit}"
+        return f"{minutes}{min_unit}"
+
+    def format_xp_tag(self, unique_xp: list[int]) -> str:
+        """Format a sorted XP list as ' <EM4>[1,500 평판]</EM4>' or range form."""
+        nonzero_xp = [x for x in unique_xp if x > 0]
+        if len(nonzero_xp) == 1:
+            return f" <EM4>[{nonzero_xp[0]:,} {self.rep_label}]</EM4>"
+        if len(nonzero_xp) > 1:
+            return f" <EM4>[{min(nonzero_xp):,}-{max(nonzero_xp):,} {self.rep_label}]</EM4>"
+        return ""
+
     # ── Title builders ────────────────────────────────────────────────────
 
     def build_blueprint_tag(self, ctx: _MissionContext) -> str:
@@ -643,12 +637,7 @@ class MissionTextBuilder:
         """Return ' <EM4>[1,500 평판]</EM4>' or range form or ''."""
         if not self.show("reputation"):
             return ""
-        nonzero_xp = [x for x in ctx.unique_xp if x > 0]
-        if len(nonzero_xp) == 1:
-            return f" <EM4>[{nonzero_xp[0]:,} {self.rep_label}]</EM4>"
-        if len(nonzero_xp) > 1:
-            return f" <EM4>[{min(nonzero_xp):,}-{max(nonzero_xp):,} {self.rep_label}]</EM4>"
-        return ""
+        return self.format_xp_tag(ctx.unique_xp)
 
     def build_title(self, ctx: _MissionContext) -> str:
         """Return the title appendix (tags only, no base text)."""
@@ -658,44 +647,61 @@ class MissionTextBuilder:
             + self.build_reputation_tag(ctx)
         )
 
-    # ── Description detail line builders ───────────────────────────────────
+    # ── Core detail line builder (shared by Phase 5 & Phase 6) ────────────
 
-    def _build_engagement_type_line(self, ctx: _MissionContext,
-                                    agg: AggregatedVariantData) -> str:
-        if not self.show("engagement_type"):
-            return ""
-        key = agg.desc_key or ctx.title_key
-        return f"<EM4>{_DETAIL_LABELS['engagement_type']}:</EM4> {mxml.classify_mission_engagement(key)}"
-
-    def _build_mission_type_line(self, agg: AggregatedVariantData) -> str:
-        if not self.show("mission_type"):
-            return ""
-        flag_str = ", ".join(agg.flags) if agg.flags else mxml._MISSION_FLAGS["normal"]
-        return f"<EM4>{_DETAIL_LABELS['mission_type']}:</EM4> {flag_str}"
-
-    def _build_difficulty_line(self, agg: AggregatedVariantData) -> str:
-        if not self.show("difficulty") or not agg.difficulties:
-            return ""
-        return f"<EM4>{_DETAIL_LABELS['difficulty']}:</EM4> {agg.difficulties[0]}"
-
-    def _build_spawn_lines(self, agg: AggregatedVariantData) -> list[str]:
-        if not self.show("spawns"):
-            return []
-        return spawns.format_spawn_lines(agg.spawns)
-
-    def _build_ace_line(self, agg: AggregatedVariantData) -> str:
-        if not self.show("ace"):
-            return ""
-        if agg.spawns.get(spawns.SPAWN_HOSTILE, {}).get(
+    def _build_core_detail_lines(
+        self,
+        *,
+        engagement: str,
+        flags,
+        difficulty: str,
+        breakdown: spawns.SpawnBreakdown,
+        turret_info: str,
+    ) -> list[str]:
+        lines: list[str] = []
+        if self.show("engagement_type"):
+            lines.append(f"<EM4>{_DETAIL_LABELS['engagement_type']}:</EM4> {engagement}")
+        if self.show("mission_type"):
+            flag_str = ", ".join(flags) if flags else mxml._MISSION_FLAGS["normal"]
+            lines.append(f"<EM4>{_DETAIL_LABELS['mission_type']}:</EM4> {flag_str}")
+        if self.show("difficulty") and difficulty:
+            lines.append(f"<EM4>{_DETAIL_LABELS['difficulty']}:</EM4> {difficulty}")
+        if self.show("spawns"):
+            lines.extend(spawns.format_spawn_lines(breakdown))
+        if self.show("ace") and breakdown.get(spawns.SPAWN_HOSTILE, {}).get(
             spawns._SPAWN_LABELS["ace_pilot"], 0
         ):
-            return f"<EM4>{_DETAIL_LABELS['ace']}:</EM4> {_MISSION_TEXT['ace_present']}"
-        return ""
+            lines.append(
+                f"<EM4>{_DETAIL_LABELS['ace']}:</EM4> {_MISSION_TEXT['ace_present']}"
+            )
+        if self.show("turrets") and turret_info:
+            lines.append(f"<EM4>{_DETAIL_LABELS['turrets']}:</EM4> {turret_info}")
+        return lines
 
-    def _build_turret_line(self, agg: AggregatedVariantData) -> str:
-        if not self.show("turrets") or not agg.turret_info:
+    def build_parsed_entry(
+        self, entry: _ParsedMissionEntry, ambiguous: bool = False,
+    ) -> str:
+        """Format a pre-parsed pu_missions / legacy mission entry with its heading."""
+        breakdown = (
+            {**entry.spawns, spawns.SPAWN_HOSTILE: {}}
+            if ambiguous
+            else entry.spawns
+        )
+        lines = self._build_core_detail_lines(
+            engagement=entry.engagement,
+            flags=entry.flags,
+            difficulty=entry.difficulty,
+            breakdown=breakdown,
+            turret_info=entry.turret_info or "",
+        )
+        if self.show("reputation") and entry.rep_xp > 0:
+            lines.append(self._rep_reward_line(self.rep_label, f"+{entry.rep_xp:,}"))
+        if not lines:
             return ""
-        return f"<EM4>{_DETAIL_LABELS['turrets']}:</EM4> {agg.turret_info}"
+        heading = self.section_title or self.headers["details"]
+        return f"\\n\\n<{self.em_tag}>{heading}</{self.em_tag}>\\n" + "\\n".join(lines)
+
+    # ── Contractgen-specific detail line builders ─────────────────────────
 
     def _build_reputation_lines(self, agg: AggregatedVariantData) -> list[str]:
         """Single-tier or multi-tier rep lines with reputation track support (#161)."""
@@ -709,11 +715,11 @@ class MissionTextBuilder:
         lines: list[str] = []
         if len(nonzero_tiers) == 1:
             sxp, fxp, _rn, _sys, _diff, rt = nonzero_tiers[0]
-            lines.append(mxml.rep_reward_line(self.rep_label, f"+{sxp:,}", self.rep_label, track=rt))
+            lines.append(self._rep_reward_line(self.rep_label, f"+{sxp:,}", track=rt))
             if fxp < 0:
                 lines.append(
-                    mxml.rep_reward_line(
-                        f"<EM4>{_DETAIL_LABELS['failure_penalty']}</EM4>", f"{fxp:,}", self.rep_label
+                    self._rep_reward_line(
+                        f"<EM4>{_DETAIL_LABELS['failure_penalty']}</EM4>", f"{fxp:,}",
                     )
                 )
             return lines
@@ -738,7 +744,7 @@ class MissionTextBuilder:
             if dedup_key in seen:
                 continue
             seen.add(dedup_key)
-            line = mxml.rep_reward_line(label, f"+{sxp:,}", self.rep_label, track=rt)
+            line = self._rep_reward_line(label, f"+{sxp:,}", track=rt)
             if fxp < 0:
                 line += f" ({on_failure}: {fxp:,})"
             lines.append(line)
@@ -785,56 +791,34 @@ class MissionTextBuilder:
             if agg is not None and agg.abandoned_cooldown is not None
             else ctx.abandoned_cooldown
         )
-        hour_unit = _MISSION_TEXT["hour"]
-        min_unit = _MISSION_TEXT["minute"]
         if personal_cd and not is_non_repeatable:
-            hours, rem = divmod(personal_cd, 60)
-            label = _DETAIL_LABELS["personal_cooldown"]
-            if hours and rem:
-                lines.append(f"<EM4>{label}:</EM4> {hours}{hour_unit} {rem}{min_unit}")
-            elif hours:
-                lines.append(f"<EM4>{label}:</EM4> {hours}{hour_unit}")
-            else:
-                lines.append(f"<EM4>{label}:</EM4> {personal_cd}{min_unit}")
+            lines.append(
+                f"<EM4>{_DETAIL_LABELS['personal_cooldown']}:</EM4> "
+                f"{self._format_duration(personal_cd)}"
+            )
         if abandoned_cd:
-            hours, rem = divmod(abandoned_cd, 60)
-            label = _DETAIL_LABELS["abandoned_cooldown"]
-            if hours and rem:
-                lines.append(f"<EM4>{label}:</EM4> {hours}{hour_unit} {rem}{min_unit}")
-            elif hours:
-                lines.append(f"<EM4>{label}:</EM4> {hours}{hour_unit}")
-            else:
-                lines.append(f"<EM4>{label}:</EM4> {abandoned_cd}{min_unit}")
+            lines.append(
+                f"<EM4>{_DETAIL_LABELS['abandoned_cooldown']}:</EM4> "
+                f"{self._format_duration(abandoned_cd)}"
+            )
         return lines
 
     def build_details_section(self, ctx: _MissionContext,
                               agg: AggregatedVariantData,
                               bp_header: str = "") -> str:
         """Assemble the details lines for enabled fields."""
-        lines: list[str] = []
-
-        eng_line = self._build_engagement_type_line(ctx, agg)
-        if eng_line:
-            lines.append(eng_line)
-
-        mt_line = self._build_mission_type_line(agg)
-        if mt_line:
-            lines.append(mt_line)
-
-        diff_line = self._build_difficulty_line(agg)
-        if diff_line:
-            lines.append(diff_line)
-
-        lines.extend(self._build_spawn_lines(agg))
-
-        ace_line = self._build_ace_line(agg)
-        if ace_line:
-            lines.append(ace_line)
-
-        turret_line = self._build_turret_line(agg)
-        if turret_line:
-            lines.append(turret_line)
-
+        engagement = (
+            mxml.classify_mission_engagement(agg.desc_key or ctx.title_key)
+            if self.show("engagement_type")
+            else ""
+        )
+        lines = self._build_core_detail_lines(
+            engagement=engagement,
+            flags=agg.flags,
+            difficulty=agg.difficulties[0] if agg.difficulties else "",
+            breakdown=agg.spawns,
+            turret_info=agg.turret_info,
+        )
         lines.extend(self._build_reputation_lines(agg))
         lines.extend(self._build_cooldown_lines(ctx, agg))
 
@@ -1165,29 +1149,6 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
     print("Generating mission reward enhancements...")
     out: dict[str, str] = {}
 
-    def _show(field: str) -> bool:
-        return field in mdf_set
-
-    heading = section_title or _HDR_DETAILS
-    mission_sep = f"\\n\\n<{_MH_EM}>{heading}</{_MH_EM}>\\n"
-
-    if mdf_set & _PHASE5_FIELDS:
-        for entry in prepared.pu_entries:
-            block = _format_parsed_mission_entry(
-                entry, _show, entry.key in spawn_ambiguous_descs,
-            )
-            if block:
-                out[entry.key] = mission_sep + block
-        for entry in prepared.legacy_entries:
-            block = _format_parsed_mission_entry(
-                entry, _show, entry.key in spawn_ambiguous_descs,
-            )
-            if block:
-                out[entry.key] = mission_sep + block
-
-    logger.info("Finished missions scan (%d entries)", len(out))
-
-    # ── Phase 6: Augment titles + descriptions from contractgen data ───────
     builder = MissionTextBuilder(
         mdf=mdf_set,
         headers=mxml._DEFAULT_MISSION_HEADERS,
@@ -1197,6 +1158,24 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
         mission_items=mission_items,
         section_title=section_title,
     )
+
+    if mdf_set & _PHASE5_FIELDS:
+        for entry in prepared.pu_entries:
+            suffix = builder.build_parsed_entry(
+                entry, ambiguous=entry.key in spawn_ambiguous_descs,
+            )
+            if suffix:
+                out[entry.key] = suffix
+        for entry in prepared.legacy_entries:
+            suffix = builder.build_parsed_entry(
+                entry, ambiguous=entry.key in spawn_ambiguous_descs,
+            )
+            if suffix:
+                out[entry.key] = suffix
+
+    logger.info("Finished missions scan (%d entries)", len(out))
+
+    # ── Phase 6: Augment titles + descriptions from contractgen data ───────
 
     mission_titles_augmented = 0
     contractgen_zero_xp_titles: list[str] = []
@@ -1273,10 +1252,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
             if xp_tag_re.search(current):
                 continue
             unique_xp = sorted(set(xps))
-            if len(unique_xp) == 1:
-                current += f" <EM4>[{unique_xp[0]:,} {_REP_LABEL}]</EM4>"
-            else:
-                current += f" <EM4>[{min(unique_xp):,}-{max(unique_xp):,} {_REP_LABEL}]</EM4>"
+            current += builder.format_xp_tag(unique_xp)
             out[title_key] = current
             mission_titles_augmented += 1
 

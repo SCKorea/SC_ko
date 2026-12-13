@@ -1,5 +1,5 @@
-"""Mission XML analysis — difficulty, XP, flags, engagement type, and the
-``enhancements_mission`` string builder for individual mission entity XMLs."""
+"""Mission XML analysis — difficulty, XP, flags, engagement classification, and
+shared Korean mission label constants."""
 
 import logging
 import re
@@ -7,9 +7,6 @@ import re
 from lxml import etree as ET
 
 from . import _xml_utils as X
-from ._spawns import (
-    SPAWN_HOSTILE, _SPAWN_LABELS, extract_spawn_counts, format_spawn_lines, extract_turret_info,
-)
 
 logger = logging.getLogger(__name__)
 
@@ -188,19 +185,6 @@ def extract_mission_flags(root: ET.Element) -> list[str]:
     return flags
 
 
-# ── Reputation reward line formatting ──────────────────────────────────────────
-
-def rep_reward_line(
-    field_name: str, amount_str: str, rep_xp_label: str, track: str = ""
-) -> str:
-    suffix = f" ({track})" if track and track != field_name else ""
-    if field_name and field_name != rep_xp_label:
-        if field_name.startswith("<EM4>"):
-            return f"{field_name}: {amount_str} {rep_xp_label}{suffix}"
-        return f"<EM4>{field_name}:</EM4> {amount_str} {rep_xp_label}{suffix}"
-    return f"<EM4>{rep_xp_label}:</EM4> {amount_str}{suffix}"
-
-
 # ── Mission loc key extraction ─────────────────────────────────────────────────
 
 def mission_loc_key(root: ET.Element) -> str | None:
@@ -208,55 +192,3 @@ def mission_loc_key(root: ET.Element) -> str | None:
     if desc.startswith("@") and not X.is_sentinel_loc_ref(desc):
         return desc.lstrip("@")
     return None
-
-
-# ── Full mission enhancement string ────────────────────────────────────────────
-
-def enhancements_mission(root: ET.Element, reputation_lookup: dict[str, int] | None = None,
-                         rep_xp_label: str = _DEFAULT_REP_XP_LABEL,
-                         show_fn = None,
-                         spawn_ambiguous_keys: set[str] | None = None) -> str:
-    """Extract mission stats from pu_missions / legacy mission XML roots.
-
-    *show_fn(field_name)* gates each feature line.  When None (default),
-    every field is shown.  See ``_mdf`` / ``_show`` in
-    ``build_mission_rewards`` for the set of recognised field names.
-    """
-    def _show(field: str) -> bool:
-        return show_fn(field) if show_fn else True
-
-    lines = []
-    reputation_lookup = reputation_lookup or {}
-    try:
-        loc_key = mission_loc_key(root) or X.loc_key(root)
-        if _show("engagement_type"):
-            lines.append(f"<EM4>전투 유형:</EM4> {classify_mission_engagement(loc_key)}")
-        if _show("mission_type"):
-            flags = extract_mission_flags(root)
-            lines.append(
-                f"<EM4>미션 종류:</EM4> {', '.join(flags) if flags else _MISSION_FLAGS['normal']}"
-            )
-        if _show("difficulty"):
-            difficulty = extract_difficulty(root)
-            if difficulty:
-                lines.append(f"<EM4>난이도 (1-7):</EM4> {difficulty}")
-        if _show("reputation"):
-            total_rep_xp = extract_mission_xp(root, reputation_lookup)
-            if total_rep_xp > 0:
-                lines.append(f"<EM4>{rep_xp_label}:</EM4> +{total_rep_xp:,}")
-        if _show("spawns") or _show("ace"):
-            ambiguous = bool(spawn_ambiguous_keys and loc_key in spawn_ambiguous_keys)
-            breakdown = extract_spawn_counts(root)
-            if ambiguous:
-                breakdown[SPAWN_HOSTILE] = {}
-            if _show("spawns"):
-                lines.extend(format_spawn_lines(breakdown))
-            if _show("ace") and breakdown.get(SPAWN_HOSTILE, {}).get(_SPAWN_LABELS["ace_pilot"], 0):
-                lines.append("<EM4>에이스 파일럿:</EM4> 있음")
-        if _show("turrets"):
-            turret_info = extract_turret_info(root)
-            if turret_info:
-                lines.append(f"<EM4>터렛:</EM4> {turret_info}")
-    except Exception:
-        pass
-    return "\\n".join(lines) if lines else ""
