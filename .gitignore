@@ -55,3 +55,4 @@ tools/StarBreaker
 .venv/*
 tools/sc_config.py
 data/Localization/korean_(south_korea)/compare_targets/
+tools/sc_config.py

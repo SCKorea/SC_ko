@@ -546,3 +546,11 @@ Stanton_JumpPoint_Pyro
 nyx_transit_Glaciem_01=Glaciem Alpha
 nyx_transit_Glaciem_02=Glaciem Bravo
 nyx_transit_Glaciem_03=Glaciem Charlie
+Starchitect_Sector_Nyx1_0001
+Starchitect_Sector_Nyx1_0002
+Starchitect_Sector_Nyx1_0003
+Starchitect_Sector_Nyx1_0004
+Starchitect_Sector_Nyx1_0005
+Starchitect_Sector_Nyx1_0006
+Starchitect_Sector_Nyx1_0007
+Starchitect_Sector_Nyx1_0008

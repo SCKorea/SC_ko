@@ -72,6 +72,7 @@ def main():
     repo = Repo(Path(__file__).resolve().parent.parent)
     remote_branch = prepare_repository(repo) if use_autocommit else None
     version = scini.getter.get_versioninfo(SC_CHANNEL)
+    # Comment out a below block when source edited manually and proceed to commit 
     inipath = scini.getter.get_global(SC_CHANNEL)
     if not inipath:
         raise RuntimeError("global.ini extraction failed")
