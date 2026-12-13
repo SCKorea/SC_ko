@@ -17,9 +17,11 @@ ENHANCEMENT_SEPARATOR = "\\n\\n--- STATS ---\\n"
 # ── Lookup cache versioning ────────────────────────────────────────────────────
 
 _LOOKUP_VERSIONS: dict[str, str] = {
-    "blueprint_pools": "v12",
-    "scitem_lookups": "v9",
-    "standings": "v2",
+    "blueprint_pools": "v13",
+    "scitem_lookups": "v10",
+    "standings": "v3",
+    "reputation": "v1",
+    "xml_path_index": "v1",
 }
 
 
@@ -88,6 +90,34 @@ def index_rglob(xml_path_index: dict, entity_dir: Path, records_dir: Path) -> li
 
 
 # ── Generic XML helpers ────────────────────────────────────────────────────────
+
+def poly_type(elem: ET.Element) -> str:
+    """Return the effective polymorphic XML type name for *elem*."""
+    return elem.get("__polymorphicType") or elem.tag
+
+
+def parse_xml_file(xml_file: Path) -> ET.Element:
+    """Parse an XML file in a single read (faster than ET.parse on Windows/WSL)."""
+    return ET.fromstring(xml_file.read_bytes())
+
+
+def resolve_loc_key(loc: dict[str, str] | None, key: str | None) -> str:
+    """Resolve a localization key with two-level ``,P`` placeholder fallback."""
+    if not key or not loc:
+        return ""
+    val = loc.get(key)
+    if val:
+        return val
+    if not key.endswith(",P"):
+        val = loc.get(key + ",P")
+        if val:
+            return val
+    else:
+        val = loc.get(key[:-2])
+        if val:
+            return val
+    return ""
+
 
 def find_el(root: ET.Element, tag: str) -> ET.Element | None:
     return root.find(f".//{tag}")

@@ -11,7 +11,7 @@ FIELDS = {
     "bp": ("blueprint_tag", "blueprints"),
     "rep": ("reputation",),
     "cd": ("cooldown",),
-    "detail": ("engagement_type", "mission_type", "difficulty", "spawns", "turrets"),
+    "detail": ("engagement_type", "mission_type", "difficulty", "spawns", "turrets", "ace"),
     "item_reward": ("items",),
 }
 
@@ -69,7 +69,11 @@ def _mission(feature: Feature, context: GenerationContext):
     fields = list(dict.fromkeys(field for flag in feature.flags for field in FIELDS[flag]))
     base = {key: context.translated.get(key) or value for key, value in context.original.items()}
     return build_mission_rewards(
-        context.dataforge_dir, base, mdf=fields, section_title=feature.name,
+        context.dataforge_dir,
+        base,
+        mdf=fields,
+        section_title=feature.name,
+        english_ini=context.original,
     )
 
 

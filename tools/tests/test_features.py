@@ -10,9 +10,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scini.features import Catalog, compose_bytes, ini_bytes, read_ini_bytes
 from scini.feature_generators import FIELDS, GenerationContext, generate_features
 from scini.parser import build_game_data
+from scini.missions import _blueprints as blueprints
 from scini.missions import _builder as builder
+from scini.missions import _contracts as contracts
 from scini.missions import _entities as entities
 from scini.missions import _mission_xml as mxml
+from scini.missions import _spawns as spawns_mod
 from scini.missions._spawns import SpawnBreakdown
 
 FIXTURE = Path(__file__).parent / "fixtures/feature-compose.json"
@@ -162,6 +165,286 @@ class FeatureGenerationTest(unittest.TestCase):
                 loc_key_fn=lambda element: element.get("loc"), separator=separator, append_only=True,
             )
         self.assertEqual(patches, {"known": separator + "새 정보"})
+
+    def test_chance_based_bp_title_tag_and_single_variant_note(self):
+        variants_chance = [
+            contracts.MissionVariant(
+                system_name="스탠턴", desc_key="m_desc", has_bp=True, bp_chance=0.25,
+                bp_variant_name="Rayari_Stanton",
+            ),
+        ]
+        ctx = builder._build_mission_context(
+            "m_title", variants_chance, {"m_title": "채집 임무"},
+            {"m_title": {"스탠턴": {("p1",): ("", ["아이템A"])}}},
+            set(), {},
+        )
+        tb = builder.MissionTextBuilder(
+            set(FIELDS["bp"]), mxml._DEFAULT_MISSION_HEADERS, "평판",
+            mission_blueprints={"m_title": {"스탠턴": {("p1",): ("", ["아이템A"])}}},
+            section_title="청사진",
+        )
+        self.assertEqual(tb.build_title(ctx), " <EM4>[BP?]</EM4>")
+
+        variants_partial = [
+            contracts.MissionVariant(
+                system_name="닉스", desc_key="m_desc", has_bp=True, bp_chance=1.0,
+                bp_variant_name="BountyHuntersGuild_Bounties_Nyx_Career",
+            ),
+            contracts.MissionVariant(
+                system_name="스탠턴", desc_key="m_desc", has_bp=False, bp_chance=0.0,
+                bp_variant_name="BountyHuntersGuild_Bounties_Stanton_Career",
+            ),
+        ]
+        ctx_partial = builder._build_mission_context(
+            "m_title", variants_partial, {"m_title": "현상금"},
+            {"m_title": {"닉스": {("p1",): ("", ["아이템A"])}}},
+            set(), {},
+        )
+        agg_partial = builder._aggregate_variant_data(variants_partial, "m_desc", {"m_desc": "설명"})
+        desc_partial = tb.build_description(ctx_partial, agg_partial)
+        self.assertEqual(tb.build_title(ctx_partial), " <EM4>[BP?]</EM4>")
+        self.assertIn("<EM4>청사진 확률:</EM4> 100% (Nyx 한정)", desc_partial)
+        self.assertIn("<EM4>? = Nyx 버전 임무 보상</EM4>", desc_partial)
+
+    def test_distinct_blueprint_pools_disambiguate_and_sort_deterministically(self):
+        pools = {
+            "m_title": {
+                "스탠턴": {
+                    ("pool_b",): ("", ["프리즘 샷건", "헬멧"]),
+                    ("pool_a",): ("", ["P8-AR 소총", "팔라티노 갑옷"]),
+                }
+            }
+        }
+        ctx = builder._MissionContext(
+            "m_title", "연구 자원", True, True, True, False, False,
+            [], ["m_desc"], [],
+        )
+        agg = builder.AggregatedVariantData(
+            "m_desc", "설명", ["일반"], spawns_mod.empty_spawn_breakdown(), [],
+            [], [], True, True, 1.0,
+            [SimpleNamespace(has_bp=True, system_name="스탠턴")],
+        )
+        tb = builder.MissionTextBuilder(
+            set(FIELDS["bp"]), mxml._DEFAULT_MISSION_HEADERS, "평판",
+            mission_blueprints=pools, section_title="청사진",
+        )
+        section = tb.build_blueprint_section(ctx, agg)
+        self.assertIn("<EM4>[스탠턴, P8-AR 소총 세트]</EM4>", section)
+        self.assertIn("<EM4>[스탠턴, 프리즘 샷건 세트]</EM4>", section)
+        self.assertLess(section.index("P8-AR 소총 세트"), section.index("프리즘 샷건 세트"))
+
+    def test_blueprint_fuel_nozzle_alias_and_english_component_tag(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            scitem_dir = root / "entities/scitem/ships/shieldgenerators"
+            scitem_dir.mkdir(parents=True)
+            (scitem_dir / "shld_mil_s1.xml").write_text(
+                '<Entity __ref="ec-shld">'
+                '<Localization Name="@item_Name_Shld" Description="@item_Desc_Shld"/>'
+                '</Entity>',
+                encoding="utf-8",
+            )
+            weapons_dir = root / "entities/scitem/weapons/fps_weapons"
+            weapons_dir.mkdir(parents=True)
+            (weapons_dir / "rifle.xml").write_text(
+                '<Entity __ref="ec-rifle">'
+                '<Localization Name="@item_Name_Rifle" Description="@item_Desc_Rifle"/>'
+                '</Entity>',
+                encoding="utf-8",
+            )
+            pool_dir = root / "crafting/blueprintrewards"
+            bp_dir = root / "crafting/blueprints/crafting"
+            pool_dir.mkdir(parents=True)
+            bp_dir.mkdir(parents=True)
+            (bp_dir / "bp_craft_shld_mil_s1.xml").write_text(
+                '<Blueprint __ref="bp-shld">'
+                '<CraftingProcess __polymorphicType="CraftingProcess_Creation" entityClass="ec-shld"/>'
+                '</Blueprint>',
+                encoding="utf-8",
+            )
+            (bp_dir / "bp_craft_nozzle_fuelgiver_grin_nozzlefast.xml").write_text(
+                '<Blueprint __ref="bp-nozzle"/>',
+                encoding="utf-8",
+            )
+            (pool_dir / "bp_rewards_test.xml").write_text(
+                '<Pool __ref="pool-1">'
+                '<BlueprintReward blueprintRecord="bp-shld"/>'
+                '<BlueprintReward blueprintRecord="bp-nozzle"/>'
+                '</Pool>',
+                encoding="utf-8",
+            )
+
+            en_loc = {
+                "item_Name_Shld": "S1 Palisade",
+                "item_Desc_Shld": "Size: 1\\nGrade: A\\nClass: Military",
+                "item_Name_Rifle": "P8-AR",
+                "item_Desc_Rifle": "Size: 1\\nGrade: A\\nClass: Military",
+                "item_Name_NozzleFast": "Norfield",
+                "item_Desc_NozzleFast": "Item Type: Fuel Nozzle",
+            }
+            ko_loc = {
+                "item_Name_Shld": "S1 팰리세이드",
+                "item_Desc_Shld": "크기: 1\\n등급: A\\n분류: 군용",
+                "item_Name_Rifle": "P8-AR 소총",
+                "item_Desc_Rifle": "크기: 1",
+                "item_Name_NozzleFast": "노필드",
+                "item_Desc_NozzleFast": "아이템 유형: 연료 노즐",
+            }
+            _, names, by_stem, tags = entities.build_scitem_lookups(
+                root / "entities/scitem", ko_loc, english_loc=en_loc,
+            )
+            fallback_tags = entities.bare_type_name_tag_lookup(en_loc, ko_loc)
+            self.assertIn("ec-shld", tags)
+            self.assertNotIn("ec-rifle", tags)
+            pools, pool_names = blueprints.build_blueprint_pool_lookup(
+                pool_dir, bp_dir, names,
+                entity_names_by_filename=by_stem,
+                entity_name_tags=tags,
+                name_tag_placement="append",
+                loc=ko_loc,
+                name_fallback_tags=fallback_tags,
+            )
+            self.assertEqual(pool_names["pool-1"], "test")
+            self.assertIn("팰리세이드 [MIL-S1-A]", pools["pool-1"])
+            self.assertIn("Norfield [FN]", pools["pool-1"])
+
+    def test_end_to_end_mission_fixes_from_smart_citizen(self):
+        with tempfile.TemporaryDirectory() as directory:
+            df = Path(directory)
+            rec = df / "libs/foundry/records"
+            (rec / "entities/scitem/misc").mkdir(parents=True)
+            (rec / "entities/scitem/misc/reward_item.xml").write_text(
+                '<Entity __ref="item-1"><Localization Name="@item_Name_Key"/></Entity>',
+                encoding="utf-8",
+            )
+            (rec / "reputation/rewards/missionrewards_reputation").mkdir(parents=True)
+            (rec / "reputation/rewards/missionrewards_reputation/rep1.xml").write_text(
+                '<Rep __ref="rep-pos" reputationAmount="1500"/>', encoding="utf-8",
+            )
+            (rec / "reputation/standings").mkdir(parents=True)
+            (rec / "reputation/standings/sec0.xml").write_text(
+                '<Standing __ref="st-sec" displayName="@RepStanding_Security_Rank0"/>',
+                encoding="utf-8",
+            )
+            (rec / "crafting/blueprintrewards").mkdir(parents=True)
+            (rec / "crafting/blueprints/crafting").mkdir(parents=True)
+            (rec / "contracts/contractgenerator").mkdir(parents=True)
+            (rec / "contracts/contractgenerator/foxwell.xml").write_text(
+                '<Root>'
+                '<ContractGeneratorHandler_Career debugName="Foxwell_Stanton">'
+                '  <introContracts>'
+                '    <Contract debugName="Intro_FPS">'
+                '      <SpawnDescription_NPC_Group Name="Attackers">'
+                '        <autoSpawnSettings maxSpawns="4.0"/>'
+                '      </SpawnDescription_NPC_Group>'
+                '    </Contract>'
+                '  </introContracts>'
+                '  <CareerContract debugName="Foxwell_Stanton_Probe" minStanding="st-sec">'
+                '    <ContractStringParam param="Title" value="@m_probe_title"/>'
+                '    <ContractStringParam param="Description" value="@m_probe_desc"/>'
+                '    <ContractResult_LegacyReputation>'
+                '      <contractResultReputationAmounts reward="rep-pos"/>'
+                '    </ContractResult_LegacyReputation>'
+                '    <ContractResult_Item entityClass="item-1"/>'
+                '    <subContracts>'
+                '      <SubContract>'
+                '        <ContractStringParam param="Title" value="@m_sub_title"/>'
+                '        <ContractStringParam param="Description" value="@m_sub_desc"/>'
+                '      </SubContract>'
+                '    </subContracts>'
+                '  </CareerContract>'
+                '  <CareerContract debugName="Foxwell_Ace_Combat">'
+                '    <ContractStringParam param="Title" value="@m_ace_title"/>'
+                '    <ContractStringParam param="Description" value="@m_ace_desc"/>'
+                '    <SpawnDescription_ShipGroup Name="AcePilotShip">'
+                '      <SpawnDescription_Ship concurrentAmount="1.0"/>'
+                '    </SpawnDescription_ShipGroup>'
+                '    <SpawnDescription_ShipGroup Name="Turrets">'
+                '      <SpawnDescription_Ship concurrentAmount="2.0"/>'
+                '    </SpawnDescription_ShipGroup>'
+                '  </CareerContract>'
+                '  <CareerContract debugName="Collide_Contract">'
+                '    <ContractStringParam param="Title" value="@m_collide"/>'
+                '    <ContractStringParam param="Description" value="@m_collide"/>'
+                '    <ContractResult_LegacyReputation>'
+                '      <contractResultReputationAmounts reward="rep-pos"/>'
+                '    </ContractResult_LegacyReputation>'
+                '  </CareerContract>'
+                '  <CareerContract debugName="Hidden_Contract" notForRelease="1">'
+                '    <ContractStringParam param="Title" value="@m_hidden_title"/>'
+                '    <ContractStringParam param="Description" value="@m_hidden_desc"/>'
+                '    <ContractResult_LegacyReputation>'
+                '      <contractResultReputationAmounts reward="rep-pos"/>'
+                '    </ContractResult_LegacyReputation>'
+                '  </CareerContract>'
+                '</ContractGeneratorHandler_Career>'
+                '</Root>',
+                encoding="utf-8",
+            )
+            (rec / "missionbroker/pu_missions").mkdir(parents=True)
+            (rec / "missionbroker/pu_missions/salvage_lawful.xml").write_text(
+                '<Mission title="@m_salv_title" description="@m_salv_desc">'
+                '  <SpawnDescription_ShipGroup Name="SalvageableShip">'
+                '    <SpawnDescription_Ship concurrentAmount="1"/>'
+                '  </SpawnDescription_ShipGroup>'
+                '</Mission>',
+                encoding="utf-8",
+            )
+            (rec / "missionbroker/pu_missions/salvage_unlawful.xml").write_text(
+                '<Mission title="@m_salv_title" description="@m_salv_desc">'
+                '  <SpawnDescription_ShipGroup Name="SalvageableShip">'
+                '    <SpawnDescription_Ship concurrentAmount="1"/>'
+                '  </SpawnDescription_ShipGroup>'
+                '  <SpawnDescription_ShipGroup Name="PirateWave">'
+                '    <SpawnDescription_Ship concurrentAmount="3"/>'
+                '  </SpawnDescription_ShipGroup>'
+                '</Mission>',
+                encoding="utf-8",
+            )
+
+            base_ini = {
+                "item_Name_Key": "보상 방어구",
+                "RepStanding_Security_Rank0": "보안 수습",
+                "RepScope_Security_Name": "보안",
+                "m_probe_title": "위성 탐지",
+                "m_probe_desc": "위성을 스캔하세요.",
+                "m_sub_title": "후속 위성 탐지",
+                "m_sub_desc": "후속 위성을 스캔하세요.",
+                "m_ace_title": "에이스 격추",
+                "m_ace_desc": "에이스 파일럿을 격추하세요.",
+                "m_collide": "충돌 임무",
+                "m_hidden_title": "미출시 임무",
+                "m_hidden_desc": "미출시 설명",
+                "m_salv_title": "샐비징",
+                "m_salv_desc": "선체를 회수하세요.",
+            }
+
+            rep_out = builder.build_mission_rewards(
+                df, base_ini, mdf=list(FIELDS["rep"]), section_title="평판", english_ini=base_ini,
+            )
+            self.assertIn("(보안)", rep_out["m_probe_desc"])
+            self.assertEqual(rep_out["m_collide"], " <EM4>[1,500 평판]</EM4>")
+            self.assertNotIn("m_hidden_title", rep_out)
+
+            detail_out = builder.build_mission_rewards(
+                df, base_ini, mdf=list(FIELDS["detail"]), section_title="미션 상세 정보", english_ini=base_ini,
+            )
+            # Intro contract's Attackers must NOT leak onto Foxwell_Stanton_Probe
+            self.assertNotIn("공격병", detail_out["m_probe_desc"])
+            self.assertIn("<EM4>전투 유형:</EM4>", detail_out["m_probe_desc"])
+            # Ace Pilot tag & line + Turrets line on contractgen mission
+            self.assertEqual(detail_out["m_ace_title"], " <EM4>[ACE]</EM4>")
+            self.assertIn("<EM4>에이스 파일럿:</EM4> 있음", detail_out["m_ace_desc"])
+            self.assertIn("<EM4>터렛:</EM4> 2 (적)", detail_out["m_ace_desc"])
+            # Ambiguous pu_missions hostiles suppressed while friendly kept (#165)
+            self.assertIn("샐비징 대상 함선 x1", detail_out["m_salv_desc"])
+            self.assertNotIn("해적", detail_out["m_salv_desc"])
+
+            item_out = builder.build_mission_rewards(
+                df, base_ini, mdf=list(FIELDS["item_reward"]), section_title="아이템 보상", english_ini=base_ini,
+            )
+            self.assertIn("- 보상 방어구", item_out["m_probe_desc"])
+            self.assertIn("- 보상 방어구", item_out["m_sub_desc"])
 
 
 if __name__ == "__main__":

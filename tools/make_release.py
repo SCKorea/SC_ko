@@ -157,9 +157,12 @@ def build(tag, game_version=None, expected_build=None, *, output_root=ROOT, chan
         raise ValueError("Game build is unknown; check the configured channel")
     raw_version, build_number = version.split("_", 1)
     if game_version is None:
-        if len(raw_version) not in (4, 5) or not raw_version.isdigit():
+        if len(raw_version) == 3 and raw_version.isdigit():
+            game_version = f"{raw_version[0]}.{int(raw_version[1])}.{int(raw_version[2])}"
+        elif len(raw_version) in (4, 5) and raw_version.isdigit():
+            game_version = f"{raw_version[0]}.{int(raw_version[1:3])}.{int(raw_version[3:])}"
+        else:
             raise ValueError(f"Unexpected game version format: {raw_version}")
-        game_version = f"{raw_version[0]}.{int(raw_version[1:3])}.{int(raw_version[3:])}"
     if expected_build is not None and expected_build not in (build_number, version):
         raise ValueError(f"Expected build {expected_build}, found {version}")
     dataforge = ROOT / "Data/Datacore/archive" / version

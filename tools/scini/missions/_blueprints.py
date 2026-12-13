@@ -7,7 +7,9 @@ from pathlib import Path
 
 from lxml import etree as ET
 
-from ._xml_utils import is_sentinel_loc_ref
+from ._xml_utils import (
+    cached_lookup, is_sentinel_loc_ref, parse_xml_file, poly_type, resolve_loc_key,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +17,21 @@ logger = logging.getLogger(__name__)
 
 _CIG_SIZE_PREFIX_RE = re.compile(r"^S(\d+)\s+")
 _MAX_CIG_SIZE = 20
+
+_POOL_RANK_RANGE_RE = re.compile(r"(?i)rank\s*(\d+)to(\d+)")
+_POOL_RANK_SINGLE_RE = re.compile(r"(?i)rank\s*(\d+)(?!\d|to)")
+
+# Known CIG fuel-nozzle filename-fallback aliases (smart-citizen #281).
+_BLUEPRINT_FILENAME_FALLBACK_ALIASES = {
+    "Nozzle Fuelgiver Grin Nozzlefast": "Norfield",
+    "Nozzle Fuelgiver Grin Nozzlesecure": "Marlin",
+    "Nozzle Fuelgiver Grin Nozzleveryfast": "Lindstrom",
+    "Nozzle Fuelgiver Grin Nozzleverysecure": "Harkin",
+    "Nozzle Fuelgiver Misc Nozzlestandard": "RN-7s",
+    "Nozzle Fuelgiver Shin Nozzleexpensivefast": "Bendix",
+    "Nozzle Fuelgiver Shin Nozzleexpensivesecure": "Torrez",
+    "Nozzle Fuelgiver Shin Nozzlemostexpensive": "Ezra",
+}
 
 
 def _strip_cig_size_prefix(name: str) -> str:
@@ -24,20 +41,93 @@ def _strip_cig_size_prefix(name: str) -> str:
     return name
 
 
+def strip_raw_blueprint_filename_prefix(stem: str) -> tuple[str, bool]:
+    """Strip known CIG blueprint filename prefixes case-insensitively."""
+    lower = stem.lower()
+    for prefix in ("bp_craft_", "bp_rewards_", "bp_"):
+        if lower.startswith(prefix):
+            return stem[len(prefix):], True
+    return stem, False
+
+
 def _pool_rank_label(pool_name: str) -> str:
-    m = re.search(r"rank\s?(\d+)to(\d+)", pool_name.lower())
+    if not pool_name:
+        return ""
+    m = _POOL_RANK_RANGE_RE.search(pool_name)
     if m:
         lo, hi = int(m.group(1)), int(m.group(2))
         return f"Rank {lo}-{hi}"
-    m = re.search(r"rank\s?(\d+)", pool_name.lower())
+    m = _POOL_RANK_SINGLE_RE.search(pool_name)
     if m:
         return f"Rank {int(m.group(1))}"
     return ""
 
 
 def _name_from_blueprint_filename(bp_xml: Path) -> str:
-    raw = bp_xml.stem.replace("_", " ").strip()
-    return re.sub(r"\s+", " ", raw)
+    stem, _matched = strip_raw_blueprint_filename_prefix(bp_xml.stem)
+    raw = re.sub(r"\s+", " ", stem.replace("_", " ").replace("-", " ")).strip().title()
+    return _BLUEPRINT_FILENAME_FALLBACK_ALIASES.get(raw, raw)
+
+
+def blueprint_pool_facts(pool_dir: Path, bp_dir: Path) -> list:
+    """Extract loc-free XML facts for blueprint pools so they can be cached per build.
+
+    Returns ``[(pool_uuid, pool_stem, rewards), ...]`` where each reward is
+    ``(bp_uuid, entity_class, entity_stem_lower, bp_display_name, filename_fallback)``.
+    """
+    bp_facts: dict[str, tuple[str, str, str, str, str]] = {}
+    for bp_xml in sorted(bp_dir.rglob("*.xml")):
+        try:
+            bp_root = parse_xml_file(bp_xml)
+        except (ET.ParseError, OSError):
+            continue
+        bp_ref = bp_root.get("__ref", "")
+        if not bp_ref:
+            continue
+        entity_class = bp_root.get("entityClass", "")
+        if not entity_class:
+            for elem in bp_root.iter():
+                if poly_type(elem) == "CraftingProcess_Creation":
+                    entity_class = elem.get("entityClass", "")
+                    if entity_class:
+                        break
+        display_name = bp_root.get("displayName", "")
+        stem, _ = strip_raw_blueprint_filename_prefix(bp_xml.stem)
+        bp_facts[bp_ref] = (
+            bp_ref,
+            entity_class,
+            stem.lower(),
+            display_name,
+            _name_from_blueprint_filename(bp_xml),
+        )
+
+    pools: list[tuple[str, str, list[tuple[str, str, str, str, str]]]] = []
+    for pool_xml in sorted(pool_dir.rglob("*.xml")):
+        try:
+            root = parse_xml_file(pool_xml)
+        except (ET.ParseError, OSError):
+            continue
+        pool_uuid = root.get("__ref", "")
+        if not pool_uuid:
+            continue
+        rewards: list[tuple[str, str, str, str, str]] = []
+        for ref_el in root.iter("BlueprintReward"):
+            bp_uuid = ref_el.get("blueprintRecord", "")
+            if not bp_uuid:
+                continue
+            fact = bp_facts.get(bp_uuid)
+            if fact is not None:
+                rewards.append(fact)
+            else:
+                rewards.append((bp_uuid, "", "", "", ""))
+        pool_stem, _ = strip_raw_blueprint_filename_prefix(pool_xml.stem)
+        pools.append((pool_uuid, pool_stem.lower(), rewards))
+
+    logger.info(
+        "Blueprint pool facts: %d pool files, %d blueprint files",
+        len(pools), len(bp_facts),
+    )
+    return pools
 
 
 def build_blueprint_pool_lookup(
@@ -48,129 +138,78 @@ def build_blueprint_pool_lookup(
     entity_name_tags: dict[str, str] | None = None,
     name_tag_placement: str = "append",
     loc: dict[str, str] | None = None,
-) -> tuple[dict[str, dict[str, list[str]]], dict[str, str]]:
-    """Build {pool_uuid: {pool_label: [item_display_name, ...]}}.
-
-    *loc* is the flat English/Korean key→text dict (base_ini).  Used to
-    resolve ``@loc_key`` displayName references from blueprint XMLs,
-    with ``,P`` two-level fallback.
-    """
+    name_fallback_tags: dict[str, str] | None = None,
+    forge_dir: Path | None = None,
+) -> tuple[dict[str, list[str]], dict[str, str]]:
+    """Build ``({pool_uuid: [item_display_name, ...]}, {pool_uuid: pool_stem})``."""
     entity_names_by_filename = entity_names_by_filename or {}
     entity_name_tags = entity_name_tags or {}
+    name_fallback_tags = name_fallback_tags or {}
     loc = loc or {}
-    pools: dict[str, dict] = {}
+    pools: dict[str, list[str]] = {}
     pool_names: dict[str, str] = {}
 
-    # Helper: resolve a loc key with ,P two-level fallback.
-    def _resolve_loc(key: str) -> str:
-        if not key:
-            return ""
-        val = loc.get(key)
-        if val:
-            return val
-        if not key.endswith(",P"):
-            val = loc.get(key + ",P")
-            if val:
-                return val
-        else:
-            val = loc.get(key[:-2])
-            if val:
-                return val
-        return ""
-
     if not pool_dir.exists() or not bp_dir.exists():
-        logger.warning(f"Blueprint pool dir missing: pool_dir={pool_dir.exists()}, bp_dir={bp_dir.exists()}")
+        logger.warning(
+            "Blueprint pool dir missing: pool_dir=%s, bp_dir=%s",
+            pool_dir.exists(), bp_dir.exists(),
+        )
         return pools, pool_names
 
-    # Build index of blueprint UUID -> path for faster lookup.
-    # Blueprint filenames are descriptive (e.g. bp_craft_grin_tractorbeam_s1.xml);
-    # the actual UUID is the __ref attribute on the root element.
-    bp_path_index: dict[str, Path] = {}
-    for bp_xml in bp_dir.rglob("*.xml"):
-        try:
-            bp_root = ET.parse(bp_xml).getroot()
-            bp_ref = bp_root.get("__ref")
-            if bp_ref:
-                bp_path_index[bp_ref] = bp_xml
-        except ET.ParseError:
-            continue
+    def _builder():
+        return blueprint_pool_facts(pool_dir, bp_dir)
 
-    logger.info(f"Blueprint pool dir: {len(list(pool_dir.rglob('*.xml')))} pool files, {len(bp_path_index)} blueprint files")
+    raw_pools = (
+        cached_lookup(forge_dir, "blueprint_pools", _builder)
+        if forge_dir is not None
+        else _builder()
+    )
 
-    for pool_xml in pool_dir.rglob("*.xml"):
-        try:
-            root = ET.parse(pool_xml).getroot()
-        except ET.ParseError:
-            continue
-
-        pool_uuid = root.get("__ref")
-        if not pool_uuid:
-            continue
-
-        pool_names[pool_uuid] = pool_xml.stem
-
+    for pool_uuid, pool_stem, rewards in raw_pools:
         items: list[str] = []
-        bp_refs = root.findall(".//BlueprintReward")
-        logger.debug(f"Pool {pool_uuid} ({pool_xml.stem}): {len(bp_refs)} BlueprintReward(s)")
-        for ref_el in bp_refs:
-            bp_uuid = ref_el.get("blueprintRecord")
-            if not bp_uuid:
-                continue
-            # Lookup blueprint XML by UUID (search recursively)
-            bp_path = bp_path_index.get(bp_uuid)
-            name = entity_names.get(bp_uuid)
-            if not name and bp_path is not None:
-                try:
-                    bp_root = ET.parse(bp_path).getroot()
-                    # entityClass lives on CraftingProcess_Creation child,
-                    # not on the root element.
-                    entity_class = bp_root.get("entityClass", "")
-                    if not entity_class:
-                        creation = bp_root.find(".//CraftingProcess_Creation")
-                        if creation is not None:
-                            entity_class = creation.get("entityClass", "")
-                    name = entity_names.get(entity_class)
-                    if not name:
-                        # Try displayName on blueprint root — may reference
-                        # a @loc_key or @loc_key,P that needs resolution.
-                        display_name = bp_root.get("displayName", "")
-                        if display_name.startswith("@") and not is_sentinel_loc_ref(display_name):
-                            name = _resolve_loc(display_name.lstrip("@"))
-                        elif display_name and not display_name.startswith("@"):
-                            name = display_name
-                except ET.ParseError:
-                    pass
-            # entity_names_by_filename is keyed by scitem XML stems
-            # (e.g. "qrt_combat_medium_legs_02_01_01"), NOT by UUID.
-            # Derive the stem from the blueprint filename and try that.
-            if not name and bp_path is not None:
-                bp_stem = bp_path.stem.replace("bp_craft_", "")
-                name = entity_names_by_filename.get(bp_stem)
-                # If the scitem XML variant doesn't exist (CIG sometimes
-                # omits specific variants), try the ,P loc key directly.
+        for bp_uuid, entity_class, entity_stem, display_name, filename_fallback in rewards:
+            name = ""
+            if entity_class and entity_class in entity_names:
+                name = entity_names[entity_class]
+            elif bp_uuid in entity_names:
+                name = entity_names[bp_uuid]
+            elif display_name:
+                if display_name.startswith("@") and not is_sentinel_loc_ref(display_name):
+                    name = resolve_loc_key(loc, display_name.lstrip("@"))
+                elif not display_name.startswith("@"):
+                    name = display_name
+
+            if not name and entity_stem:
+                name = entity_names_by_filename.get(entity_stem, "")
                 if not name:
-                    loc_key = f"item_Name_{bp_stem}"
-                    name = _resolve_loc(loc_key)
-            if not name and bp_path is not None:
-                name = _name_from_blueprint_filename(bp_path)
-            if name:
-                name = _strip_cig_size_prefix(name)
-                tag = entity_name_tags.get(bp_uuid, "")
-                if tag:
-                    if name_tag_placement == "append":
-                        name = f"{name} {tag}"
-                    else:
-                        name = f"{tag} {name}"
+                    name = resolve_loc_key(loc, f"item_Name_{entity_stem}")
+
+            if not name and filename_fallback:
+                name = filename_fallback
+
+            if not name:
+                continue
+
+            name = _strip_cig_size_prefix(name)
+            tag = (
+                entity_name_tags.get(entity_class)
+                or entity_name_tags.get(bp_uuid)
+                or name_fallback_tags.get(name)
+                or ""
+            )
+            if tag:
+                if name_tag_placement == "append":
+                    name = f"{name} {tag}"
+                else:
+                    name = f"{tag} {name}"
+            if name not in items:
                 items.append(name)
-                logger.debug(f"  Blueprint {bp_uuid} -> {name}")
-            else:
-                logger.debug(f"  Blueprint {bp_uuid} -> NO NAME FOUND (bp_path={bp_path})")
+
         if items:
             items.sort()
-            label = _pool_rank_label(pool_xml.stem)
-            pools.setdefault(pool_uuid, {})[label] = items
-            logger.info(f"Pool {pool_uuid} ({label}): {len(items)} items")
+            pools[pool_uuid] = items
+            pool_names[pool_uuid] = pool_stem
         else:
-            logger.warning(f"Pool {pool_uuid} ({pool_xml.stem}): EMPTY - no items resolved")
+            logger.warning("Pool %s (%s): EMPTY - no items resolved", pool_uuid, pool_stem)
 
     return pools, pool_names
