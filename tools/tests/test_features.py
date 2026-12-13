@@ -8,7 +8,7 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scini.features import Catalog, compose_bytes, ini_bytes, read_ini_bytes
-from scini.feature_generators import FIELDS, GenerationContext, generate_features
+from scini.feature_generators import FIELDS, GenerationContext, generate_features, validate_generators
 from scini.parser import build_game_data
 from scini.missions import _blueprints as blueprints
 from scini.missions import _builder as builder
@@ -305,8 +305,8 @@ class FeatureGenerationTest(unittest.TestCase):
                 name_fallback_tags=fallback_tags,
             )
             self.assertEqual(pool_names["pool-1"], "test")
-            self.assertIn("팰리세이드 [MIL-S1-A]", pools["pool-1"])
-            self.assertIn("Norfield [FN]", pools["pool-1"])
+            self.assertIn("팰리세이드 [군용-S1-A]", pools["pool-1"])
+            self.assertIn("Norfield [노즐]", pools["pool-1"])
 
     def test_end_to_end_mission_fixes_from_smart_citizen(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -462,6 +462,111 @@ class FeatureGenerationTest(unittest.TestCase):
             self.assertEqual(read_ini_bytes(generated["detail"], allow_empty=True), detail_out)
             self.assertEqual(read_ini_bytes(generated["item_reward"], allow_empty=True), item_out)
             self.assertIn("prepared", ctx._mission_state)
+
+    def test_component_labels_generator_and_flag_validation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            df = Path(directory)
+            rec = df / "libs/foundry/records"
+            (rec / "entities/scitem/ships/shieldgenerator").mkdir(parents=True)
+            (rec / "entities/scitem/ships/shieldgenerator/shld_mil_s2.xml").write_text(
+                '<Entity __ref="ec-shld-s2">'
+                '<Localization Name="@item_NameSHLD_Mil_S2" Description="@item_Desc_SHLD_Mil_S2"/>'
+                '</Entity>',
+                encoding="utf-8",
+            )
+            (rec / "entities/scitem/ships/shieldgenerator/shld_cap_s4.xml").write_text(
+                '<Entity __ref="ec-shld-s4">'
+                '<Localization Name="@item_NameSHLD_Cap_S4" Description="@item_DescSHLD_Cap_S4"/>'
+                '</Entity>',
+                encoding="utf-8",
+            )
+            (rec / "entities/scitem/ships/quantumdrive").mkdir(parents=True)
+            (rec / "entities/scitem/ships/quantumdrive/qdrv_s3.xml").write_text(
+                '<Entity __ref="ec-qdrv-s3">'
+                '<Localization Name="@item_nameQDRV_S3_SCItem" Description="@item_descQDRV_S3_SCItem"/>'
+                '</Entity>',
+                encoding="utf-8",
+            )
+            (rec / "entities/scitem/weapons/fps_weapons").mkdir(parents=True)
+            (rec / "entities/scitem/weapons/fps_weapons/rifle.xml").write_text(
+                '<Entity __ref="ec-rifle">'
+                '<Localization Name="@item_Name_Rifle" Description="@item_Desc_Rifle"/>'
+                '</Entity>',
+                encoding="utf-8",
+            )
+
+            source = {
+                "item_NameSHLD_Mil_S2": "FR-76",
+                "item_NameSHLD_Mil_S2_short": "FR-76",
+                "item_Desc_SHLD_Mil_S2": "Item Type: Shield Generator\\nSize: 2\\nGrade: A\\nClass: Military",
+                "item_NameSHLD_Cap_S4": "Idris Shield",
+                "item_DescSHLD_Cap_S4": "Item Type: Shield Generator\\nSize: 4",
+                "item_nameQDRV_S3_SCItem": "TS-2",
+                "item_NameQDRV_S3": "TS-2",
+                "item_Name_QDRV_S3": "TS-2",
+                "item_descQDRV_S3_SCItem": "Size: 3\\nGrade: A\\nClass: Military",
+                "item_Name_COOL_Civ": "Snowpack",
+                "item_Desc_COOL_Civ": "Size: 1\\nGrade: C\\nClass: Civilian",
+                "item_Name_POWR_VNCL": "Vanduul Power",
+                "item_Desc_POWR_VNCL": "Size: 1\\nClass: Military",
+                "item_Name_Station": "Crafting Station",
+                "item_Desc_Station": "Class: Industrial",
+                "item_Name_Rifle": "P8-AR",
+                "item_Desc_Rifle": "Size: 1\\nClass: Ballistic",
+            }
+            translated = {
+                "item_NameSHLD_Mil_S2": "FR-76 실드",
+                "item_NameSHLD_Mil_S2_short": "FR-76",
+                "item_Name_COOL_Civ": "스노우팩",
+            }
+            catalog = Catalog.from_dict({
+                "schema_version": 2,
+                "default_selection": [],
+                "variants": [
+                    {
+                        "id": "comp",
+                        "name": "부품",
+                        "description": "부품 이름에 등급과 사이즈 클래스를 표시합니다.",
+                        "prior": 70,
+                        "generator": "component_labels",
+                        "flags": ["comp"],
+                    },
+                ],
+            })
+            parts = generate_features(catalog, GenerationContext(source, translated, dataforge_dir=df))
+            entries = read_ini_bytes(parts["comp"])
+            self.assertEqual(entries, {
+                "item_NameSHLD_Mil_S2": " [군용/S2/A]",
+                "item_NameSHLD_Mil_S2_short": " [군용/S2/A]",
+                "item_NameSHLD_Cap_S4": " [실드/S4]",
+                "item_nameQDRV_S3_SCItem": " [군용/S3/A]",
+                "item_NameQDRV_S3": " [군용/S3/A]",
+                "item_Name_QDRV_S3": " [군용/S3/A]",
+                "item_Name_COOL_Civ": " [민간/S1/C]",
+                "item_Name_POWR_VNCL": " [군용/S1]",
+            })
+            base = ini_bytes(build_game_data(translated, source, {}))
+            composed = read_ini_bytes(compose_bytes(base, catalog, parts, ["comp"]))
+            self.assertEqual(composed["item_NameSHLD_Mil_S2"], "FR-76 실드 [군용/S2/A]")
+            self.assertEqual(composed["item_Name_POWR_VNCL"], "Vanduul Power [군용/S1]")
+            self.assertEqual(composed["item_Name_Rifle"], "P8-AR")
+            self.assertEqual(composed["item_Name_Station"], "Crafting Station")
+
+            for bad_flags in ([], ["unknown"]):
+                bad_catalog = Catalog.from_dict({
+                    "schema_version": 2,
+                    "default_selection": [],
+                    "variants": [{
+                        "id": "comp",
+                        "name": "부품",
+                        "description": "",
+                        "prior": 70,
+                        "generator": "component_labels",
+                        "flags": bad_flags,
+                    }],
+                })
+                with self.assertRaises(ValueError):
+                    validate_generators(bad_catalog)
 
     def test_unified_mission_text_builder_and_label_constants(self):
         self.assertEqual(mxml.classify_mission_engagement(None), mxml._ENGAGEMENT_TYPES["ship"])

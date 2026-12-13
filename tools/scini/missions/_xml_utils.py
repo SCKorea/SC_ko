@@ -19,7 +19,7 @@ ENHANCEMENT_SEPARATOR = "\\n\\n--- STATS ---\\n"
 
 _LOOKUP_VERSIONS: dict[str, str] = {
     "blueprint_pools": "v13",
-    "scitem_lookups": "v10",
+    "scitem_lookups": "v11",
     "standings": "v3",
     "reputation": "v1",
     "xml_path_index": "v1",

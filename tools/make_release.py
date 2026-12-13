@@ -210,7 +210,7 @@ def build(tag, game_version=None, expected_build=None, *, output_root=ROOT, chan
 
     generators = {feature.generator for feature in catalog.features}
     dataforge = ROOT / "Data/Datacore/archive" / version
-    if "mission" in generators and not (dataforge / "libs/foundry/records").is_dir():
+    if generators & {"mission", "component_labels"} and not (dataforge / "libs/foundry/records").is_dir():
         raise FileNotFoundError(f"DataForge cache missing for {channel.value} {version}: {dataforge}")
 
     input_paths = [SOURCE_RELATIVE, TRANSLATION_RELATIVE]

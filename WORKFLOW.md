@@ -109,7 +109,7 @@ python -m unittest discover -s tests -v
   - `--root`, `--output` 옵션을 지원하며, 검증 실패 시 기존 출력 파일은 보존됩니다. 게임 설치나 네트워크 접속은 하지 않습니다.
 - **간이 재생성 (`merge_sections.py`)**:
   - `python merge_sections.py`: 부가기능 없는 기본 번역만 `Data/Localization/korean_(south_korea)/global.ini`에 생성합니다.
-  - `python merge_sections.py --features bp rep ship_en` 또는 개별 플래그(`--bp`, `--rep`, `--cd`, `--detail`, `--item_reward`, `--ship_en`, `--location_en`) 또는 `--all`: 기본 번역에 더해 선택한 부가기능을 합성한 테스트용 `release/local/global.ini`를 추가로 생성합니다. 정식 배포에는 반드시 `make_release.py` 후보를 사용합니다.
+  - `python merge_sections.py --features bp rep ship_en` 또는 개별 플래그(`--bp`, `--rep`, `--cd`, `--detail`, `--item_reward`, `--ship_en`, `--location_en`, `--comp`) 또는 `--all`: 기본 번역에 더해 선택한 부가기능을 합성한 테스트용 `release/local/global.ini`를 추가로 생성합니다. 정식 배포에는 반드시 `make_release.py` 후보를 사용합니다.
 
 ---
 

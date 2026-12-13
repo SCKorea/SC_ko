@@ -11,10 +11,12 @@ Public API:
 """
 
 from ._builder import PreparedMissionData, build_mission_rewards, prepare_mission_data
+from ._entities import build_component_labels
 from ._xml_utils import append_enhancements
 
 __all__ = [
     "PreparedMissionData",
+    "build_component_labels",
     "build_mission_rewards",
     "prepare_mission_data",
     "append_enhancements",

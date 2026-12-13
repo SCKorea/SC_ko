@@ -29,11 +29,11 @@ For a fresh setup, create `NEWTRY/.venv` from `NEWTRY` (`python3 -m venv .venv`)
   - Do not run `update_src.py` merely to validate a release or compose translations.
 - `python make_sections.py`: repeats English source parsing and writes sectioned `Weblate/en/global.ini` (and spacing pickle) without touching Data.p4k or Git.
 - Weblate is self-hosted at `https://cat.galaxyhub.kr`. Label updates (`PTU` / `Recently Updated`) are currently manual using the search query printed by `update_src.py`. `add_weblate_label` uses `tools/.weblate_token` only when explicitly called; normal extraction/Git runs do not read it. `scini/checker.py` contains custom Weblate target checks (`SCVariableCheck`, `SCParameterCheck`).
-- `python merge_sections.py`: writes the feature-free base translation to `Data/Localization/korean_(south_korea)/global.ini`. Passing `--features <ids...>`, convenience flags (`--bp`, `--rep`, `--cd`, `--detail`, `--item_reward`, `--ship_en`, `--location_en`), or `--all` additionally composes a local test file at `release/local/global.ini`. New catalog IDs work with `--features` without adding CLI flags.
+- `python merge_sections.py`: writes the feature-free base translation to `Data/Localization/korean_(south_korea)/global.ini`. Passing `--features <ids...>`, convenience flags (`--bp`, `--rep`, `--cd`, `--detail`, `--item_reward`, `--ship_en`, `--location_en`, `--comp`), or `--all` additionally composes a local test file at `release/local/global.ini`. New catalog IDs work with `--features` without adding CLI flags.
 
 ## Feature catalog and generation
 
-`release/variants.json` is the schema-2 catalog (`schema_version: 2`). It defines `default_selection` (list of IDs) and `variants`, each requiring `id`, `name`, `description`, nonnegative 32-bit integer `prior`, and `generator` (plus `flags` for `mission`). IDs match `[a-z0-9][a-z0-9_-]*`, are unique, and cannot be `base`. Empty `variants` and `default_selection` are valid.
+`release/variants.json` is the schema-2 catalog (`schema_version: 2`). It defines `default_selection` (list of IDs) and `variants`, each requiring `id`, `name`, `description`, nonnegative 32-bit integer `prior`, and `generator` (plus `flags` for `mission` and `component_labels`). IDs match `[a-z0-9][a-z0-9_-]*`, are unique, and cannot be `base`. Empty `variants` and `default_selection` are valid.
 
 Current independent features:
 
@@ -46,17 +46,19 @@ Current independent features:
 | `item_reward` | 45 | `mission` | `item_reward` |
 | `ship_en` | 50 | `ship_names` | — |
 | `location_en` | 60 | `location_names` | — |
+| `comp` | 70 | `component_labels` | `comp` |
 
-Default selection is `["bp", "rep", "cd", "ship_en", "location_en"]`. `[]` produces the base translation only. `detail` and `item_reward` are independent and off by default. Do not reintroduce cumulative packs (`standard/bp/cd/all`) into schema 2.
+Default selection is `["bp", "rep", "cd", "ship_en", "location_en"]`. `[]` produces the base translation only. `detail`, `item_reward`, and `comp` are independent and off by default. Do not reintroduce cumulative packs (`standard/bp/cd/all`) into schema 2.
 
 `scini/feature_generators.py`:
-- Registers algorithms in `GENERATORS` (`mission`, `ship_names`, `location_names`) and validates generators/flags before generation (`validate_generators`).
+- Registers algorithms in `GENERATORS` (`mission`, `ship_names`, `location_names`, `component_labels`) and validates generators/flags before generation (`validate_generators`).
 - Mission flag expansion (`FIELDS`):
   - `bp` → `blueprint_tag`, `blueprints`
   - `rep` → `reputation`
   - `cd` → `cooldown`
   - `detail` → `engagement_type`, `mission_type`, `difficulty`, `spawns`, `turrets`, `ace`
   - `item_reward` → `items`
+- `_component_labels` (`flags`: `comp`) delegates to `missions.build_component_labels`, reusing `_COMPONENT_CLASSES` from `scini/missions/_entities.py` and cached `scitem_lookups` plus English `item_Desc*`/`item_Name*` pairs (with `_SCItem`/underscore/`_short` sibling mirroring) to emit append-only suffixes like `" [군용/S2/A]"`.
 - `_ship_names` and `_location_names` (`tools/locations.txt`) emit suffixes only (`" [<English>]"`), preserve ship short-name exclusions, location comments/overrides, and translated-only eligibility, and never rewrite the Korean base.
 - `_mission` passes both merged `base` (Korean with English fallback) and `english_ini=context.original` to `build_mission_rewards`.
 
@@ -65,7 +67,7 @@ Default selection is `["bp", "rep", "cd", "ship_en", "location_en"]`. `[]` produ
 Adapted from `tools/external/smart-citizen/scripts/generate_enhancements_ini.py` (synced against `smart-citizen` v3.0.1 / `0d619d18`) while producing append-only suffixes scoped strictly to each feature's requested fields:
 
 - Entry point: `missions.build_mission_rewards(dataforge_dir, base_ini, mdf=None, section_title=None, english_ini=None, prepared=None) -> dict[str, str]`; `feature_generators.generate_features()` calls `missions.prepare_mission_data()` once per run and reuses the shared `PreparedMissionData` across all `mission` features.
-- **Loc-free XML fact caching** (`_xml_utils.py` `_LOOKUP_VERSIONS`): `scitem_lookups` (`v10`), `blueprint_pools` (`v13`), `standings` (`v3`), `contractgen_facts` (`v1`), `pu_missions_facts` (`v1`), and `legacy_missions_facts` (`v1`) cache raw XML facts under `Data/Datacore/archive/<version>/.lookups/` and resolve localized text/tags from `base_ini`/`english_ini` on each run so Weblate translation updates take effect immediately without stale pickles.
+- **Loc-free XML fact caching** (`_xml_utils.py` `_LOOKUP_VERSIONS`): `scitem_lookups` (`v11`), `blueprint_pools` (`v13`), `standings` (`v3`), `contractgen_facts` (`v1`), `pu_missions_facts` (`v1`), and `legacy_missions_facts` (`v1`) cache raw XML facts under `Data/Datacore/archive/<version>/.lookups/` and resolve localized text/tags from `base_ini`/`english_ini` on each run so Weblate translation updates take effect immediately without stale pickles.
 - **`bp` (`_blueprints.py`, `_entities.py`, `_contracts.py`, `_builder.py`)**:
   - `[BP]` title tag requires all variants to carry blueprints, every BP variant to have `bp_chance >= 1.0`, and no surviving BP-less `pu_missions` cargo/delivery descriptions; otherwise emits `[BP?]` when any variant awards blueprints.
   - Partial-BP chance headers and `? = ...` footnotes handle 0, 1, or multiple variant names.

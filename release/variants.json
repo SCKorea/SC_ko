@@ -71,6 +71,16 @@
       "description": "번역된 지명 뒤에 영문 이름을 병기합니다.",
       "prior": 60,
       "generator": "location_names"
+    },
+    {
+      "id": "comp",
+      "name": "부품",
+      "description": "부품 이름에 등급과 사이즈 클래스를 표시합니다.",
+      "prior": 70,
+      "generator": "component_labels",
+      "flags": [
+        "comp"
+      ]
     }
   ]
 }

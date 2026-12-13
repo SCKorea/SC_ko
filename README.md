@@ -44,9 +44,10 @@
 | `item_reward` | 아이템 보상 | 45 | `mission` | 일반 아이템 보상 목록 |
 | `ship_en` | 함선 영문 이름 | 50 | `ship_names` | 번역된 함선 이름의 영문 병기 |
 | `location_en` | 지명 영문 이름 | 60 | `location_names` | 번역된 지명의 영문 병기 |
+| `comp` | 부품 | 70 | `component_labels` | 부품 이름에 클래스·사이즈·등급 표시(예: `[군용/S2/A]`) |
 
-- 기본 선택은 `["bp", "rep", "cd", "ship_en", "location_en"]`입니다. 모든 체크를 해제한 `[]`는 기본 번역만 설치합니다. `item_reward`와 `detail`은 기본 선택에 포함되지 않습니다.
-- `release/variants.json`은 `schema_version: 2`를 사용합니다. 각 항목에는 `id`, `name`, `description`, 음이 아닌 32비트 정수 `prior`, `generator`가 필요하며 `mission` 생성기는 `flags`도 사용합니다. 작은 `prior`부터 연결하며 동률은 ASCII ID 순서를 사용하고 최종 합성 시 경고합니다.
+- 기본 선택은 `["bp", "rep", "cd", "ship_en", "location_en"]`입니다. 모든 체크를 해제한 `[]`는 기본 번역만 설치합니다. `item_reward`, `detail`, `comp`는 기본 선택에 포함되지 않습니다.
+- `release/variants.json`은 `schema_version: 2`를 사용합니다. 각 항목에는 `id`, `name`, `description`, 음이 아닌 32비트 정수 `prior`, `generator`가 필요하며 `mission`과 `component_labels` 생성기는 `flags`도 사용합니다. 작은 `prior`부터 연결하며 동률은 ASCII ID 순서를 사용하고 최종 합성 시 경고합니다.
 - 기존 생성기를 이용하는 기능은 `variants.json`을 수정하고 릴리즈를 다시 생성하면 패처 목록과 첨부 목록에 자동 반영됩니다(삭제한 ID는 `default_selection`에서도 제거). 새 알고리즘은 `tools/scini/feature_generators.py`의 `GENERATORS`에 등록하며, 패처에는 ID별 코드를 추가하지 않습니다.
 - 부분 파일은 본문을 반복하지 않고 접미사만 담습니다. 예를 들어 기본에 `vehicle_NameRSI_Aurora_MR=RSI 오로라 Mk I MR`, `ship_en`에 `vehicle_NameRSI_Aurora_MR= [RSI Aurora Mk I MR]`가 있으면 최종 값은 `RSI 오로라 Mk I MR [RSI Aurora Mk I MR]`입니다. 접미사의 선행 공백, 전체 키(`,P` 포함), 리터럴 `\n`을 보존하며 결과는 UTF-8 BOM, LF, 마지막 줄바꿈으로 통일합니다.
 

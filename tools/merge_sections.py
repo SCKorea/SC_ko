@@ -16,12 +16,12 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--features", nargs="*", help="Catalog feature IDs to compose")
     ap.add_argument("--all", action="store_true", help="Compose all catalog features")
-    for flag in ("bp", "rep", "cd", "detail", "item_reward", "ship_en", "location_en"):
+    for flag in ("bp", "rep", "cd", "detail", "item_reward", "ship_en", "location_en", "comp"):
         ap.add_argument(f"--{flag}", action="store_true")
     args = ap.parse_args()
     catalog = Catalog.from_bytes((ROOT / "release/variants.json").read_bytes())
     identifiers = list(args.features or [])
-    identifiers.extend(flag for flag in ("bp", "rep", "cd", "detail", "item_reward", "ship_en", "location_en")
+    identifiers.extend(flag for flag in ("bp", "rep", "cd", "detail", "item_reward", "ship_en", "location_en", "comp")
                        if getattr(args, flag))
     if args.all:
         identifiers = list(catalog.by_id)

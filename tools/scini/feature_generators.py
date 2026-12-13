@@ -14,6 +14,7 @@ FIELDS = {
     "detail": ("engagement_type", "mission_type", "difficulty", "spawns", "turrets", "ace"),
     "item_reward": ("items",),
 }
+COMPONENT_LABEL_FLAGS = ("comp",)
 
 
 @dataclass(frozen=True)
@@ -88,11 +89,20 @@ def _mission(feature: Feature, context: GenerationContext):
     )
 
 
+def _component_labels(feature: Feature, context: GenerationContext):
+    from .missions import build_component_labels
+
+    if "comp" not in feature.flags:
+        return {}
+    return build_component_labels(context.original, dataforge_dir=context.dataforge_dir)
+
+
 # Register a new algorithm here. Existing algorithms work with any catalog ID.
 GENERATORS = {
     "mission": _mission,
     "ship_names": _ship_names,
     "location_names": _location_names,
+    "component_labels": _component_labels,
 }
 
 
@@ -103,6 +113,9 @@ def validate_generators(catalog: Catalog):
         if feature.generator == "mission":
             if not feature.flags or any(flag not in FIELDS for flag in feature.flags):
                 raise ValueError(f"Invalid mission flags: {feature.id}")
+        elif feature.generator == "component_labels":
+            if not feature.flags or any(flag not in COMPONENT_LABEL_FLAGS for flag in feature.flags):
+                raise ValueError(f"Invalid component_labels flags: {feature.id}")
         elif feature.flags:
             raise ValueError(f"Unexpected flags for {feature.generator}: {feature.id}")
 
