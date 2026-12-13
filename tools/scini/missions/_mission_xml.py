@@ -8,7 +8,7 @@ from lxml import etree as ET
 
 from . import _xml_utils as X
 from ._spawns import (
-    SPAWN_HOSTILE, extract_spawn_counts, format_spawn_lines, extract_turret_info,
+    SPAWN_HOSTILE, _SPAWN_LABELS, extract_spawn_counts, format_spawn_lines, extract_turret_info,
 )
 
 logger = logging.getLogger(__name__)
@@ -41,6 +41,12 @@ _SYSTEM_NAME = {
 
 # ── Engagement classification ──────────────────────────────────────────────────
 
+_ENGAGEMENT_TYPES = {
+    "ship": "Ship",
+    "fps": "FPS",
+    "fps_and_ship": "FPS & Ship",
+}
+
 _FPS_TOKENS = (
     "_fps_", "fps_", "_fps", "fpsmine",
     "_ugf_", "ugf_", "_ugf",
@@ -57,19 +63,28 @@ _FPS_PLUS_SHIP_TOKENS = (
 
 def classify_mission_engagement(loc_key: str | None) -> str:
     if not loc_key:
-        return "Ship"
+        return _ENGAGEMENT_TYPES["ship"]
     key_lower = loc_key.lower()
     has_fps = any(tok in key_lower for tok in _FPS_TOKENS)
     if not has_fps:
-        return "Ship"
+        return _ENGAGEMENT_TYPES["ship"]
     has_transport = any(tok in key_lower for tok in _FPS_PLUS_SHIP_TOKENS)
     if has_transport:
-        return "FPS & Ship"
-    return "FPS"
+        return _ENGAGEMENT_TYPES["fps_and_ship"]
+    return _ENGAGEMENT_TYPES["fps"]
 
 
 # ── Difficulty ─────────────────────────────────────────────────────────────────
 
+_DIFFICULTY_LABELS = {
+    "mechanicalSkill": "전투",
+    "mentalLoad": "복잡성",
+    "riskOfLoss": "위험도",
+    "gameKnowledge": "지식 수준",
+}
+_COMBAT_DIFFICULTY_RE = re.compile(
+    rf"{re.escape(_DIFFICULTY_LABELS['mechanicalSkill'])}\s+(\d+)/7"
+)
 
 # Short Korean difficulty labels keyed by combat rating (1–7).
 # Used as variant-grouping labels in reputation lines when all
@@ -97,20 +112,12 @@ def _parse_difficulty_rating(value: str) -> int:
 def extract_difficulty(element: ET.Element) -> str:
     diff_elem = element.find(".//ContractDifficulty")
     if diff_elem is not None:
-        combat = _parse_difficulty_rating(diff_elem.get("mechanicalSkill", ""))
-        complexity = _parse_difficulty_rating(diff_elem.get("mentalLoad", ""))
-        risk = _parse_difficulty_rating(diff_elem.get("riskOfLoss", ""))
-        knowledge = _parse_difficulty_rating(diff_elem.get("gameKnowledge", ""))
-        if any([combat, complexity, risk, knowledge]):
-            parts = []
-            if combat:
-                parts.append(f"전투 {combat}/7")
-            if complexity:
-                parts.append(f"복잡성 {complexity}/7")
-            if risk:
-                parts.append(f"위험도 {risk}/7")
-            if knowledge:
-                parts.append(f"지식 수준 {knowledge}/7")
+        parts = []
+        for attr_name, label in _DIFFICULTY_LABELS.items():
+            rating = _parse_difficulty_rating(diff_elem.get(attr_name, ""))
+            if rating:
+                parts.append(f"{label} {rating}/7")
+        if parts:
             return " | ".join(parts)
     diff_val = element.get("missionDifficulty", "-1")
     if diff_val and diff_val != "-1":
@@ -134,8 +141,7 @@ def short_difficulty_label(difficulty_str: str | None) -> str:
         return ""
     # Extract the first number (combat rating) from strings like
     # "전투 3/7 | 복잡성 3/7 | 위험도 2/7 | 지식 수준 3/7"
-    import re
-    m = re.match(r"전투\s+(\d+)/7", difficulty_str)
+    m = _COMBAT_DIFFICULTY_RE.match(difficulty_str)
     if m:
         rating = int(m.group(1))
         return _DIFFICULTY_SHORT.get(rating, difficulty_str)
@@ -161,16 +167,24 @@ def extract_mission_xp(root: ET.Element, reputation_lookup: dict[str, int] | Non
 
 # ── Mission type flags ─────────────────────────────────────────────────────────
 
+_MISSION_FLAGS = {
+    "linked": "연속",
+    "tutorial": "튜토리얼",
+    "once_only": "일회성",
+    "normal": "일반",
+}
+
+
 def extract_mission_flags(root: ET.Element) -> list[str]:
     null_uuid = "00000000-0000-0000-0000-000000000000"
     flags = []
     linked = root.get("linkedMission", null_uuid)
     if linked != null_uuid:
-        flags.append("연속")
+        flags.append(_MISSION_FLAGS["linked"])
     if root.get("tutorial") == "1":
-        flags.append("튜토리얼")
+        flags.append(_MISSION_FLAGS["tutorial"])
     if root.get("onceOnly") == "1":
-        flags.append("일회성")
+        flags.append(_MISSION_FLAGS["once_only"])
     return flags
 
 
@@ -219,7 +233,9 @@ def enhancements_mission(root: ET.Element, reputation_lookup: dict[str, int] | N
             lines.append(f"<EM4>전투 유형:</EM4> {classify_mission_engagement(loc_key)}")
         if _show("mission_type"):
             flags = extract_mission_flags(root)
-            lines.append(f"<EM4>미션 종류:</EM4> {', '.join(flags) if flags else '일반'}")
+            lines.append(
+                f"<EM4>미션 종류:</EM4> {', '.join(flags) if flags else _MISSION_FLAGS['normal']}"
+            )
         if _show("difficulty"):
             difficulty = extract_difficulty(root)
             if difficulty:
@@ -235,7 +251,7 @@ def enhancements_mission(root: ET.Element, reputation_lookup: dict[str, int] | N
                 breakdown[SPAWN_HOSTILE] = {}
             if _show("spawns"):
                 lines.extend(format_spawn_lines(breakdown))
-            if _show("ace") and breakdown.get(SPAWN_HOSTILE, {}).get("에이스 파일럿", 0):
+            if _show("ace") and breakdown.get(SPAWN_HOSTILE, {}).get(_SPAWN_LABELS["ace_pilot"], 0):
                 lines.append("<EM4>에이스 파일럿:</EM4> 있음")
         if _show("turrets"):
             turret_info = extract_turret_info(root)

@@ -20,6 +20,9 @@ _MAX_CIG_SIZE = 20
 
 _POOL_RANK_RANGE_RE = re.compile(r"(?i)rank\s*(\d+)to(\d+)")
 _POOL_RANK_SINGLE_RE = re.compile(r"(?i)rank\s*(\d+)(?!\d|to)")
+_POOL_LABELS = {
+    "rank_prefix": "Rank",
+}
 
 # Known CIG fuel-nozzle filename-fallback aliases (smart-citizen #281).
 _BLUEPRINT_FILENAME_FALLBACK_ALIASES = {
@@ -53,13 +56,14 @@ def strip_raw_blueprint_filename_prefix(stem: str) -> tuple[str, bool]:
 def _pool_rank_label(pool_name: str) -> str:
     if not pool_name:
         return ""
+    prefix = _POOL_LABELS["rank_prefix"]
     m = _POOL_RANK_RANGE_RE.search(pool_name)
     if m:
         lo, hi = int(m.group(1)), int(m.group(2))
-        return f"Rank {lo}-{hi}"
+        return f"{prefix} {lo}-{hi}"
     m = _POOL_RANK_SINGLE_RE.search(pool_name)
     if m:
-        return f"Rank {int(m.group(1))}"
+        return f"{prefix} {int(m.group(1))}"
     return ""
 
 

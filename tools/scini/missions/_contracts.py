@@ -24,6 +24,9 @@ logger = logging.getLogger(__name__)
 _KNOWN_SYSTEMS = {"Stanton", "Pyro", "Nyx", "Odin", "Castra", "Terra", "Desert", "ArcCorp", "Crusader"}
 _REGION_TOKEN_RE = re.compile(r"^Region[A-Z][0-9]*$")
 _NULL_UUID = "00000000-0000-0000-0000-000000000000"
+_CONTRACT_DEFAULTS = {
+    "unknown_system": "(unknown)",
+}
 
 
 class ContractScanFailed(Exception):
@@ -268,10 +271,10 @@ def _extract_contract_fact(
     turret_info = spawnmod.extract_turret_info(contract) or handler_turrets or ""
 
     flags = list(handler_flags)
-    if "intro" in contract_debug.lower() and "튜토리얼" not in flags:
-        flags.append("튜토리얼")
+    if "intro" in contract_debug.lower() and mxml._MISSION_FLAGS["tutorial"] not in flags:
+        flags.append(mxml._MISSION_FLAGS["tutorial"])
     if not flags:
-        flags.append("일반")
+        flags.append(mxml._MISSION_FLAGS["normal"])
 
     bp_rewards: list[tuple[str, float]] = []
     for bp_reward in contract.iter("BlueprintRewards"):
@@ -394,9 +397,9 @@ def contractgen_facts(
                     handler_flags: list[str] = []
                     da = handler.find(".//defaultAvailability")
                     if da is not None and da.get("onceOnly") == "1":
-                        handler_flags.append("일회성")
+                        handler_flags.append(mxml._MISSION_FLAGS["once_only"])
                     if len(handler.findall(".//ContractPrerequisite_CompletedContractTags")) > 0:
-                        handler_flags.append("연속")
+                        handler_flags.append(mxml._MISSION_FLAGS["linked"])
 
                     handler_personal_cd = 0
                     handler_abandoned_cd = 0
@@ -558,7 +561,7 @@ def render_contractgen_facts(
         )
         missions.setdefault(title_key, []).append(variant)
 
-        sys_key = system_name or "(unknown)"
+        sys_key = system_name or _CONTRACT_DEFAULTS["unknown_system"]
         for pool_label, (label_uuids, label_items) in contract_pools_by_label.items():
             _merge_blueprint_pool(
                 mission_blueprints, title_key, sys_key,
@@ -594,8 +597,9 @@ def render_contractgen_facts(
                     if name not in existing:
                         existing.append(name)
 
+    primary_system = mxml._SYSTEM_NAME["Stanton"]
     for title_key in missions:
-        missions[title_key].sort(key=lambda v: (v.system_name != "스탠턴", v.system_name))
+        missions[title_key].sort(key=lambda v: (v.system_name != primary_system, v.system_name))
 
     return missions, mission_blueprints, mission_bp_chance, mission_items
 

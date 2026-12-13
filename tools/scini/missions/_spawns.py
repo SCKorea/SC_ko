@@ -18,6 +18,23 @@ SPAWN_FRIENDLY = "friendly"
 SPAWN_OBJECTIVE = "objective"
 SPAWN_UNKNOWN = "unknown"
 
+_SPAWN_LABELS = {
+    "unknown": "알 수 없음",
+    "ace_pilot": "에이스 파일럿",
+}
+
+_SPAWN_BUCKET_HEADERS = {
+    SPAWN_HOSTILE: "적",
+    SPAWN_FRIENDLY: "아군",
+    SPAWN_OBJECTIVE: "목표",
+}
+
+_TURRET_LABELS = {
+    "present": "존재",
+    "friendly": "아군",
+    "hostile": "적",
+}
+
 # ── Keyword classification table ───────────────────────────────────────────────
 # Each entry: (substring, kind_filter | None, bucket, display_label)
 
@@ -31,9 +48,9 @@ _SPAWN_KEYWORD_TABLE: tuple[tuple[str, str | None, str, str], ...] = (
     ("recipient",        "ship", SPAWN_FRIENDLY,  "고객 함선"),
     ("friendlyship",     "ship", SPAWN_FRIENDLY,  "아군 함선"),
     ("interdiction",     "ship", SPAWN_HOSTILE,   "요격 함선"),
-    ("acepilotship",     "ship", SPAWN_HOSTILE,   "에이스 파일럿"),
-    ("acepilot",         "ship", SPAWN_HOSTILE,   "에이스 파일럿"),
-    ("ace pilot",        "ship", SPAWN_HOSTILE,   "에이스 파일럿"),
+    ("acepilotship",     "ship", SPAWN_HOSTILE,   _SPAWN_LABELS["ace_pilot"]),
+    ("acepilot",         "ship", SPAWN_HOSTILE,   _SPAWN_LABELS["ace_pilot"]),
+    ("ace pilot",        "ship", SPAWN_HOSTILE,   _SPAWN_LABELS["ace_pilot"]),
     ("heist",            "ship", SPAWN_HOSTILE,   "하이스트 대상 함선"),
     ("security ships",   "ship", SPAWN_HOSTILE,   "치안 함선"),
     ("security_ships",   "ship", SPAWN_HOSTILE,   "치안 함선"),
@@ -124,7 +141,7 @@ def classify_spawn_group(name: str, kind: str) -> tuple[str, str]:
             continue
         if substring in name_lower:
             return bucket, label
-    return SPAWN_UNKNOWN, "알 수 없음"
+    return SPAWN_UNKNOWN, _SPAWN_LABELS["unknown"]
 
 
 def _wrapper_hostile_fallback(group: ET.Element) -> tuple[str, str] | None:
@@ -252,11 +269,7 @@ def extract_spawn_counts(
 
 def format_spawn_lines(breakdown: SpawnBreakdown) -> list[str]:
     lines: list[str] = []
-    for bucket, header in (
-        (SPAWN_HOSTILE,   "적"),
-        (SPAWN_FRIENDLY,  "아군"),
-        (SPAWN_OBJECTIVE, "목표"),
-    ):
+    for bucket, header in _SPAWN_BUCKET_HEADERS.items():
         items = breakdown.get(bucket) or {}
         if not items:
             continue
@@ -302,7 +315,7 @@ def extract_turret_info(
             break
     if turret_count == 0 and explicit_hostility is None:
         return None
-    count_str = str(turret_count) if turret_count > 0 else "존재"
+    count_str = str(turret_count) if turret_count > 0 else _TURRET_LABELS["present"]
     if explicit_hostility is False:
-        return f"{count_str} (아군)"
-    return f"{count_str} (적)"
+        return f"{count_str} ({_TURRET_LABELS['friendly']})"
+    return f"{count_str} ({_TURRET_LABELS['hostile']})"

@@ -106,6 +106,40 @@ _HDR_BLUEPRINTS = mxml._DEFAULT_MISSION_HEADERS["blueprints"]
 _HDR_ITEMS = mxml._DEFAULT_MISSION_HEADERS["items"]
 _REP_LABEL = mxml._DEFAULT_REP_XP_LABEL
 
+_TITLE_TAGS = {
+    "bp": "[BP]",
+    "bp_partial": "[BP?]",
+    "ace": "[ACE]",
+    "ace_partial": "[ACE?]",
+}
+
+_DETAIL_LABELS = {
+    "engagement_type": "전투 유형",
+    "mission_type": "미션 종류",
+    "difficulty": "난이도 (1-7)",
+    "ace": "에이스 파일럿",
+    "turrets": "터렛",
+    "failure_penalty": "실패 패널티",
+    "bp_chance": "청사진 확률",
+    "personal_cooldown": "완수 후 재수행 대기 시간",
+    "abandoned_cooldown": "파기 시 재수행 대기 시간",
+}
+
+_MISSION_TEXT = {
+    "ace_present": "있음",
+    "tier_suffix": "단계",
+    "on_failure": "실패시",
+    "bp_guaranteed": "확정",
+    "bp_some_variants": "일부 버전",
+    "bp_limited": "한정",
+    "hour": "시간",
+    "minute": "분",
+    "bp_variant_reward": "버전 임무 보상",
+    "bp_partial_note": "일부 버전의 임무만 청사진 보상 존재",
+    "default_reward": "보상",
+    "set_suffix": "세트",
+}
+
 
 # ────────────────────────────────────────────────────────────────────────────────
 # Phase helpers
@@ -205,11 +239,12 @@ def _format_parsed_mission_entry(
     """Format a pre-extracted mission entry identically to mxml.enhancements_mission."""
     lines: list[str] = []
     if show_fn("engagement_type"):
-        lines.append(f"<EM4>전투 유형:</EM4> {entry.engagement}")
+        lines.append(f"<EM4>{_DETAIL_LABELS['engagement_type']}:</EM4> {entry.engagement}")
     if show_fn("mission_type"):
-        lines.append(f"<EM4>미션 종류:</EM4> {', '.join(entry.flags) if entry.flags else '일반'}")
+        flag_str = ", ".join(entry.flags) if entry.flags else mxml._MISSION_FLAGS["normal"]
+        lines.append(f"<EM4>{_DETAIL_LABELS['mission_type']}:</EM4> {flag_str}")
     if show_fn("difficulty") and entry.difficulty:
-        lines.append(f"<EM4>난이도 (1-7):</EM4> {entry.difficulty}")
+        lines.append(f"<EM4>{_DETAIL_LABELS['difficulty']}:</EM4> {entry.difficulty}")
     if show_fn("reputation") and entry.rep_xp > 0:
         lines.append(f"<EM4>{_REP_LABEL}:</EM4> +{entry.rep_xp:,}")
     if show_fn("spawns") or show_fn("ace"):
@@ -220,10 +255,14 @@ def _format_parsed_mission_entry(
         )
         if show_fn("spawns"):
             lines.extend(spawns.format_spawn_lines(breakdown))
-        if show_fn("ace") and breakdown.get(spawns.SPAWN_HOSTILE, {}).get("에이스 파일럿", 0):
-            lines.append("<EM4>에이스 파일럿:</EM4> 있음")
+        if show_fn("ace") and breakdown.get(spawns.SPAWN_HOSTILE, {}).get(
+            spawns._SPAWN_LABELS["ace_pilot"], 0
+        ):
+            lines.append(
+                f"<EM4>{_DETAIL_LABELS['ace']}:</EM4> {_MISSION_TEXT['ace_present']}"
+            )
     if show_fn("turrets") and entry.turret_info:
-        lines.append(f"<EM4>터렛:</EM4> {entry.turret_info}")
+        lines.append(f"<EM4>{_DETAIL_LABELS['turrets']}:</EM4> {entry.turret_info}")
     return "\\n".join(lines) if lines else ""
 
 
@@ -423,8 +462,9 @@ def _build_mission_context(
     any_variant_has_bp = any(bp_variants)
     bp_partial = has_blueprints and any_variant_has_bp and not all_have_bp
 
+    ace_label = spawns._SPAWN_LABELS["ace_pilot"]
     ace_flags = [
-        bool((v.spawn_counts or {}).get(spawns.SPAWN_HOSTILE, {}).get("에이스 파일럿", 0))
+        bool((v.spawn_counts or {}).get(spawns.SPAWN_HOSTILE, {}).get(ace_label, 0))
         for v in variants
     ]
     all_have_ace = bool(ace_flags) and all(ace_flags)
@@ -582,11 +622,11 @@ class MissionTextBuilder:
         if not self.show("blueprint_tag"):
             return ""
         if ctx.all_have_bp and ctx.all_bp_guaranteed and not ctx.surviving_no_bp_cargo:
-            return " <EM4>[BP]</EM4>"
+            return f" <EM4>{_TITLE_TAGS['bp']}</EM4>"
         if ctx.bp_partial or (
             ctx.all_have_bp and (ctx.surviving_no_bp_cargo or not ctx.all_bp_guaranteed)
         ):
-            return " <EM4>[BP?]</EM4>"
+            return f" <EM4>{_TITLE_TAGS['bp_partial']}</EM4>"
         return ""
 
     def build_ace_tag(self, ctx: _MissionContext) -> str:
@@ -594,9 +634,9 @@ class MissionTextBuilder:
         if not self.show("ace"):
             return ""
         if ctx.all_have_ace:
-            return " <EM4>[ACE]</EM4>"
+            return f" <EM4>{_TITLE_TAGS['ace']}</EM4>"
         if ctx.any_has_ace:
-            return " <EM4>[ACE?]</EM4>"
+            return f" <EM4>{_TITLE_TAGS['ace_partial']}</EM4>"
         return ""
 
     def build_reputation_tag(self, ctx: _MissionContext) -> str:
@@ -625,17 +665,18 @@ class MissionTextBuilder:
         if not self.show("engagement_type"):
             return ""
         key = agg.desc_key or ctx.title_key
-        return f"<EM4>전투 유형:</EM4> {mxml.classify_mission_engagement(key)}"
+        return f"<EM4>{_DETAIL_LABELS['engagement_type']}:</EM4> {mxml.classify_mission_engagement(key)}"
 
     def _build_mission_type_line(self, agg: AggregatedVariantData) -> str:
         if not self.show("mission_type"):
             return ""
-        return f"<EM4>미션 종류:</EM4> {', '.join(agg.flags) if agg.flags else '일반'}"
+        flag_str = ", ".join(agg.flags) if agg.flags else mxml._MISSION_FLAGS["normal"]
+        return f"<EM4>{_DETAIL_LABELS['mission_type']}:</EM4> {flag_str}"
 
     def _build_difficulty_line(self, agg: AggregatedVariantData) -> str:
         if not self.show("difficulty") or not agg.difficulties:
             return ""
-        return f"<EM4>난이도 (1-7):</EM4> {agg.difficulties[0]}"
+        return f"<EM4>{_DETAIL_LABELS['difficulty']}:</EM4> {agg.difficulties[0]}"
 
     def _build_spawn_lines(self, agg: AggregatedVariantData) -> list[str]:
         if not self.show("spawns"):
@@ -645,14 +686,16 @@ class MissionTextBuilder:
     def _build_ace_line(self, agg: AggregatedVariantData) -> str:
         if not self.show("ace"):
             return ""
-        if agg.spawns.get(spawns.SPAWN_HOSTILE, {}).get("에이스 파일럿", 0):
-            return "<EM4>에이스 파일럿:</EM4> 있음"
+        if agg.spawns.get(spawns.SPAWN_HOSTILE, {}).get(
+            spawns._SPAWN_LABELS["ace_pilot"], 0
+        ):
+            return f"<EM4>{_DETAIL_LABELS['ace']}:</EM4> {_MISSION_TEXT['ace_present']}"
         return ""
 
     def _build_turret_line(self, agg: AggregatedVariantData) -> str:
         if not self.show("turrets") or not agg.turret_info:
             return ""
-        return f"<EM4>터렛:</EM4> {agg.turret_info}"
+        return f"<EM4>{_DETAIL_LABELS['turrets']}:</EM4> {agg.turret_info}"
 
     def _build_reputation_lines(self, agg: AggregatedVariantData) -> list[str]:
         """Single-tier or multi-tier rep lines with reputation track support (#161)."""
@@ -669,7 +712,9 @@ class MissionTextBuilder:
             lines.append(mxml.rep_reward_line(self.rep_label, f"+{sxp:,}", self.rep_label, track=rt))
             if fxp < 0:
                 lines.append(
-                    mxml.rep_reward_line("<EM4>실패 패널티</EM4>", f"{fxp:,}", self.rep_label)
+                    mxml.rep_reward_line(
+                        f"<EM4>{_DETAIL_LABELS['failure_penalty']}</EM4>", f"{fxp:,}", self.rep_label
+                    )
                 )
             return lines
 
@@ -677,6 +722,8 @@ class MissionTextBuilder:
         use_grouping = len(all_rns) == 1 and len(nonzero_tiers) > 1
         lines.append(f"<EM4>{self.headers['reputation']}:</EM4>")
 
+        tier_suffix = _MISSION_TEXT["tier_suffix"]
+        on_failure = _MISSION_TEXT["on_failure"]
         seen: set[tuple[str, int, int, str]] = set()
         for idx, (sxp, fxp, rn, sys_name, diff, rt) in enumerate(
             sorted(nonzero_tiers, key=lambda t: t[0])
@@ -684,16 +731,16 @@ class MissionTextBuilder:
             if use_grouping:
                 short_sys = mxml._SYSTEM_NAME.get(sys_name, sys_name or "")
                 short_diff = mxml.short_difficulty_label(diff) or diff
-                label = " / ".join(p for p in (short_sys, short_diff) if p) or f"{idx+1}단계"
+                label = " / ".join(p for p in (short_sys, short_diff) if p) or f"{idx+1}{tier_suffix}"
             else:
-                label = rn if rn else f"{idx+1}단계"
+                label = rn if rn else f"{idx+1}{tier_suffix}"
             dedup_key = (label, sxp, fxp, rt)
             if dedup_key in seen:
                 continue
             seen.add(dedup_key)
             line = mxml.rep_reward_line(label, f"+{sxp:,}", self.rep_label, track=rt)
             if fxp < 0:
-                line += f" (실패시: {fxp:,})"
+                line += f" ({on_failure}: {fxp:,})"
             lines.append(line)
 
         return lines
@@ -704,12 +751,17 @@ class MissionTextBuilder:
         if not ctx.has_blueprints or not agg.any_variant_has_bp or not self.show("blueprints"):
             return ""
         chance_pct = int(agg.variant_bp_chance * 100)
+        label = _DETAIL_LABELS["bp_chance"]
         if agg.all_variants_have_bp:
             if chance_pct < 100:
-                return f"<EM4>청사진 확률:</EM4> {chance_pct}%"
-            return "<EM4>청사진 확률:</EM4> 확정"
-        variant_note = ", ".join(agg.bp_variant_names) if agg.bp_variant_names else "일부 버전"
-        return f"<EM4>청사진 확률:</EM4> {chance_pct}% ({variant_note} 한정)"
+                return f"<EM4>{label}:</EM4> {chance_pct}%"
+            return f"<EM4>{label}:</EM4> {_MISSION_TEXT['bp_guaranteed']}"
+        variant_note = (
+            ", ".join(agg.bp_variant_names)
+            if agg.bp_variant_names
+            else _MISSION_TEXT["bp_some_variants"]
+        )
+        return f"<EM4>{label}:</EM4> {chance_pct}% ({variant_note} {_MISSION_TEXT['bp_limited']})"
 
     def _build_cooldown_lines(self, ctx: _MissionContext,
                               agg: AggregatedVariantData | None = None) -> list[str]:
@@ -718,7 +770,10 @@ class MissionTextBuilder:
             return []
         lines: list[str] = []
         is_non_repeatable = bool(
-            agg and ("튜토리얼" in agg.flags or "일회성" in agg.flags)
+            agg and (
+                mxml._MISSION_FLAGS["tutorial"] in agg.flags
+                or mxml._MISSION_FLAGS["once_only"] in agg.flags
+            )
         )
         personal_cd = (
             agg.personal_cooldown
@@ -730,22 +785,26 @@ class MissionTextBuilder:
             if agg is not None and agg.abandoned_cooldown is not None
             else ctx.abandoned_cooldown
         )
+        hour_unit = _MISSION_TEXT["hour"]
+        min_unit = _MISSION_TEXT["minute"]
         if personal_cd and not is_non_repeatable:
             hours, rem = divmod(personal_cd, 60)
+            label = _DETAIL_LABELS["personal_cooldown"]
             if hours and rem:
-                lines.append(f"<EM4>완수 후 재수행 대기 시간:</EM4> {hours}시간 {rem}분")
+                lines.append(f"<EM4>{label}:</EM4> {hours}{hour_unit} {rem}{min_unit}")
             elif hours:
-                lines.append(f"<EM4>완수 후 재수행 대기 시간:</EM4> {hours}시간")
+                lines.append(f"<EM4>{label}:</EM4> {hours}{hour_unit}")
             else:
-                lines.append(f"<EM4>완수 후 재수행 대기 시간:</EM4> {personal_cd}분")
+                lines.append(f"<EM4>{label}:</EM4> {personal_cd}{min_unit}")
         if abandoned_cd:
             hours, rem = divmod(abandoned_cd, 60)
+            label = _DETAIL_LABELS["abandoned_cooldown"]
             if hours and rem:
-                lines.append(f"<EM4>파기 시 재수행 대기 시간:</EM4> {hours}시간 {rem}분")
+                lines.append(f"<EM4>{label}:</EM4> {hours}{hour_unit} {rem}{min_unit}")
             elif hours:
-                lines.append(f"<EM4>파기 시 재수행 대기 시간:</EM4> {hours}시간")
+                lines.append(f"<EM4>{label}:</EM4> {hours}{hour_unit}")
             else:
-                lines.append(f"<EM4>파기 시 재수행 대기 시간:</EM4> {abandoned_cd}분")
+                lines.append(f"<EM4>{label}:</EM4> {abandoned_cd}{min_unit}")
         return lines
 
     def build_details_section(self, ctx: _MissionContext,
@@ -847,8 +906,8 @@ class MissionTextBuilder:
             return ""
         if agg.bp_variant_names:
             quoted = ", ".join(agg.bp_variant_names)
-            return f"<EM4>? = {quoted} 버전 임무 보상</EM4>"
-        return "<EM4>일부 버전의 임무만 청사진 보상 존재</EM4>"
+            return f"<EM4>? = {quoted} {_MISSION_TEXT['bp_variant_reward']}</EM4>"
+        return f"<EM4>{_MISSION_TEXT['bp_partial_note']}</EM4>"
 
     # ── Description orchestrator ──────────────────────────────────────────
 
@@ -921,8 +980,8 @@ def _build_blueprint_body_parts(
     named_entries = []
     for header, fp in header_pairs:
         if header_counts[header] > 1:
-            representative = fp[0] if fp else "보상"
-            header = f"{header}, {representative} 세트"
+            representative = fp[0] if fp else _MISSION_TEXT["default_reward"]
+            header = f"{header}, {representative} {_MISSION_TEXT['set_suffix']}"
         named_entries.append((header, fp))
 
     # Pass 2: numeric suffix if two colliding sets share the same first item.
@@ -1180,7 +1239,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
                 elif not builder.show("blueprints"):
                     out[desc_key] = desc_appendix
                 elif builder.show("blueprints") and ctx.has_blueprints and not existing_has_bp:
-                    note = "<EM4>일부 버전의 임무만 청사진 보상 존재</EM4>"
+                    note = f"<EM4>{_MISSION_TEXT['bp_partial_note']}</EM4>"
                     if note not in desc_appendix:
                         merged = desc_appendix + "\\n\\n" + note
                     else:

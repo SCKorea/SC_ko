@@ -115,14 +115,15 @@ def bare_type_name_tag_lookup(
 
 
 def _mining_laser_tag(desc_value: str, name_attr: str) -> str | None:
+    label = _COMPONENT_CLASSES["MiningLaser"]
     size_m = _SIZE_RE.search(desc_value)
     if size_m:
         size = _SIZE_ABBREV.get(size_m.group(1), f"S{size_m.group(1)}")
-        return f"[MIN-{size}]"
+        return f"[{label}-{size}]"
     name_size = re.search(r"_s(\d+)(?:_|$)", name_attr.lower())
     if name_size:
         size = _SIZE_ABBREV.get(name_size.group(1), f"S{name_size.group(1)}")
-        return f"[MIN-{size}]"
+        return f"[{label}-{size}]"
     return None
 
 

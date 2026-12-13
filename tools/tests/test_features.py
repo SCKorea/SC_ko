@@ -463,6 +463,22 @@ class FeatureGenerationTest(unittest.TestCase):
             self.assertEqual(read_ini_bytes(generated["item_reward"], allow_empty=True), item_out)
             self.assertIn("prepared", ctx._mission_state)
 
+    def test_mission_output_label_constants(self):
+        self.assertEqual(mxml.classify_mission_engagement(None), mxml._ENGAGEMENT_TYPES["ship"])
+        self.assertEqual(mxml.classify_mission_engagement("mission_fps_bunker"), mxml._ENGAGEMENT_TYPES["fps"])
+        self.assertEqual(
+            mxml.classify_mission_engagement("mission_fps_salvage"),
+            mxml._ENGAGEMENT_TYPES["fps_and_ship"],
+        )
+        self.assertEqual(
+            entities._mining_laser_tag("Size: 2", "laser_s2"),
+            f"[{entities._COMPONENT_CLASSES['MiningLaser']}-S2]",
+        )
+        self.assertEqual(
+            entities._mining_laser_tag("", "mining_laser_s1"),
+            f"[{entities._COMPONENT_CLASSES['MiningLaser']}-S1]",
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
