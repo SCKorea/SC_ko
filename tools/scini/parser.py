@@ -60,11 +60,10 @@ def read_from_source_file(path: Path=PATH_LOC/LANG_LOC_SRC, filename: str="globa
 
     return sectioned_data
 
-def read_from_weblate_file(path: Path=PATH_WEBLATE/LANG_WLT_TARG, filename: str="global.ini") -> dict:
-    """reads from weblate translation file"""
+def parse_weblate_bytes(data: bytes) -> dict:
+    """Parse a sectioned Weblate translation INI from raw UTF-8/BOM bytes."""
     result_data = {}
-    with open(path / filename, "r", encoding="utf-8-sig") as f:
-        tmp_str = f.read()
+    tmp_str = data.decode("utf-8-sig")
 
     for line in tmp_str.splitlines():
         if line.startswith('['):        # exclude section name
@@ -72,17 +71,22 @@ def read_from_weblate_file(path: Path=PATH_WEBLATE/LANG_WLT_TARG, filename: str=
         elif len(line) < 1:             # exclude empty line
             continue
         try:
-            (context,text)=line.split('=',1)
+            (context, text) = line.split('=', 1)
         except ValueError:
             print(f"ERROR! may be empty string at \"{line}\", ignore this")
         else:
             if len(text) == 0:
                 # pass the empty strings
                 continue
-            context,text=context.strip(),text.strip()
+            context, text = context.strip(), text.strip()
             result_data[context] = text
 
     return result_data
+
+
+def read_from_weblate_file(path: Path=PATH_WEBLATE/LANG_WLT_TARG, filename: str="global.ini") -> dict:
+    """reads from weblate translation file"""
+    return parse_weblate_bytes((path / filename).read_bytes())
 
 def write_file_for_weblate(data: dict,path: Path=PATH_WEBLATE/LANG_WLT_SRC, filename: str="global.ini") -> str:
     # writes into file

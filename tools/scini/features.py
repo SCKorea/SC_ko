@@ -109,6 +109,10 @@ class Catalog:
     features: tuple[Feature, ...]
     default_selection: tuple[str, ...]
     definition: dict = field(compare=False, repr=False)
+    _by_id: dict[str, Feature] = field(init=False, compare=False, repr=False)
+
+    def __post_init__(self):
+        object.__setattr__(self, "_by_id", {feature.id: feature for feature in self.features})
 
     @classmethod
     def from_dict(cls, definition: dict):
@@ -153,7 +157,7 @@ class Catalog:
 
     @property
     def by_id(self):
-        return {feature.id: feature for feature in self.features}
+        return self._by_id
 
     def ordered_selection(self, identifiers):
         identifiers = list(identifiers)

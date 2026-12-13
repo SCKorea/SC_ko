@@ -3,11 +3,12 @@
 
 import argparse
 from pathlib import Path
+import pickle
 import tempfile
 import uuid
 
 from scini.features import (
-    Catalog, atomic_write, ini_bytes, json_bytes, read_ini_bytes, sha256,
+    Catalog, ini_bytes, json_bytes, read_ini_bytes, sha256,
     validate_manifest, validate_tag, zip_ini_bytes,
 )
 
@@ -15,6 +16,8 @@ ROOT = Path(__file__).resolve().parent.parent
 GAME_RELATIVE = Path("Data/Localization/korean_(south_korea)/global.ini")
 SOURCE_RELATIVE = "Data/Localization/english/global.ini"
 TRANSLATION_RELATIVE = "Weblate/ko/global.ini"
+SPACING_RELATIVE = "tools/leading_trailing_space_info.pkl"
+LOCATIONS_RELATIVE = "tools/locations.txt"
 
 
 def _descriptor(path, asset, data, *, count=None, asset_data=None):
@@ -24,6 +27,41 @@ def _descriptor(path, asset, data, *, count=None, asset_data=None):
     if count is not None:
         result["entries"] = count
     return result
+
+
+def _write_staging_file(path: Path, data: bytes):
+    """Write directly inside an isolated staging directory (promoted atomically later)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(data)
+
+
+def _build_release_notes(
+    tag: str,
+    catalog: Catalog,
+    ordered_ids: tuple[str, ...],
+    metadata: dict,
+    base_asset: str,
+    catalog_asset: str,
+    feature_descriptors: dict[str, dict],
+) -> bytes:
+    features_by_id = catalog.by_id
+    notes = [
+        f"# {tag} ({metadata['target_game_version']}-{metadata['game_channel']})", "",
+        f"- 게임 빌드: {metadata['game_build']}", "",
+        "## 번역 변경", "", "- [작성] 이번 번역 변경 사항을 적습니다.", "",
+        "## 부가기능", "",
+        "기본 번역에 선택한 기능을 우선순위 순서로 연결하여 설치합니다.", "",
+        "기본 번역은 global.ini 하나를 담은 ZIP으로 배포합니다. 패처는 INI와 ZIP을 모두 지원합니다.", "",
+    ]
+    for identifier in ordered_ids:
+        feature = features_by_id[identifier]
+        notes.extend((f"### {feature.name}", f"- {feature.description}", ""))
+    defaults = ", ".join(catalog.ordered_selection(catalog.default_selection)) or "없음"
+    notes.extend((f"기본 선택: {defaults}", "", "## 첨부 파일", ""))
+    attachments = [base_asset, catalog_asset, f"sc-ko-{tag}-build-manifest.json"]
+    attachments.extend(descriptor["asset"] for descriptor in feature_descriptors.values())
+    notes.extend(f"- {name}" for name in attachments)
+    return ("\n".join(notes) + "\n").encode("utf-8")
 
 
 def _promote_candidate(staging: Path, root: Path):
@@ -75,8 +113,19 @@ def package_release(root: Path, tag: str, catalog: Catalog, base: bytes,
     base_entries = read_ini_bytes(base, label="base")
     if ini_bytes(base_entries) != base:
         raise ValueError("Base must use canonical UTF-8 BOM and LF")
-    if set(parts) != set(catalog.by_id):
+    features_by_id = catalog.by_id
+    if set(parts) != set(features_by_id):
         raise ValueError("Generated feature IDs differ from the catalog")
+    ordered_ids = catalog.ordered_selection(features_by_id)
+    base_keys = base_entries.keys()
+    validated_parts = {}
+    for identifier in ordered_ids:
+        data = parts[identifier]
+        entries = read_ini_bytes(data, label=identifier, allow_empty=True)
+        if ini_bytes(entries) != data or entries.keys() - base_keys:
+            raise ValueError(f"Invalid feature suffix file: {identifier}")
+        validated_parts[identifier] = (data, len(entries))
+
     root.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="sc-ko-candidate-", dir=root) as directory:
         staging = Path(directory)
@@ -85,25 +134,25 @@ def package_release(root: Path, tag: str, catalog: Catalog, base: bytes,
         (release / "base").mkdir(parents=True)
         (release / "features").mkdir()
         assets.mkdir()
+
         catalog_data = json_bytes(catalog.definition)
         catalog_asset = f"sc-ko-{tag}-variants.json"
         base_asset = f"sc-ko-{tag}-base.zip"
         base_zip = zip_ini_bytes(base)
-        atomic_write(release / "variants.json", catalog_data)
-        atomic_write(assets / catalog_asset, catalog_data)
-        atomic_write(release / "base/global.ini", base)
-        atomic_write(assets / base_asset, base_zip)
-        atomic_write(staging / GAME_RELATIVE, base)
+        _write_staging_file(release / "variants.json", catalog_data)
+        _write_staging_file(assets / catalog_asset, catalog_data)
+        _write_staging_file(release / "base/global.ini", base)
+        _write_staging_file(assets / base_asset, base_zip)
+        _write_staging_file(staging / GAME_RELATIVE, base)
+
         feature_descriptors = {}
-        for identifier in catalog.ordered_selection(catalog.by_id):
-            data = parts[identifier]
-            entries = read_ini_bytes(data, label=identifier, allow_empty=True)
-            if ini_bytes(entries) != data or entries.keys() - base_entries.keys():
-                raise ValueError(f"Invalid feature suffix file: {identifier}")
+        for identifier in ordered_ids:
+            data, entry_count = validated_parts[identifier]
             path, asset = f"features/{identifier}.ini", f"sc-ko-{tag}-{identifier}.ini"
-            atomic_write(release / path, data)
-            atomic_write(assets / asset, data)
-            feature_descriptors[identifier] = _descriptor(path, asset, data, count=len(entries))
+            _write_staging_file(release / path, data)
+            _write_staging_file(assets / asset, data)
+            feature_descriptors[identifier] = _descriptor(path, asset, data, count=entry_count)
+
         manifest = {
             "schema_version": 2, "tag": tag, **metadata, "inputs": inputs,
             "catalog": _descriptor("variants.json", catalog_asset, catalog_data),
@@ -113,30 +162,28 @@ def package_release(root: Path, tag: str, catalog: Catalog, base: bytes,
         }
         validate_manifest(manifest, catalog, tag)
         manifest_data = json_bytes(manifest)
-        atomic_write(release / "build-manifest.json", manifest_data)
-        atomic_write(assets / f"sc-ko-{tag}-build-manifest.json", manifest_data)
-        notes = [
-            f"# {tag} ({metadata['target_game_version']}-{metadata['game_channel']})", "",
-            f"- 게임 빌드: {metadata['game_build']}", "",
-            "## 번역 변경", "", "- [작성] 이번 번역 변경 사항을 적습니다.", "",
-            "## 부가기능", "",
-            "기본 번역에 선택한 기능을 우선순위 순서로 연결하여 설치합니다.", "",
-            "기본 번역은 global.ini 하나를 담은 ZIP으로 배포합니다. 패처는 INI와 ZIP을 모두 지원합니다.", "",
-        ]
-        for identifier in catalog.ordered_selection(catalog.by_id):
-            feature = catalog.by_id[identifier]
-            notes.extend((f"### {feature.name}", f"- {feature.description}", ""))
-        defaults = ", ".join(catalog.ordered_selection(catalog.default_selection)) or "없음"
-        notes.extend((f"기본 선택: {defaults}", "", "## 첨부 파일", ""))
-        attachments = [base_asset, catalog_asset, f"sc-ko-{tag}-build-manifest.json"]
-        attachments.extend(descriptor["asset"] for descriptor in feature_descriptors.values())
-        notes.extend(f"- {name}" for name in attachments)
-        atomic_write(assets / f"sc-ko-{tag}-release-notes.md", ("\n".join(notes) + "\n").encode("utf-8"))
+        _write_staging_file(release / "build-manifest.json", manifest_data)
+        _write_staging_file(assets / f"sc-ko-{tag}-build-manifest.json", manifest_data)
+        _write_staging_file(
+            assets / f"sc-ko-{tag}-release-notes.md",
+            _build_release_notes(
+                tag, catalog, ordered_ids, metadata,
+                base_asset, catalog_asset, feature_descriptors,
+            ),
+        )
         verify(staging, input_root=input_root, quiet=True)
         _promote_candidate(staging, root)
     print(f"Release candidate {tag}: one base, {len(parts)} feature files, and two metadata files")
     print(f"Review {root / 'release/assets'} before attaching the assets to one GitHub Release.")
     return manifest
+
+
+def _resolve_game_version(raw_version: str) -> str:
+    if len(raw_version) == 3 and raw_version.isdigit():
+        return f"{raw_version[0]}.{int(raw_version[1])}.{int(raw_version[2])}"
+    if len(raw_version) in (4, 5) and raw_version.isdigit():
+        return f"{raw_version[0]}.{int(raw_version[1:3])}.{int(raw_version[3:])}"
+    raise ValueError(f"Unexpected game version format: {raw_version}")
 
 
 def build(tag, game_version=None, expected_build=None, *, output_root=ROOT, channel=None):
@@ -157,30 +204,31 @@ def build(tag, game_version=None, expected_build=None, *, output_root=ROOT, chan
         raise ValueError("Game build is unknown; check the configured channel")
     raw_version, build_number = version.split("_", 1)
     if game_version is None:
-        if len(raw_version) == 3 and raw_version.isdigit():
-            game_version = f"{raw_version[0]}.{int(raw_version[1])}.{int(raw_version[2])}"
-        elif len(raw_version) in (4, 5) and raw_version.isdigit():
-            game_version = f"{raw_version[0]}.{int(raw_version[1:3])}.{int(raw_version[3:])}"
-        else:
-            raise ValueError(f"Unexpected game version format: {raw_version}")
+        game_version = _resolve_game_version(raw_version)
     if expected_build is not None and expected_build not in (build_number, version):
         raise ValueError(f"Expected build {expected_build}, found {version}")
+
+    generators = {feature.generator for feature in catalog.features}
     dataforge = ROOT / "Data/Datacore/archive" / version
-    if any(feature.generator == "mission" for feature in catalog.features) and not (
-            dataforge / "libs/foundry/records").is_dir():
+    if "mission" in generators and not (dataforge / "libs/foundry/records").is_dir():
         raise FileNotFoundError(f"DataForge cache missing for {channel.value} {version}: {dataforge}")
+
     input_paths = [SOURCE_RELATIVE, TRANSLATION_RELATIVE]
-    if any(feature.generator == "location_names" for feature in catalog.features):
-        input_paths.append("tools/locations.txt")
+    if "location_names" in generators:
+        input_paths.append(LOCATIONS_RELATIVE)
     if parser.SPACING_FILE.exists():
-        input_paths.append("tools/leading_trailing_space_info.pkl")
-    inputs = {path: sha256((ROOT / path).read_bytes()) for path in input_paths}
-    original = parser.read_from_source_file(sectioned=False)
-    translated = parser.read_from_weblate_file()
-    base = ini_bytes(parser.build_game_data(translated, original))
+        input_paths.append(SPACING_RELATIVE)
+
+    # Read each input file once for both checksum recording and parsing.
+    raw_inputs = {path: (ROOT / path).read_bytes() for path in input_paths}
+    inputs = {path: sha256(data) for path, data in raw_inputs.items()}
+    original = read_ini_bytes(raw_inputs[SOURCE_RELATIVE], label="English source")
+    translated = parser.parse_weblate_bytes(raw_inputs[TRANSLATION_RELATIVE])
+    spacing = pickle.loads(raw_inputs[SPACING_RELATIVE]) if SPACING_RELATIVE in raw_inputs else {}
+    del raw_inputs
+
+    base = ini_bytes(parser.build_game_data(translated, original, spacing))
     parts = generate_features(catalog, GenerationContext(original, translated, dataforge))
-    if any(sha256((ROOT / path).read_bytes()) != digest for path, digest in inputs.items()):
-        raise ValueError("An input changed during generation; generate the candidate again")
     metadata = {
         "target_game_version": game_version, "game_channel": channel.value,
         "game_build": build_number, "data_version": version,

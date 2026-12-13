@@ -1,6 +1,6 @@
 """Generate feature suffixes independently of the base translation."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 from .features import Catalog, Feature, ini_bytes
@@ -22,6 +22,7 @@ class GenerationContext:
     translated: dict[str, str]
     dataforge_dir: Path | None = None
     locations_path: Path = LOCATION_FILENAME
+    _mission_state: dict = field(default_factory=dict, init=False, repr=False, compare=False)
 
 
 def _is_shipname(context: str) -> bool:
@@ -62,18 +63,28 @@ def _location_names(feature: Feature, context: GenerationContext):
 
 
 def _mission(feature: Feature, context: GenerationContext):
-    from .missions import build_mission_rewards
+    from .missions import build_mission_rewards, prepare_mission_data
 
     if context.dataforge_dir is None:
         raise ValueError(f"DataForge is required for feature {feature.id}")
     fields = list(dict.fromkeys(field for flag in feature.flags for field in FIELDS[flag]))
-    base = {key: context.translated.get(key) or value for key, value in context.original.items()}
+    base = context._mission_state.get("base")
+    if base is None:
+        base = {key: context.translated.get(key) or value for key, value in context.original.items()}
+        context._mission_state["base"] = base
+    prepared = context._mission_state.get("prepared")
+    if prepared is None:
+        prepared = prepare_mission_data(
+            context.dataforge_dir, base, english_ini=context.original,
+        )
+        context._mission_state["prepared"] = prepared
     return build_mission_rewards(
         context.dataforge_dir,
         base,
         mdf=fields,
         section_title=feature.name,
         english_ini=context.original,
+        prepared=prepared,
     )
 
 

@@ -69,6 +69,34 @@ class AggregatedVariantData:
     abandoned_cooldown: int | None = None
 
 
+@dataclass(frozen=True)
+class _ParsedMissionEntry:
+    """Pre-extracted fields for one pu_missions / legacy mission XML."""
+    key: str
+    engagement: str
+    flags: tuple[str, ...]
+    difficulty: str
+    rep_xp: int
+    spawns: spawns.SpawnBreakdown
+    turret_info: str | None
+
+
+@dataclass(frozen=True)
+class PreparedMissionData:
+    """Shared DataForge lookups and parsed mission records reused across mission features."""
+    contractgen_missions: dict
+    mission_blueprints: dict
+    mission_bp_chance: dict
+    mission_items: dict
+    calc_reward_titles: set[str]
+    pu_entries: tuple[_ParsedMissionEntry, ...]
+    legacy_entries: tuple[_ParsedMissionEntry, ...]
+    spawn_ambiguous_descs: set[str]
+    pu_title_to_descs: dict[str, set[str]]
+    pu_cargo_delivery_descs: set[str]
+    pu_title_xps: dict[str, list[int]]
+
+
 # ── Short aliases for commonly-accessed config ─────────────────────────────────
 
 _MH_EM = mxml._DEFAULT_MISSION_HEADER_EM_TAG
@@ -144,65 +172,117 @@ def _render_standings_lookups(
     return rank_out, track_out
 
 
-def _scan_pu_missions(
+def _extract_parsed_mission_entry(
+    root: ET.Element,
+    key: str,
+    reputation_lookup: dict[str, int],
+    breakdown: spawns.SpawnBreakdown | None = None,
+) -> _ParsedMissionEntry:
+    """Extract all enhancements_mission fields once so they can be formatted for any MDF."""
+    engagement = mxml.classify_mission_engagement(key)
+    flags = tuple(mxml.extract_mission_flags(root))
+    difficulty = mxml.extract_difficulty(root)
+    rep_xp = mxml.extract_mission_xp(root, reputation_lookup)
+    if breakdown is None:
+        breakdown = spawns.extract_spawn_counts(root)
+    turret_info = spawns.extract_turret_info(root)
+    return _ParsedMissionEntry(
+        key=key,
+        engagement=engagement,
+        flags=flags,
+        difficulty=difficulty,
+        rep_xp=rep_xp,
+        spawns=breakdown,
+        turret_info=turret_info,
+    )
+
+
+def _format_parsed_mission_entry(
+    entry: _ParsedMissionEntry,
+    show_fn,
+    ambiguous: bool,
+) -> str:
+    """Format a pre-extracted mission entry identically to mxml.enhancements_mission."""
+    lines: list[str] = []
+    if show_fn("engagement_type"):
+        lines.append(f"<EM4>전투 유형:</EM4> {entry.engagement}")
+    if show_fn("mission_type"):
+        lines.append(f"<EM4>미션 종류:</EM4> {', '.join(entry.flags) if entry.flags else '일반'}")
+    if show_fn("difficulty") and entry.difficulty:
+        lines.append(f"<EM4>난이도 (1-7):</EM4> {entry.difficulty}")
+    if show_fn("reputation") and entry.rep_xp > 0:
+        lines.append(f"<EM4>{_REP_LABEL}:</EM4> +{entry.rep_xp:,}")
+    if show_fn("spawns") or show_fn("ace"):
+        breakdown = (
+            {**entry.spawns, spawns.SPAWN_HOSTILE: {}}
+            if ambiguous
+            else entry.spawns
+        )
+        if show_fn("spawns"):
+            lines.extend(spawns.format_spawn_lines(breakdown))
+        if show_fn("ace") and breakdown.get(spawns.SPAWN_HOSTILE, {}).get("에이스 파일럿", 0):
+            lines.append("<EM4>에이스 파일럿:</EM4> 있음")
+    if show_fn("turrets") and entry.turret_info:
+        lines.append(f"<EM4>터렛:</EM4> {entry.turret_info}")
+    return "\\n".join(lines) if lines else ""
+
+
+def _scan_pu_missions_raw(
     pu_missions_dir: Path,
     records: Path,
     xml_path_index: dict,
-    base_ini: dict[str, str],
     reputation_lookup: dict[str, int],
-    show_fn,
-    mission_sep: str,
-) -> tuple[dict[str, str], set[str], dict[str, set[str]], set[str], dict[str, list[int]]]:
-    """Single pass over pu_missions XMLs (smart-citizen #165 & #522).
-
-    Collects description suffixes (suppressing inconsistent hostiles on shared
-    descriptions), title→desc mapping, cargo/delivery descs, and title→XP.
-    """
+) -> tuple[
+    list[tuple],
+    set[str],
+    dict[str, set[str]],
+    set[str],
+    dict[str, list[int]],
+]:
+    """Single loc-free pass over pu_missions XMLs (cached per DataForge build)."""
     pu_files: list[Path] = (
         X.index_rglob(xml_path_index, pu_missions_dir, records)
         if pu_missions_dir.exists()
         else []
     )
     desc_host_sigs: dict[str, set] = {}
-    entries: list[tuple[str, str, str | None]] = []
+    raw_entries: list[tuple] = []
     pu_title_to_descs: dict[str, set[str]] = {}
     pu_cargo_delivery_descs: set[str] = set()
     pu_title_xps: dict[str, list[int]] = {}
 
-    for xml_file in pu_files:
+    for xml_file, raw in X.iter_xml_bytes(pu_files):
+        if raw is None:
+            continue
         try:
-            root = X.parse_xml_file(xml_file)
-        except (ET.ParseError, OSError):
+            root = ET.fromstring(raw)
+        except ET.ParseError:
             continue
 
-        # #165: record hostile breakdown signature per description key
-        hostiles = None
         key = mxml.mission_loc_key(root)
         if key:
             try:
-                hostiles = spawns.extract_spawn_counts(root).get(spawns.SPAWN_HOSTILE, {})
+                breakdown = spawns.extract_spawn_counts(root)
+                hostiles = breakdown.get(spawns.SPAWN_HOSTILE, {})
                 desc_host_sigs.setdefault(key, set()).add(tuple(sorted(hostiles.items())))
             except Exception:
-                hostiles = None
+                breakdown = None
 
-            if key in base_ini and not (key.endswith(",P") and base_ini.get(key) is None):
-                try:
-                    plain = mxml.enhancements_mission(
-                        root, reputation_lookup, rep_xp_label=_REP_LABEL,
-                        show_fn=show_fn, spawn_ambiguous_keys=None,
-                    )
-                    without_hostiles = (
-                        mxml.enhancements_mission(
-                            root, reputation_lookup, rep_xp_label=_REP_LABEL,
-                            show_fn=show_fn, spawn_ambiguous_keys={key},
-                        )
-                        if hostiles is None or hostiles
-                        else None
-                    )
-                except Exception:
-                    pass
-                else:
-                    entries.append((key, plain, without_hostiles))
+            try:
+                entry = _extract_parsed_mission_entry(
+                    root, key, reputation_lookup, breakdown=breakdown,
+                )
+                raw_entries.append((
+                    entry.key,
+                    entry.engagement,
+                    entry.flags,
+                    entry.difficulty,
+                    entry.rep_xp,
+                    entry.spawns,
+                    entry.turret_info,
+                ))
+            except Exception:
+                pass
 
         title_attr = root.get("title", "")
         desc_attr = root.get("description", "")
@@ -231,17 +311,66 @@ def _scan_pu_missions(
             len(spawn_ambiguous_descs),
         )
 
-    out: dict[str, str] = {}
-    for key, plain, without_hostiles in entries:
-        block = (
-            without_hostiles
-            if without_hostiles is not None and key in spawn_ambiguous_descs
-            else plain
-        )
-        if block:
-            out[key] = mission_sep + block
+    return (
+        raw_entries,
+        spawn_ambiguous_descs,
+        pu_title_to_descs,
+        pu_cargo_delivery_descs,
+        pu_title_xps,
+    )
 
-    return out, spawn_ambiguous_descs, pu_title_to_descs, pu_cargo_delivery_descs, pu_title_xps
+
+def _filter_mission_entries(
+    raw_entries: list[tuple],
+    base_ini: dict[str, str],
+) -> tuple[_ParsedMissionEntry, ...]:
+    return tuple(
+        _ParsedMissionEntry(*row)
+        for row in raw_entries
+        if row[0] in base_ini and not (row[0].endswith(",P") and base_ini.get(row[0]) is None)
+    )
+
+
+def _scan_legacy_missions_raw(
+    records: Path,
+    xml_path_index: dict,
+    reputation_lookup: dict[str, int],
+) -> list[tuple]:
+    """Single loc-free pass over legacy mission entity XML directories."""
+    raw_entries: list[tuple] = []
+    for mission_dir in (
+        records / "entities" / "missions",
+        records / "entities" / "contracts",
+        records / "entities" / "jobterminal",
+    ):
+        if not mission_dir.exists():
+            continue
+        xml_files = X.index_rglob(xml_path_index, mission_dir, records)
+        for _xml_file, raw in X.iter_xml_bytes(xml_files):
+            if raw is None:
+                continue
+            try:
+                root = ET.fromstring(raw)
+            except ET.ParseError:
+                continue
+            key = X.loc_key(root)
+            if not key:
+                continue
+            try:
+                loc_key = mxml.mission_loc_key(root) or key
+                entry = _extract_parsed_mission_entry(root, loc_key, reputation_lookup)
+                raw_entries.append((
+                    key,
+                    entry.engagement,
+                    entry.flags,
+                    entry.difficulty,
+                    entry.rep_xp,
+                    entry.spawns,
+                    entry.turret_info,
+                ))
+            except Exception:
+                continue
+    return raw_entries
 
 
 # ────────────────────────────────────────────────────────────────────────────────
@@ -814,17 +943,17 @@ def _build_blueprint_body_parts(
 # Main entry point
 # ────────────────────────────────────────────────────────────────────────────────
 
-def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
-                          mdf: list[str] | None = None,
-                          section_title: str | None = None,
-                          english_ini: dict[str, str] | None = None) -> dict:
-    """Return {loc_key: suffix} patches for mission titles and descriptions.
+_PHASE5_FIELDS = frozenset({
+    "engagement_type", "mission_type", "difficulty", "reputation", "spawns", "ace", "turrets",
+})
 
-    Reads DataForge entity XMLs from *dataforge_dir*/libs/foundry/records/.
-    *base_ini* is the merged translation/fallback lookup (key → text).
-    *english_ini* is the optional English source lookup used for English-only
-    component tags (Size/Grade/Class/Item Type) and fallback resolution.
-    """
+
+def prepare_mission_data(
+    dataforge_dir: Path,
+    base_ini: dict[str, str],
+    english_ini: dict[str, str] | None = None,
+) -> PreparedMissionData:
+    """Load DataForge lookups and scan contractgen + mission XMLs once for reuse."""
     records = dataforge_dir / "libs" / "foundry" / "records"
     if not records.exists():
         raise FileNotFoundError(
@@ -832,9 +961,6 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
             f"Run get_datacore() first."
         )
 
-    if mdf is None:
-        mdf = ["blueprint_tag", "reputation", "blueprints"]
-    mdf_set = set(mdf)
     tag_loc = english_ini or base_ini
 
     # ── Phase 1: XML path index ────────────────────────────────────────────
@@ -848,7 +974,7 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
 
     # ── Phase 2: Lookups ───────────────────────────────────────────────────
     print("Building scitem lookups...")
-    mag_lookup, entity_names, entity_names_by_filename, entity_name_tags = \
+    _mag_lookup, entity_names, entity_names_by_filename, entity_name_tags = \
         ent.build_scitem_lookups(
             records / "entities" / "scitem", base_ini,
             xml_path_index=xml_path_index, records_dir=records,
@@ -906,10 +1032,77 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
             pool_names=pool_names, standings_lookup=standings_lookup,
             standing_track_lookup=standing_track_lookup,
             calculated_reward_titles=calc_reward_titles,
+            forge_dir=dataforge_dir,
         )
     logger.info("Processed %d contract generator mission titles", len(contractgen_missions))
 
-    # ── Phase 5: Single-pass pu_missions & legacy mission scanning ──────────
+    # ── Phase 5 scan: pu_missions & legacy mission directories ─────────────
+    pu_missions_dir = records / "missionbroker" / "pu_missions"
+    (
+        raw_pu_entries,
+        spawn_ambiguous_descs,
+        pu_title_to_descs,
+        pu_cargo_delivery_descs,
+        pu_title_xps,
+    ) = X.cached_lookup(
+        dataforge_dir, "pu_missions_facts",
+        lambda: _scan_pu_missions_raw(
+            pu_missions_dir, records, xml_path_index, reputation_lookup,
+        ),
+    )
+    pu_entries = _filter_mission_entries(raw_pu_entries, base_ini)
+    raw_legacy_entries = X.cached_lookup(
+        dataforge_dir, "legacy_missions_facts",
+        lambda: _scan_legacy_missions_raw(records, xml_path_index, reputation_lookup),
+    )
+    legacy_entries = _filter_mission_entries(raw_legacy_entries, base_ini)
+
+    return PreparedMissionData(
+        contractgen_missions=contractgen_missions,
+        mission_blueprints=mission_blueprints,
+        mission_bp_chance=mission_bp_chance,
+        mission_items=mission_items,
+        calc_reward_titles=calc_reward_titles,
+        pu_entries=pu_entries,
+        legacy_entries=legacy_entries,
+        spawn_ambiguous_descs=spawn_ambiguous_descs,
+        pu_title_to_descs=pu_title_to_descs,
+        pu_cargo_delivery_descs=pu_cargo_delivery_descs,
+        pu_title_xps=pu_title_xps,
+    )
+
+
+def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
+                          mdf: list[str] | None = None,
+                          section_title: str | None = None,
+                          english_ini: dict[str, str] | None = None,
+                          prepared: PreparedMissionData | None = None) -> dict:
+    """Return {loc_key: suffix} patches for mission titles and descriptions.
+
+    Reads DataForge entity XMLs from *dataforge_dir*/libs/foundry/records/.
+    *base_ini* is the merged translation/fallback lookup (key → text).
+    *english_ini* is the optional English source lookup used for English-only
+    component tags (Size/Grade/Class/Item Type) and fallback resolution.
+    Pass *prepared* from :func:`prepare_mission_data` to reuse parsed XML data
+    across multiple independent mission features in one run.
+    """
+    if mdf is None:
+        mdf = ["blueprint_tag", "reputation", "blueprints"]
+    mdf_set = set(mdf)
+
+    if prepared is None:
+        prepared = prepare_mission_data(dataforge_dir, base_ini, english_ini=english_ini)
+
+    contractgen_missions = prepared.contractgen_missions
+    mission_blueprints = prepared.mission_blueprints
+    mission_items = prepared.mission_items
+    calc_reward_titles = prepared.calc_reward_titles
+    spawn_ambiguous_descs = prepared.spawn_ambiguous_descs
+    pu_title_to_descs = prepared.pu_title_to_descs
+    pu_cargo_delivery_descs = prepared.pu_cargo_delivery_descs
+    pu_title_xps = prepared.pu_title_xps
+
+    # ── Phase 5: Render pre-parsed pu_missions & legacy mission entries ────
     print("Generating mission reward enhancements...")
     out: dict[str, str] = {}
 
@@ -919,35 +1112,19 @@ def build_mission_rewards(dataforge_dir: Path, base_ini: dict,
     heading = section_title or _HDR_DETAILS
     mission_sep = f"\\n\\n<{_MH_EM}>{heading}</{_MH_EM}>\\n"
 
-    pu_missions_dir = records / "missionbroker" / "pu_missions"
-    (
-        pu_out,
-        spawn_ambiguous_descs,
-        pu_title_to_descs,
-        pu_cargo_delivery_descs,
-        pu_title_xps,
-    ) = _scan_pu_missions(
-        pu_missions_dir, records, xml_path_index, base_ini,
-        reputation_lookup, _show, mission_sep,
-    )
-    out.update(pu_out)
-
-    for mission_dir in [
-        records / "entities" / "missions",
-        records / "entities" / "contracts",
-        records / "entities" / "jobterminal",
-    ]:
-        if mission_dir.exists():
-            phase5_out = ent.scan_entity_dir(
-                mission_dir,
-                lambda root: mxml.enhancements_mission(
-                    root, reputation_lookup, rep_xp_label=_REP_LABEL,
-                    show_fn=_show, spawn_ambiguous_keys=spawn_ambiguous_descs,
-                ),
-                loc=base_ini, separator=mission_sep, capture_all=True, append_only=True,
-                xml_path_index=xml_path_index, records_dir=records,
+    if mdf_set & _PHASE5_FIELDS:
+        for entry in prepared.pu_entries:
+            block = _format_parsed_mission_entry(
+                entry, _show, entry.key in spawn_ambiguous_descs,
             )
-            out.update(phase5_out)
+            if block:
+                out[entry.key] = mission_sep + block
+        for entry in prepared.legacy_entries:
+            block = _format_parsed_mission_entry(
+                entry, _show, entry.key in spawn_ambiguous_descs,
+            )
+            if block:
+                out[entry.key] = mission_sep + block
 
     logger.info("Finished missions scan (%d entries)", len(out))
 

@@ -446,6 +446,23 @@ class FeatureGenerationTest(unittest.TestCase):
             self.assertIn("- 보상 방어구", item_out["m_probe_desc"])
             self.assertIn("- 보상 방어구", item_out["m_sub_desc"])
 
+            # Shared preparation via generate_features produces identical output in one scan
+            catalog = Catalog.from_dict({
+                "schema_version": 2,
+                "default_selection": ["rep", "detail", "item_reward"],
+                "variants": [
+                    {"id": "rep", "name": "평판", "description": "", "prior": 20, "generator": "mission", "flags": ["rep"]},
+                    {"id": "detail", "name": "미션 상세 정보", "description": "", "prior": 40, "generator": "mission", "flags": ["detail"]},
+                    {"id": "item_reward", "name": "아이템 보상", "description": "", "prior": 45, "generator": "mission", "flags": ["item_reward"]},
+                ],
+            })
+            ctx = GenerationContext(base_ini, base_ini, dataforge_dir=df)
+            generated = generate_features(catalog, ctx)
+            self.assertEqual(read_ini_bytes(generated["rep"], allow_empty=True), rep_out)
+            self.assertEqual(read_ini_bytes(generated["detail"], allow_empty=True), detail_out)
+            self.assertEqual(read_ini_bytes(generated["item_reward"], allow_empty=True), item_out)
+            self.assertIn("prepared", ctx._mission_state)
+
 
 if __name__ == "__main__":
     unittest.main()

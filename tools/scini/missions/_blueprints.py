@@ -8,7 +8,7 @@ from pathlib import Path
 from lxml import etree as ET
 
 from ._xml_utils import (
-    cached_lookup, is_sentinel_loc_ref, parse_xml_file, poly_type, resolve_loc_key,
+    cached_lookup, is_sentinel_loc_ref, iter_xml_bytes, poly_type, resolve_loc_key,
 )
 
 logger = logging.getLogger(__name__)
@@ -76,10 +76,12 @@ def blueprint_pool_facts(pool_dir: Path, bp_dir: Path) -> list:
     ``(bp_uuid, entity_class, entity_stem_lower, bp_display_name, filename_fallback)``.
     """
     bp_facts: dict[str, tuple[str, str, str, str, str]] = {}
-    for bp_xml in sorted(bp_dir.rglob("*.xml")):
+    for bp_xml, raw in iter_xml_bytes(sorted(bp_dir.rglob("*.xml"))):
+        if raw is None:
+            continue
         try:
-            bp_root = parse_xml_file(bp_xml)
-        except (ET.ParseError, OSError):
+            bp_root = ET.fromstring(raw)
+        except ET.ParseError:
             continue
         bp_ref = bp_root.get("__ref", "")
         if not bp_ref:
@@ -102,10 +104,12 @@ def blueprint_pool_facts(pool_dir: Path, bp_dir: Path) -> list:
         )
 
     pools: list[tuple[str, str, list[tuple[str, str, str, str, str]]]] = []
-    for pool_xml in sorted(pool_dir.rglob("*.xml")):
+    for pool_xml, raw in iter_xml_bytes(sorted(pool_dir.rglob("*.xml"))):
+        if raw is None:
+            continue
         try:
-            root = parse_xml_file(pool_xml)
-        except (ET.ParseError, OSError):
+            root = ET.fromstring(raw)
+        except ET.ParseError:
             continue
         pool_uuid = root.get("__ref", "")
         if not pool_uuid:

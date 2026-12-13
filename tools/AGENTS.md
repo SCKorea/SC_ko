@@ -64,8 +64,8 @@ Default selection is `["bp", "rep", "cd", "ship_en", "location_en"]`. `[]` produ
 
 Adapted from `tools/external/smart-citizen/scripts/generate_enhancements_ini.py` (synced against `smart-citizen` v3.0.1 / `0d619d18`) while producing append-only suffixes scoped strictly to each feature's requested fields:
 
-- Entry point: `missions.build_mission_rewards(dataforge_dir, base_ini, mdf=None, section_title=None, english_ini=None) -> dict[str, str]`.
-- **Loc-free XML fact caching** (`_xml_utils.py` `_LOOKUP_VERSIONS`): `scitem_lookups` (`v10`), `blueprint_pools` (`v13`), and `standings` (`v3`) cache raw XML facts under `Data/Datacore/archive/<version>/.lookups/` and resolve localized text/tags from `base_ini`/`english_ini` on each run so Weblate translation updates take effect immediately without stale pickles.
+- Entry point: `missions.build_mission_rewards(dataforge_dir, base_ini, mdf=None, section_title=None, english_ini=None, prepared=None) -> dict[str, str]`; `feature_generators.generate_features()` calls `missions.prepare_mission_data()` once per run and reuses the shared `PreparedMissionData` across all `mission` features.
+- **Loc-free XML fact caching** (`_xml_utils.py` `_LOOKUP_VERSIONS`): `scitem_lookups` (`v10`), `blueprint_pools` (`v13`), `standings` (`v3`), `contractgen_facts` (`v1`), `pu_missions_facts` (`v1`), and `legacy_missions_facts` (`v1`) cache raw XML facts under `Data/Datacore/archive/<version>/.lookups/` and resolve localized text/tags from `base_ini`/`english_ini` on each run so Weblate translation updates take effect immediately without stale pickles.
 - **`bp` (`_blueprints.py`, `_entities.py`, `_contracts.py`, `_builder.py`)**:
   - `[BP]` title tag requires all variants to carry blueprints, every BP variant to have `bp_chance >= 1.0`, and no surviving BP-less `pu_missions` cargo/delivery descriptions; otherwise emits `[BP?]` when any variant awards blueprints.
   - Partial-BP chance headers and `? = ...` footnotes handle 0, 1, or multiple variant names.

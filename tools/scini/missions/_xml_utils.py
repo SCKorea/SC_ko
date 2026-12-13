@@ -4,6 +4,7 @@ import logging
 import pickle
 import re
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from lxml import etree as ET
@@ -22,6 +23,9 @@ _LOOKUP_VERSIONS: dict[str, str] = {
     "standings": "v3",
     "reputation": "v1",
     "xml_path_index": "v1",
+    "contractgen_facts": "v1",
+    "pu_missions_facts": "v1",
+    "legacy_missions_facts": "v1",
 }
 
 
@@ -99,6 +103,36 @@ def poly_type(elem: ET.Element) -> str:
 def parse_xml_file(xml_file: Path) -> ET.Element:
     """Parse an XML file in a single read (faster than ET.parse on Windows/WSL)."""
     return ET.fromstring(xml_file.read_bytes())
+
+
+def iter_xml_bytes(xml_files, max_workers: int = 8):
+    """Yield ``(Path, bytes | None)`` in deterministic input order using threaded I/O.
+
+    Overlapping file reads in a bounded thread pool hides per-file open latency
+    on WSL drvfs mounts while keeping all XML parsing on the calling thread.
+    """
+    paths = list(xml_files)
+    if not paths:
+        return
+    if len(paths) < 32 or max_workers <= 1:
+        for path in paths:
+            try:
+                yield path, path.read_bytes()
+            except OSError:
+                yield path, None
+        return
+
+    def _read_one(path: Path) -> tuple[Path, bytes | None]:
+        try:
+            return path, path.read_bytes()
+        except OSError:
+            return path, None
+
+    chunk_size = 256
+    with ThreadPoolExecutor(max_workers=min(max_workers, len(paths))) as executor:
+        for start in range(0, len(paths), chunk_size):
+            batch = paths[start:start + chunk_size]
+            yield from executor.map(_read_one, batch)
 
 
 def resolve_loc_key(loc: dict[str, str] | None, key: str | None) -> str:

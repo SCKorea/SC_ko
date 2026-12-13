@@ -10,7 +10,7 @@ from lxml import etree as ET
 from . import _xml_utils as X
 from ._xml_utils import (
     cached_lookup, index_rglob, humanize_key, synthesize_description,
-    append_enhancements, is_sentinel_loc_ref, parse_xml_file, resolve_loc_key,
+    append_enhancements, is_sentinel_loc_ref, iter_xml_bytes, resolve_loc_key,
 )
 
 logger = logging.getLogger(__name__)
@@ -179,10 +179,12 @@ def scitem_facts(
         else scitem_dir.rglob("*.xml")
     )
 
-    for xml_file in xml_files:
+    for xml_file, raw in iter_xml_bytes(xml_files):
+        if raw is None:
+            continue
         try:
-            root = parse_xml_file(xml_file)
-        except (ET.ParseError, OSError):
+            root = ET.fromstring(raw)
+        except ET.ParseError:
             continue
 
         ref = root.get("__ref") or ""
