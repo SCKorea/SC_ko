@@ -1,5 +1,49 @@
 #!/usr/bin/env python3
-"""Verify a base-and-suffix release candidate without publishing it."""
+"""Verify a staged or promoted base-and-suffix release candidate.
+
+Goal:
+    Validate that every metadata file, base translation, independent feature
+    suffix file, GitHub Release attachment (`.ini` or `.zip`), and recorded
+    input checksum in a release candidate is intact, canonical, complete, and
+    ready for publication or local composition.
+
+Behavior:
+    - Reads and validates `release/variants.json` (schema 2) and
+      `release/build-manifest.json`, ensuring manifest and catalog assets in
+      `release/assets/` match byte-for-byte.
+    - Verifies `release/base/global.ini` and every `release/features/<id>.ini`
+      for strict UTF-8 INI syntax, canonical UTF-8 BOM + LF bytes, entry count,
+      and SHA-256 digest.
+    - Verifies every attachment in `release/assets/` against `asset_sha256`
+      (or `sha256` for direct INIs) and confirms the direct INI or sole inner
+      INI of a `.zip` asset matches its generated local INI byte-for-byte.
+    - Rejects stale or missing feature files in `release/features/` and stale
+      or missing `sc-ko-<tag>-*` files in `release/assets/`, and checks that
+      `Data/Localization/korean_(south_korea)/global.ini` matches `release/base/global.ini`.
+    - Validates all recorded `inputs` paths and SHA-256 digests against
+      `--input-root` and verifies base keys match `Data/Localization/english/global.ini`
+      (when `check_inputs=True`, the CLI default).
+    - Confirms every feature suffix only references known base keys and validates
+      empty (`()`), default (`default_selection`), and all-feature selections,
+      printing priority-tie warnings when not quiet.
+    - Read-only: modifies no files and performs no network or Git operations.
+
+Parameters (CLI):
+    --root <PATH> (optional, default: repository root):
+        Candidate root containing `release/` and
+        `Data/Localization/korean_(south_korea)/global.ini`.
+    --input-root <PATH> (optional, default: same as `--root`):
+        Repository root holding the original input files recorded in
+        `manifest["inputs"]`. Pass this when verifying an isolated candidate
+        built with `make_release.py --output-root <PATH>`.
+
+Examples:
+    # Verify the release candidate in this repository (from NEWTRY/tools):
+    python verify_release.py
+
+    # Verify an isolated candidate against this repository's inputs:
+    python verify_release.py --root /tmp/sc-ko-candidate --input-root ..
+"""
 
 import argparse
 from pathlib import Path, PurePosixPath
@@ -104,7 +148,10 @@ def verify(root=ROOT, *, input_root=None, check_inputs=True, quiet=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--root", type=Path, default=ROOT, help="Candidate root")
     parser.add_argument("--input-root", type=Path, help="Original input repository for an isolated candidate")
     args = parser.parse_args()

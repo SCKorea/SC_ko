@@ -1,5 +1,62 @@
 #!/usr/bin/env python3
-"""Build and verify one base translation and catalog-driven suffix assets."""
+"""Build, stage, verify, and promote a Star Citizen Korean release candidate.
+
+Goal:
+    Generate one canonical feature-free base translation (`global.ini`) plus
+    all catalog-driven independent feature suffix files (`release/features/<id>.ini`),
+    package GitHub Release attachment candidates (including a deterministic
+    `sc-ko-<tag>-base.zip`), and verify the complete staging tree before
+    promoting it into the target root.
+
+Behavior:
+    - Validates the new release tag (rejecting tags that already exist in Git)
+      and the schema-2 catalog at `release/variants.json`.
+    - Reads the installed game version/build for the selected channel and
+      verifies the local DataForge cache when catalog features require it
+      (`mission`, `component_labels`).
+    - Reads each input file (`Data/Localization/english/global.ini`,
+      `Weblate/ko/global.ini`, optional `tools/locations.txt` and
+      `tools/leading_trailing_space_info.pkl`) once to record SHA-256 checksums
+      and parse source/translation data.
+    - Builds the base translation and generates all independent suffix files,
+      writes all outputs plus `build-manifest.json` and a release-notes draft
+      into an isolated temporary staging directory, and runs `verify_release.verify`
+      against staging (re-checking input hashes and canonical/asset integrity).
+    - Atomically swaps staged outputs into `release/` and
+      `Data/Localization/korean_(south_korea)/global.ini`, preserving any
+      replaced outputs under `release/local/backups/` and restoring them on error.
+    - Strictly local: never creates/pushes Git tags, contacts Weblate/GitHub,
+      or modifies the game installation directory.
+
+Parameters (CLI):
+    --tag <TAG> (required):
+        New single release tag (matching `[A-Za-z0-9][A-Za-z0-9._-]*`).
+        Must not already exist in the repository's Git tags.
+    --game-version <MAJOR.MINOR.PATCH> (optional):
+        Target Star Citizen version recorded in metadata and release notes
+        (e.g. `5.0.0`, `4.10.3`). When omitted, parsed automatically from
+        the installed channel's `data_version` prefix.
+    --expected-build <BUILD> (optional):
+        Guard value checked against the detected game build. Accepts either
+        the build number alone (`13416434`) or the full `version_build`
+        string (`500_13416434`).
+    --channel <CHANNEL> (optional):
+        Override the game channel (`LIVE`, `PTU`, `EPTU`, `TECH-PREVIEW`,
+        `HOTFIX`) for this invocation without editing `tools/sc_config.py`.
+    --output-root <PATH> (optional, default: repository root):
+        Destination root where `release/` and `Data/Localization/...` outputs
+        are promoted. Inputs are still read from this repository.
+
+Examples:
+    # Run from NEWTRY/tools inside WSL with ../.venv activated:
+    python make_release.py --tag 0.70.0 --game-version 5.0.0 --expected-build 500_13416434
+
+    # Override channel temporarily without changing tools/sc_config.py:
+    python make_release.py --tag 0.70.0 --channel LIVE --expected-build 13416434
+
+    # Build an isolated release candidate into a separate directory:
+    python make_release.py --tag 0.70.0-rc1 --output-root /tmp/sc-ko-candidate
+"""
 
 import argparse
 from pathlib import Path
@@ -237,7 +294,10 @@ def build(tag, game_version=None, expected_build=None, *, output_root=ROOT, chan
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+    parser = argparse.ArgumentParser(
+        description=__doc__,
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
     parser.add_argument("--tag", required=True, help="New single release tag")
     parser.add_argument("--game-version", help="Target game version major.minor.patch")
     parser.add_argument("--expected-build", help="Require the build number or complete version_build")

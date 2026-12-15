@@ -25,7 +25,7 @@
    ```
 4. **로컬 경로·채널 설정 확인**:
    - 게임 설치 경로: `tools/scini/getter.py`의 `SC_PATH` (기본값 `/mnt/c/Games/StarCitizen`)
-   - 작업 채널·옵션: `tools/sc_config.py` (`.gitignore` 대상)
+   - 작업 채널·옵션: `tools/sc_config.py` (기본값은 Git 추적 유지; 로컬 변경을 커밋에서 제외하려면 `git update-index --skip-worktree tools/sc_config.py` 설정)
      - `SC_CHANNEL`: 대상 게임 채널 (`SC_Channel.LIVE`, `PTU`, `EPTU`, `TECHPREVIEW`, `HOTFIX`)
      - `USE_AUTOCOMMIT`: `True`이면 `update_src.py`가 upstream fast-forward 후 변경된 생성 원문만 자동 커밋·push합니다. `False`이면 로컬 파일만 갱신하며 Git 반영은 직접 수행합니다.
      - `SKIP_DATACORE`: `False`이면 미션 부가기능 생성용 DataForge XML도 함께 추출·캐시합니다.

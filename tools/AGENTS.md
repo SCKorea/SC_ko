@@ -13,7 +13,7 @@ source ../.venv/bin/activate
 
 For a fresh setup, create `NEWTRY/.venv` from `NEWTRY` (`python3 -m venv .venv`), activate it, and install `tools/requirements.txt` (`GitPython`, `requests`, `lxml`). Do not assume `tools/venv` exists.
 
-- `tools/sc_config.py` (git-ignored) owns `SC_CHANNEL`, `USE_AUTOCOMMIT`, and `SKIP_DATACORE`. Preserve the user's local values; do not edit it to make a check pass. Use `make_release.py --channel <CHANNEL>` to override the channel for a single invocation.
+- `tools/sc_config.py` (tracked default; use `git update-index --skip-worktree tools/sc_config.py` locally to keep personal edits uncommitted) owns `SC_CHANNEL`, `USE_AUTOCOMMIT`, and `SKIP_DATACORE`. Preserve the user's local values; do not edit it to make a check pass. Use `make_release.py --channel <CHANNEL>` to override the channel for a single invocation.
 - `tools/scini/getter.py` owns `SC_PATH` (default `/mnt/c/Games/StarCitizen`), `SC_Channel`, `STARBREAKER_BIN` (`tools/StarBreaker/target/release/starbreaker`), and `DATAFORGE_KEEP_SUBPATHS`.
 - **Data boundary**: Do not open or dump raw game/translation INIs (`Data/Localization/*`, `Weblate/*`, `release/base/*`, `release/features/*`), DataForge XML trees, archives, or pickle caches into the agent context. Inspect code, small synthetic fixtures, metadata (`variants.json`, `build-manifest.json`), counts, and hashes. Authorized generation/verification scripts may process the real data without printing its text.
 - **Secrets & ignored paths**: Do not read or print `tools/.weblate_token`, GitHub credentials, certificates, or login data. Do not commit local caches, tokens, `tools/sc_config.py`, `tools/external/`, `release/assets/`, or `release/local/`.
@@ -138,7 +138,7 @@ NEWTRY/
   release/local/                                    # ignored local compositions & backups
   tools/
     AGENTS.md                                       # this file
-    sc_config.py                                    # ignored local channel/autocommit/datacore config
+    sc_config.py                                    # tracked default channel/autocommit/datacore config (skip-worktree locally)
     update_src.py, make_sections.py, merge_sections.py
     make_release.py, verify_release.py, compose_release.py
     scini/                                          # getter, parser, checker, features, feature_generators, missions/
