@@ -1,0 +1,139 @@
+name: Draft Release Assets
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - 'release/build-manifest.json'
+      - 'release/variants.json'
+      - 'release/base/**'
+      - 'release/features/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: draft-release
+  cancel-in-progress: false
+
+jobs:
+  upload-draft-release:
+    name: Prepare and upload draft release assets
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Reconstruct and verify release assets
+        run: python tools/prepare_release_assets.py --json-out release/assets/release-meta.json
+
+      - name: Create or update draft release and upload assets
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const path = require('path');
+
+            const meta = JSON.parse(fs.readFileSync('release/assets/release-meta.json', 'utf8'));
+            const notes = fs.readFileSync(meta.notes_path, 'utf8');
+            const { owner, repo } = context.repo;
+
+            const releases = await github.paginate(github.rest.repos.listReleases, {
+              owner,
+              repo,
+              per_page: 100,
+            });
+
+            const published = releases.find((r) => r.tag_name === meta.tag && !r.draft);
+            if (published) {
+              core.notice(`Release ${meta.tag} is already published; skipping draft upload to avoid overwriting.`);
+              await core.summary
+                .addHeading(`Draft release skipped (${meta.tag})`)
+                .addRaw(`Published release \`${meta.tag}\` already exists at ${published.html_url}.`)
+                .write();
+              return;
+            }
+
+            let release = releases.find((r) => r.tag_name === meta.tag && r.draft);
+            let action = 'created';
+
+            if (release) {
+              action = 'updated';
+              const body = release.body && release.body.trim().length > 0 ? release.body : notes;
+              const updated = await github.rest.repos.updateRelease({
+                owner,
+                repo,
+                release_id: release.id,
+                tag_name: meta.tag,
+                target_commitish: context.sha,
+                name: meta.name,
+                body,
+                draft: true,
+                prerelease: meta.prerelease,
+              });
+              release = updated.data;
+
+              for (const existingAsset of release.assets || []) {
+                await github.rest.repos.deleteReleaseAsset({
+                  owner,
+                  repo,
+                  asset_id: existingAsset.id,
+                });
+              }
+            } else {
+              const created = await github.rest.repos.createRelease({
+                owner,
+                repo,
+                tag_name: meta.tag,
+                target_commitish: context.sha,
+                name: meta.name,
+                body: notes,
+                draft: true,
+                prerelease: meta.prerelease,
+              });
+              release = created.data;
+            }
+
+            const contentTypeFor = (filename) => {
+              if (filename.endsWith('.zip')) return 'application/zip';
+              if (filename.endsWith('.json')) return 'application/json';
+              return 'text/plain; charset=utf-8';
+            };
+
+            const uploadedNames = [];
+            for (const assetPath of meta.assets) {
+              const assetName = path.basename(assetPath);
+              const data = fs.readFileSync(assetPath);
+              await github.rest.repos.uploadReleaseAsset({
+                owner,
+                repo,
+                release_id: release.id,
+                name: assetName,
+                data,
+                headers: {
+                  'content-type': contentTypeFor(assetName),
+                  'content-length': data.length,
+                },
+              });
+              uploadedNames.push(assetName);
+              core.info(`Uploaded ${assetName} (${data.length} bytes)`);
+            }
+
+            await core.summary
+              .addHeading(`Draft release ${action}: ${meta.name}`)
+              .addList([
+                `Tag: \`${meta.tag}\``,
+                `Prerelease: \`${meta.prerelease}\``,
+                `Commit: \`${context.sha}\``,
+                `URL: ${release.html_url}`,
+              ])
+              .addHeading('Uploaded assets', 3)
+              .addList(uploadedNames.map((n) => `\`${n}\``))
+              .write();

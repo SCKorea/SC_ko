@@ -115,13 +115,14 @@ python -m unittest discover -s tests -v
 
 ## 5. GitHub Release 발행
 
-생성 스크립트는 Git 태그 생성·push나 원격 Release 발행을 자동으로 수행하지 않습니다.
+생성 스크립트는 Git 태그 생성·push나 원격 Release 발행을 자동으로 수행하지 않습니다. 대신 검증된 `release/` 산출물을 `master` 브랜치에 커밋·push하면 GitHub Actions(`.github/workflows/draft-release.yml`)가 자동으로 **Draft Release**를 생성·갱신하고 첨부 파일을 업로드합니다.
 
-1. `release/assets/sc-ko-<tag>-release-notes.md` 초안을 실제 번역 변경 내용으로 정리합니다.
-2. 검증된 산출물(`release/variants.json`, `release/base/global.ini`, `release/features/*.ini`, `release/build-manifest.json`, `Data/Localization/korean_(south_korea)/global.ini`)을 검토·커밋하고 해당 커밋에 `<tag>`를 붙여 push합니다.
-3. **호환 패처가 먼저 배포된 상태인지 확인**한 뒤, 같은 검증 후보의 아래 파일을 **단일 GitHub Release**에 모두 첨부해 공개합니다.
+1. 검증된 산출물(`release/variants.json`, `release/base/global.ini`, `release/features/*.ini`, `release/build-manifest.json`, `Data/Localization/korean_(south_korea)/global.ini`)을 검토·커밋하고 `master`에 push합니다.
+2. GitHub Actions가 `tools/prepare_release_assets.py`로 `release/assets/`를 재구성·검증한 뒤, `<tag> (for <target_game_version>-<game_channel>)` 형식의 Draft Release(`LIVE` 외 채널은 `prerelease: true`)에 아래 파일을 자동 첨부합니다.
    - `sc-ko-<tag>-base.zip` (`global.ini` 1개를 담은 재현 가능한 ZIP)
    - `sc-ko-<tag>-<id>.ini` (카탈로그의 모든 부가기능 파일)
    - `sc-ko-<tag>-variants.json`
    - `sc-ko-<tag>-build-manifest.json`
+   - 같은 `<tag>`의 Draft Release가 이미 있으면 기존 첨부 파일을 교체하고 본문이 이미 수정되어 있는 경우 유지합니다. 이미 발행(published)된 `<tag>`는 덮어쓰지 않고 건너뜁니다.
+3. **호환 패처가 먼저 배포된 상태인지 확인**한 뒤, GitHub에서 생성된 Draft Release의 본문(`## 번역 변경` 등)을 정리하고 공개(Publish)합니다. (필요 시 Actions 탭에서 `workflow_dispatch`로 수동 재실행할 수 있습니다.)
 4. 이미 발행된 이전 태그나 첨부 파일은 덮어쓰지 않습니다.
