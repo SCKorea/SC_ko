@@ -38,32 +38,30 @@
 
   
 ### STEP 4 - 프로그램 초기 설정
-![프로그램 표시 언어 선택](https://github.com/user-attachments/assets/a68fc190-a3e3-47e6-a78d-631c85fed714)  
+![프로그램 표시 언어 선택](https://github.com/user-attachments/assets/011fb48d-0ed5-44ba-9b83-4a5aaccc24ed)  
 **4-1.** 처음 실행 시 프로그램이 표시할 언어를 선택합니다. `한국어`를 선택한 뒤 아래 `다음` 버튼을 눌러주십시오.  
   
-![패치 언어 선택](https://github.com/user-attachments/assets/ed6e8d54-6983-49fb-ae37-40d3697d9838)  
+![패치 언어 선택](https://github.com/user-attachments/assets/4a7f9f5b-b88c-4edd-9fcb-818ed87233e7)  
 **4-2.** 게임에 적용할 패치 언어를 선택합니다. `한국어`가 선택되어 있는지 확인한 뒤 아래 `선택` 버튼을 누릅니다.  
   
 ### STEP 5 - 유저 한국어 패치 설치와 적용  
-![메인 화면 - 패치 설치](https://github.com/user-attachments/assets/d9802661-8823-48e3-bad0-b130c32c2d4f)  
+![메인 화면 - 패치 설치](https://github.com/user-attachments/assets/8529ec4b-8b23-4ea3-800e-728cc85ec33a)  
 **5-1.** 왼편의 `패치 설치` 버튼을 누릅니다. (설치 전 실행 중인 스타 시티즌 게임은 꼭 종료해 주십시오.)  
   
-![게임 폴더 선택 - 경로 미지정](https://github.com/user-attachments/assets/7c5dfe76-62ad-42ed-bb31-5f61577d5848)  
+![게임 폴더 선택 - 경로 미지정](https://github.com/user-attachments/assets/0b1bab3f-05ac-4156-ac5b-b946ec4125fe)  
 **5-2.** `01` 단계에서 위 이미지처럼 `변경 버튼을 눌러 경로를 선택해주세요.` 메시지가 표시된다면 오른쪽의 `변경` 버튼을 누릅니다. 폴더 선택 창이 열리면 스타 시티즌이 설치된 `StarCitizen` 폴더(예: `C:\Program Files\Roberts Space Industries\StarCitizen`)를 찾아 선택한 뒤 `폴더 선택`을 누릅니다. 이미 올바른 경로가 등록되어 있다면 **5-3**으로 넘어갑니다.  
   
-![게임 폴더 선택 - 경로 지정 완료](https://github.com/user-attachments/assets/b93b097e-9812-429f-9639-7bf6c910f4ee)  
+![게임 폴더 선택 - 경로 지정 완료](https://github.com/user-attachments/assets/428a9ba4-2b64-4660-b16e-8e69aef97b74)  
 **5-3.** 게임 폴더가 올바르게 설정되면 우측 하단의 `다음` 버튼이 활성화됩니다. 경로를 확인한 뒤 `다음`을 눌러주십시오.  
   
-![설치할 게임 채널 선택](https://github.com/user-attachments/assets/34507115-712e-4498-87ce-3b2802b059a6)  
+![설치할 게임 채널 선택](https://github.com/user-attachments/assets/68f8fea2-47ed-469c-b7af-b00fe865bb41)  
 **5-4.** `02` 단계에서 한국어 패치를 적용할 스타 시티즌 설치 채널(`LIVE`, `PTU` 등)을 선택한 뒤 `다음`을 눌러주십시오. 설치된 채널이 목록에 바로 보이지 않으면 `새로고침` 버튼을 눌러 다시 확인할 수 있습니다.  
   
-![패치 버전 선택](https://github.com/user-attachments/assets/c8e99309-9b3d-4213-82b6-6063889a8d0b)  
+![패치 버전 선택](https://github.com/user-attachments/assets/d7d67092-5bd0-4d9b-ad2b-98f02d4aa95f)  
 **5-5.** `03` 단계에서 `버전 갱신` 버튼 왼쪽의 콤보 박스를 클릭해 설치할 패치 버전을 선택할 수 있습니다. 선택한 게임 채널과 현재 설치된 게임 버전을 지원하는 패치인지 확인한 뒤 `다음`을 눌러주십시오.  
-```
-0.70.0 (for 5.0.0-PTU)와 같이 PTU가 적힌 버전은 PTU 채널용 패치이므로 LIVE 채널과 호환되지 않을 수 있습니다. 설치 전 대상 채널과 게임 버전을 확인해 주십시오.
-```  
+
   
-![번역 부가기능 선택](https://github.com/user-attachments/assets/7eb2b8e6-6bd8-490d-ab9e-1e1d5eed10b5)  
+![번역 부가기능 선택](https://github.com/user-attachments/assets/17ab768b-8284-4f91-a592-be9abd26eede)  
 **5-6.** `04` 단계에서 기본 번역에 함께 적용할 번역 부가기능을 선택한 뒤 우측 하단의 `설치` 버튼을 눌러주십시오. 목록을 스크롤하여 원하는 항목을 자유롭게 켜거나 끌 수 있습니다.  
 - **기본 선택 항목**: `청사진`, `평판`, `쿨다운`, `함선 영문 이름`, `지명 영문 이름`
 - **추가 선택 항목**: `미션 상세 정보`(실험기능), `아이템 보상`, `부품`
@@ -73,12 +71,12 @@
 - 구버전 릴리즈를 선택한 경우에는 독립 부가기능 선택 대신 해당 릴리즈의 기존 번역 팩을 선택·설치합니다.
 ```  
   
-![패치 설치 진행](https://github.com/user-attachments/assets/a6cfb478-616c-46b1-815b-f57c91fde2a8)  
+![패치 설치 진행](https://github.com/user-attachments/assets/20cc385b-0dec-4144-b609-3db3d28177af)  
 **5-7.** 선택한 패치와 부가기능 파일을 내려받아 합성·설치하는 중입니다. 설치가 끝날 때까지 프로그램을 종료하지 마십시오. (다운로드 중에는 좌측 하단의 `취소` 버튼으로 설치를 중단할 수 있습니다.)  
   
-![설치 완료](https://github.com/user-attachments/assets/1b4fc800-cf58-42f0-afdb-5c437156f3b0)  
+![설치 완료](https://github.com/user-attachments/assets/83a9bd8f-f6fa-42c3-a366-bd63de0dd308)  
 **5-8.** `05` 단계의 `설치 완료` 화면이 표시되면 유저 한국어 패치 설치와 게임 적용이 완료된 것입니다. `종료` 버튼을 눌러 프로그램을 닫거나 `처음` 버튼을 눌러 메인 메뉴로 돌아갈 수 있습니다.  
   
 ### STEP 6 - 메인메뉴
-![메인 메뉴 - 패치 설치 완료 상태](https://github.com/user-attachments/assets/f0428055-9c96-4bb0-b21c-d606744df5e7)  
+![메인 메뉴 - 패치 설치 완료 상태](https://github.com/user-attachments/assets/20a71367-e665-4542-a24d-c3f38abd23b6)  
 패치가 설치된 메인 메뉴에서는 `게임 런쳐 실행`(새 패치가 배포된 경우 `패치 업데이트`), `패치 제거`, `부가기능 변경` 기능을 사용할 수 있습니다.  
