@@ -17,8 +17,8 @@
 패쳐는 오픈소스 라이센스를 기반으로, 깃허브에서 관리되고 있습니다. 각 리포지토리의 관리자는 다음과 같습니다.
 #### SCTools
 [h0useRus](https://github.com/h0useRus), [defterai](https://github.com/defterai)
-#### Shatagon Patcher
-샤타곤 패쳐의 경우 유저 한국어 패치와 동등한 라이센스가 적용됩니다.  
+#### Patcher Olisar
+올리사 패쳐의 경우 유저 한국어 패치와 동등한 라이센스가 적용됩니다.  
 문의 사항이 있을 시 [번역 디스코드](https://discord.gg/starcitizenkr)를 통해 아래 관리자에게 연락하십시오.  
 [marona42](https://github.com/marona42), [Laeng](https://github.com/Laeng)  
 ## 글꼴

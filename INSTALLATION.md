@@ -22,7 +22,7 @@
   
 ![이미지 004](https://user-images.githubusercontent.com/11701767/110097753-c2403200-7de2-11eb-9842-bb72368fda4d.png)  
 **주의.** 패치전 게임을 꼭 종료해 주세요.  
-**3-2.** `Shatagon` 또는 `Shatagon.exe`를 실행합니다.  
+**3-2.** `Olisar` 또는 `Olisar.exe`를 실행합니다.  
   
 ![이미지 005](https://user-images.githubusercontent.com/11701767/110097756-c2403200-7de2-11eb-8824-6605ae036bd3.png)  
 **3-3.** 프로그램을 처음 실행시 볼 수 있습니다. 역시 인증서를 적용하지 않아 발생하는 이슈입니다.
