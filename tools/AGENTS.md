@@ -29,7 +29,7 @@ For a fresh setup, create `NEWTRY/.venv` from `NEWTRY` (`python3 -m venv .venv`)
   - Do not run `update_src.py` merely to validate a release or compose translations.
 - `python make_sections.py`: repeats English source parsing and writes sectioned `Weblate/en/global.ini` (and spacing pickle) without touching Data.p4k or Git.
 - Weblate is self-hosted at `https://cat.galaxyhub.kr`. Label updates (`PTU` / `Recently Updated`) are currently manual using the search query printed by `update_src.py`. `add_weblate_label` uses `tools/.weblate_token` only when explicitly called; normal extraction/Git runs do not read it. `scini/checker.py` contains custom Weblate target checks (`SCVariableCheck`, `SCParameterCheck`).
-- `python merge_sections.py`: writes the feature-free base translation to `Data/Localization/korean_(south_korea)/global.ini`. Passing `--features <ids...>`, convenience flags (`--bp`, `--rep`, `--cd`, `--detail`, `--item_reward`, `--ship_en`, `--location_en`, `--comp`), or `--all` additionally composes a local test file at `release/local/global.ini`. New catalog IDs work with `--features` without adding CLI flags.
+- `python merge_sections.py`: writes the feature-free base translation to `Data/Localization/korean_(south_korea)/global.ini`. Passing `--features <ids...>`, dynamically derived convenience flags (`--<catalog_id>`, e.g. `--bp`, `--rep`, `--cd`, `--detail`, `--item_reward`, `--ship_en`, `--location_en`, `--comp`), or `--all` additionally composes a local test file at `release/local/global.ini`. New catalog IDs work with both `--features` and `--<id>` without editing `merge_sections.py`.
 
 ## Feature catalog and generation
 
@@ -50,17 +50,14 @@ Current independent features:
 
 Default selection is `["bp", "rep", "cd", "ship_en", "location_en"]`. `[]` produces the base translation only. `detail`, `item_reward`, and `comp` are independent and off by default. Do not reintroduce cumulative packs (`standard/bp/cd/all`) into schema 2.
 
-`scini/feature_generators.py`:
-- Registers algorithms in `GENERATORS` (`mission`, `ship_names`, `location_names`, `component_labels`) and validates generators/flags before generation (`validate_generators`).
-- Mission flag expansion (`FIELDS`):
-  - `bp` → `blueprint_tag`, `blueprints`
-  - `rep` → `reputation`
-  - `cd` → `cooldown`
-  - `detail` → `engagement_type`, `mission_type`, `difficulty`, `spawns`, `turrets`, `ace`
-  - `item_reward` → `items`
-- `_component_labels` (`flags`: `comp`) delegates to `missions.build_component_labels`, reusing `_COMPONENT_CLASSES` from `scini/missions/_entities.py` and cached `scitem_lookups` plus English `item_Desc*`/`item_Name*` pairs (with `_SCItem`/underscore/`_short` sibling mirroring) to emit append-only suffixes like `" [군용/S2/A]"`.
-- `_ship_names` and `_location_names` (`tools/locations.txt`) emit suffixes only (`" [<English>]"`), preserve ship short-name exclusions, location comments/overrides, and translated-only eligibility, and never rewrite the Korean base.
-- `_mission` passes both merged `base` (Korean with English fallback) and `english_ini=context.original` to `build_mission_rewards`.
+`scini/feature_generators/` (see [scini/feature_generators/README.md](scini/feature_generators/README.md) for the quickstart guide):
+- Specification & context (`base.py`): immutable `FeatureSpec` (`name`, `generate`, `requires_dataforge`, `allowed_flags`, `requires_flags`, `input_paths`, optional `validator`, `validate()`) and `GenerationContext` (shared `original`/`translated`/`dataforge_dir`/`repo_root`/`input_bytes`, `read_input()`/`read_input_text()`, per-run `get_or_compute()` cache, cached `base_ini`, and `require_dataforge()`).
+- Explicit registry & orchestration (`__init__.py`): `GENERATORS` (explicitly built from `_BUILTIN_SPECS` via `build_registry()`), `validate_generators()`, `generate_features()`, `requires_dataforge()`, and `required_input_paths()`. Callers (`make_release.py`, `merge_sections.py`) query these helpers rather than hardcoding generator names.
+- Modular generator implementations (each imports heavy dependencies like `lxml` lazily inside its generate function):
+  - `mission.py` (`MISSION_SPEC`, `name="mission"`, `requires_dataforge=True`): maps `FIELDS` (`bp` → `blueprint_tag`, `blueprints`; `rep` → `reputation`; `cd` → `cooldown`; `detail` → `engagement_type`, `mission_type`, `difficulty`, `spawns`, `turrets`, `ace`; `item_reward` → `items`), passes both merged `context.base_ini` and `english_ini=context.original` to `scini.missions.build_mission_rewards`, and shares `PreparedMissionData` per run via `context.get_or_compute("mission:prepared", ...)`.
+  - `component_labels.py` (`COMPONENT_LABELS_SPEC`, `name="component_labels"`, `requires_dataforge=True`, `flags`: `comp`): owns `build_component_labels`, `component_label_tag`, and `_SCItem`/underscore/`_short` sibling mirroring; shares pure-Python `COMPONENT_CLASSES`/regex constants from `scini/component_metadata.py` and cached `scitem_lookups` to emit append-only suffixes like `" [군용/S2/A]"`.
+  - `ship_names.py` (`SHIP_NAMES_SPEC`, `name="ship_names"`): emits `" [<English>]"` suffixes for translated ship names, preserving short-name exclusions and never rewriting the Korean base.
+  - `location_names.py` (`LOCATION_NAMES_SPEC`, `name="location_names"`): declares `input_paths=("tools/locations.txt",)` and reads it via `context.read_input_text()` to emit `" [<English>]"` suffixes, preserving comments, overrides, and translated-only eligibility.
 
 ### Mission enhancement internals (`scini/missions/`)
 
@@ -115,7 +112,7 @@ python -m unittest discover -s tests -v
 - `make_release.py` rejects tags already in Git, supports 3-, 4-, or 5-digit `raw_version` auto-parsing (`500` → `5.0.0`, `4102` → `4.10.2`), verifies staging before atomic promotion, and backs up replaced outputs (including legacy `release/variants`) under `release/local/backups/`. Generation is strictly local and never creates/pushes tags or publishes releases.
 - `verify_release.py` checks catalog/manifest schemas, paths, entry counts, SHA-256 of canonical INIs and transport archives (`asset_sha256`), source/base key parity, canonical bytes, suffix subsets, stale/missing generated files or assets, current input hashes, and `()` / `default_selection` / all-feature compositions.
 - `compose_release.py` uses its top-level `SELECTED_FEATURE_IDS` list, verifies the candidate (`check_inputs=False`), and atomically writes `release/local/global.ini` (preserving previous output on error).
-- Unit test suite (`tools/tests/`): `test_features.py` (shared Python/C# fixture `tests/fixtures/feature-compose.json` + feature & mission generation), `test_release_format.py` (packaging, ZIP/INI transport, verification, rollback), `test_update_src_git.py` (fast-forward & change-only commit/push).
+- Unit test suite (`tools/tests/`): `test_feature_architecture.py` (`FeatureSpec`, explicit registry, decoupled requirements/inputs/CLI), `test_features.py` (shared Python/C# fixture `tests/fixtures/feature-compose.json` + feature & mission generation), `test_release_format.py` (packaging, ZIP/INI transport, verification, rollback), `test_prepare_release_assets.py` (CI asset reconstruction), `test_update_src_git.py` (fast-forward & change-only commit/push).
 
 ## Repository layout
 
@@ -141,7 +138,7 @@ NEWTRY/
     sc_config.py                                    # tracked default channel/autocommit/datacore config (skip-worktree locally)
     update_src.py, make_sections.py, merge_sections.py
     make_release.py, verify_release.py, compose_release.py
-    scini/                                          # getter, parser, checker, features, feature_generators, missions/
+    scini/                                          # getter, parser, checker, features, component_metadata, feature_generators/, missions/
     tests/                                          # unittest suite & shared compose fixture
     external/smart-citizen/                         # ignored upstream reference checkout
 ```

@@ -12,12 +12,12 @@ Behavior:
     - Validates the new release tag (rejecting tags that already exist in Git)
       and the schema-2 catalog at `release/variants.json`.
     - Reads the installed game version/build for the selected channel and
-      verifies the local DataForge cache when catalog features require it
-      (`mission`, `component_labels`).
+      verifies the local DataForge cache when any registered catalog generator
+      declares a DataForge dependency.
     - Reads each input file (`Data/Localization/english/global.ini`,
-      `Weblate/ko/global.ini`, optional `tools/locations.txt` and
-      `tools/leading_trailing_space_info.pkl`) once to record SHA-256 checksums
-      and parse source/translation data.
+      `Weblate/ko/global.ini`, generator-declared extra inputs such as
+      `tools/locations.txt`, and optional `tools/leading_trailing_space_info.pkl`)
+      once to record SHA-256 checksums and parse source/translation data.
     - Builds the base translation and generates all independent suffix files,
       writes all outputs plus `build-manifest.json` and a release-notes draft
       into an isolated temporary staging directory, and runs `verify_release.verify`
@@ -74,7 +74,6 @@ GAME_RELATIVE = Path("Data/Localization/korean_(south_korea)/global.ini")
 SOURCE_RELATIVE = "Data/Localization/english/global.ini"
 TRANSLATION_RELATIVE = "Weblate/ko/global.ini"
 SPACING_RELATIVE = "tools/leading_trailing_space_info.pkl"
-LOCATIONS_RELATIVE = "tools/locations.txt"
 
 
 def _descriptor(path, asset, data, *, count=None, asset_data=None):
@@ -247,7 +246,10 @@ def build(tag, game_version=None, expected_build=None, *, output_root=ROOT, chan
     from git import Repo
     import scini.getter as getter
     import scini.parser as parser
-    from scini.feature_generators import GenerationContext, generate_features, validate_generators
+    from scini.feature_generators import (
+        GenerationContext, generate_features, required_input_paths,
+        requires_dataforge, validate_generators,
+    )
     from sc_config import SC_CHANNEL
 
     validate_tag(tag)
@@ -265,14 +267,12 @@ def build(tag, game_version=None, expected_build=None, *, output_root=ROOT, chan
     if expected_build is not None and expected_build not in (build_number, version):
         raise ValueError(f"Expected build {expected_build}, found {version}")
 
-    generators = {feature.generator for feature in catalog.features}
     dataforge = ROOT / "Data/Datacore/archive" / version
-    if generators & {"mission", "component_labels"} and not (dataforge / "libs/foundry/records").is_dir():
+    if requires_dataforge(catalog) and not (dataforge / "libs/foundry/records").is_dir():
         raise FileNotFoundError(f"DataForge cache missing for {channel.value} {version}: {dataforge}")
 
-    input_paths = [SOURCE_RELATIVE, TRANSLATION_RELATIVE]
-    if "location_names" in generators:
-        input_paths.append(LOCATIONS_RELATIVE)
+    extra_input_paths = required_input_paths(catalog)
+    input_paths = [SOURCE_RELATIVE, TRANSLATION_RELATIVE, *extra_input_paths]
     if parser.SPACING_FILE.exists():
         input_paths.append(SPACING_RELATIVE)
 
@@ -282,10 +282,14 @@ def build(tag, game_version=None, expected_build=None, *, output_root=ROOT, chan
     original = read_ini_bytes(raw_inputs[SOURCE_RELATIVE], label="English source")
     translated = parser.parse_weblate_bytes(raw_inputs[TRANSLATION_RELATIVE])
     spacing = pickle.loads(raw_inputs[SPACING_RELATIVE]) if SPACING_RELATIVE in raw_inputs else {}
+    feature_inputs = {path: raw_inputs[path] for path in extra_input_paths}
     del raw_inputs
 
     base = ini_bytes(parser.build_game_data(translated, original, spacing))
-    parts = generate_features(catalog, GenerationContext(original, translated, dataforge))
+    parts = generate_features(
+        catalog,
+        GenerationContext(original, translated, dataforge, repo_root=ROOT, input_bytes=feature_inputs),
+    )
     metadata = {
         "target_game_version": game_version, "game_channel": channel.value,
         "game_build": build_number, "data_version": version,

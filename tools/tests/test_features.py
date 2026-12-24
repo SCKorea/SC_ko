@@ -8,7 +8,13 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from scini.features import Catalog, compose_bytes, ini_bytes, read_ini_bytes
-from scini.feature_generators import FIELDS, GenerationContext, generate_features, validate_generators
+from scini.feature_generators import (
+    FIELDS,
+    MISSION_PREPARED_STATE_KEY,
+    GenerationContext,
+    generate_features,
+    validate_generators,
+)
 from scini.parser import build_game_data
 from scini.missions import _blueprints as blueprints
 from scini.missions import _builder as builder
@@ -100,9 +106,10 @@ class FeatureGenerationTest(unittest.TestCase):
             ],
         })
         with tempfile.TemporaryDirectory() as directory:
-            locations = Path(directory) / "locations.txt"
+            locations = Path(directory) / "tools" / "locations.txt"
+            locations.parent.mkdir(parents=True)
             locations.write_text("# comment\nzone=Override\nzone2\nuntranslated_zone\nmissing\n", encoding="utf-8-sig")
-            parts = generate_features(catalog, GenerationContext(source, translated, locations_path=locations))
+            parts = generate_features(catalog, GenerationContext(source, translated, repo_root=Path(directory)))
         self.assertEqual(read_ini_bytes(parts["ships_dynamic"]), {
             "TheCollector_ShipMod_A_VehicleName": " [Collectible]",
             "vehicle_NameAurora": " [Aurora]",
@@ -461,7 +468,7 @@ class FeatureGenerationTest(unittest.TestCase):
             self.assertEqual(read_ini_bytes(generated["rep"], allow_empty=True), rep_out)
             self.assertEqual(read_ini_bytes(generated["detail"], allow_empty=True), detail_out)
             self.assertEqual(read_ini_bytes(generated["item_reward"], allow_empty=True), item_out)
-            self.assertIn("prepared", ctx._mission_state)
+            self.assertTrue(ctx.has_state(MISSION_PREPARED_STATE_KEY))
 
     def test_component_labels_generator_and_flag_validation(self):
         with tempfile.TemporaryDirectory() as directory:
