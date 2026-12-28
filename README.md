@@ -28,6 +28,7 @@
 | `release/features/<id>.ini` | 기능별 접미사만 담은 부분 파일 |
 | `release/build-manifest.json` | 빌드 정보, 입력·산출물 해시와 항목 수 |
 | `release/assets/` | GitHub Release 첨부 후보 (Git 무시) |
+| `release/old_assets/` | 직전 릴리즈 후보 `release/assets/` 비교용 보관 (Git 무시) |
 | `release/local/` | 로컬 합성 결과와 이전 산출물 백업 (Git 무시) |
 | `tools/` | 원문 추출, 부가기능 생성, 릴리즈 패키징·검증 스크립트 및 테스트 |
 

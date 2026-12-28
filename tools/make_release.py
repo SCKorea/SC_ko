@@ -23,8 +23,10 @@ Behavior:
       into an isolated temporary staging directory, and runs `verify_release.verify`
       against staging (re-checking input hashes and canonical/asset integrity).
     - Atomically swaps staged outputs into `release/` and
-      `Data/Localization/korean_(south_korea)/global.ini`, preserving any
-      replaced outputs under `release/local/backups/` and restoring them on error.
+      `Data/Localization/korean_(south_korea)/global.ini`, moving any previous
+      `release/assets/` to `release/old_assets/` (deleting any prior
+      `release/old_assets/`), preserving other replaced outputs under
+      `release/local/backups/`, and restoring everything on error.
     - Strictly local: never creates/pushes Git tags, contacts Weblate/GitHub,
       or modifies the game installation directory.
 
@@ -61,6 +63,7 @@ Examples:
 import argparse
 from pathlib import Path
 import pickle
+import shutil
 import tempfile
 import uuid
 
@@ -120,8 +123,15 @@ def _build_release_notes(
     return ("\n".join(notes) + "\n").encode("utf-8")
 
 
+def _remove_path(path: Path):
+    if path.is_symlink() or path.is_file():
+        path.unlink()
+    elif path.is_dir():
+        shutil.rmtree(path)
+
+
 def _promote_candidate(staging: Path, root: Path):
-    """Replace managed outputs; retain previous files in ignored local backups."""
+    """Replace managed outputs; move previous assets to `release/old_assets` and retain other backups."""
     relative_targets = [
         Path("release/base"), Path("release/features"), Path("release/assets"),
         Path("release/variants.json"), Path("release/build-manifest.json"), GAME_RELATIVE,
@@ -148,13 +158,26 @@ def _promote_candidate(staging: Path, root: Path):
             if had_previous and previous.exists():
                 previous.replace(target)
         raise
+    previous_assets = backup / "release/assets"
+    if previous_assets.exists():
+        old_assets = root / "release/old_assets"
+        if old_assets.exists() or old_assets.is_symlink():
+            _remove_path(old_assets)
+        previous_assets.replace(old_assets)
+        print(f"Previous release assets moved to {old_assets}")
     legacy = root / "release/variants"
     if legacy.is_dir():
         previous = backup / "release/variants"
         previous.parent.mkdir(parents=True, exist_ok=True)
         legacy.replace(previous)
     if backup.exists():
-        print(f"Previous generated outputs retained at {backup}")
+        backup_release = backup / "release"
+        if backup_release.is_dir() and not any(backup_release.iterdir()):
+            backup_release.rmdir()
+        if not any(backup.iterdir()):
+            backup.rmdir()
+        else:
+            print(f"Previous generated outputs retained at {backup}")
 
 
 def package_release(root: Path, tag: str, catalog: Catalog, base: bytes,

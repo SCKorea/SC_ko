@@ -16,7 +16,7 @@ For a fresh setup, create `NEWTRY/.venv` from `NEWTRY` (`python3 -m venv .venv`)
 - `tools/sc_config.py` (tracked default; use `git update-index --skip-worktree tools/sc_config.py` locally to keep personal edits uncommitted) owns `SC_CHANNEL`, `USE_AUTOCOMMIT`, and `SKIP_DATACORE`. Preserve the user's local values; do not edit it to make a check pass. Use `make_release.py --channel <CHANNEL>` to override the channel for a single invocation.
 - `tools/scini/getter.py` owns `SC_PATH` (default `/mnt/c/Games/StarCitizen`), `SC_Channel`, `STARBREAKER_BIN` (`tools/StarBreaker/target/release/starbreaker`), and `DATAFORGE_KEEP_SUBPATHS`.
 - **Data boundary**: Do not open or dump raw game/translation INIs (`Data/Localization/*`, `Weblate/*`, `release/base/*`, `release/features/*`), DataForge XML trees, archives, or pickle caches into the agent context. Inspect code, small synthetic fixtures, metadata (`variants.json`, `build-manifest.json`), counts, and hashes. Authorized generation/verification scripts may process the real data without printing its text.
-- **Secrets & ignored paths**: Do not read or print `tools/.weblate_token`, GitHub credentials, certificates, or login data. Do not commit local caches, tokens, `tools/sc_config.py`, `tools/external/`, `release/assets/`, or `release/local/`.
+- **Secrets & ignored paths**: Do not read or print `tools/.weblate_token`, GitHub credentials, certificates, or login data. Do not commit local caches, tokens, `tools/sc_config.py`, `tools/external/`, `release/assets/`, `release/old_assets/`, or `release/local/`.
 
 ## Source and Weblate pipeline
 
@@ -111,7 +111,7 @@ python compose_release.py
 python -m unittest discover -s tests -v
 ```
 
-- `make_release.py` rejects tags already in Git, supports 3-, 4-, or 5-digit `raw_version` auto-parsing (`500` → `5.0.0`, `4102` → `4.10.2`), verifies staging before atomic promotion, and backs up replaced outputs (including legacy `release/variants`) under `release/local/backups/`. Generation is strictly local and never creates/pushes tags or publishes releases.
+- `make_release.py` rejects tags already in Git, supports 3-, 4-, or 5-digit `raw_version` auto-parsing (`500` → `5.0.0`, `4102` → `4.10.2`), verifies staging before atomic promotion, moves any previous `release/assets/` to `release/old_assets/` (replacing any prior `release/old_assets/`), and backs up other replaced outputs (including legacy `release/variants`) under `release/local/backups/`. Generation is strictly local and never creates/pushes tags or publishes releases.
 - `verify_release.py` checks catalog/manifest schemas, paths, entry counts, SHA-256 of canonical INIs and transport archives (`asset_sha256`), source/base key parity, canonical bytes, suffix subsets, stale/missing generated files or assets, current input hashes, and `()` / `default_selection` / all-feature compositions.
 - `compose_release.py` uses its top-level `SELECTED_FEATURE_IDS` list, verifies the candidate (`check_inputs=False`), and atomically writes `release/local/global.ini` (preserving previous output on error).
 - Unit test suite (`tools/tests/`): `test_feature_architecture.py` (`FeatureSpec`, explicit registry, decoupled requirements/inputs/CLI), `test_features.py` (shared Python/C# fixture `tests/fixtures/feature-compose.json` + feature & mission generation), `test_release_format.py` (packaging, ZIP/INI transport, verification, rollback), `test_prepare_release_assets.py` (CI asset reconstruction), `test_update_src_git.py` (fast-forward & change-only commit/push).
@@ -134,6 +134,7 @@ NEWTRY/
   release/features/<id>.ini                         # independent feature suffixes
   release/build-manifest.json                       # metadata, input & output checksums
   release/assets/                                   # ignored GitHub Release attachments
+  release/old_assets/                               # ignored previous release/assets snapshot for comparison
   release/local/                                    # ignored local compositions & backups
   tools/
     AGENTS.md                                       # this file

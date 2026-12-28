@@ -2,7 +2,7 @@
 
 이 문서는 WSL 환경과 셀프 호스팅 Weblate(`cat.galaxyhub.kr`)를 연동해 **원문 갱신 → Weblate 반영 및 번역 → 번역 파일(릴리즈 후보) 생성·검증 → GitHub Release 발행**까지 수행하는 사용자 작업 절차를 정리합니다.
 
-> **주의**: `Data/Localization/english/global.ini`, `Weblate/*/global.ini`, `Data/Datacore/` 등의 원본 데이터 파일은 크기가 매우 크므로 수동으로 전체를 열거나 출력하지 마십시오. 토큰(`tools/.weblate_token`), 인증서, 로컬 설정(`tools/sc_config.py`), 게임 캐시 및 `release/assets/`, `release/local/`은 커밋하지 않습니다.
+> **주의**: `Data/Localization/english/global.ini`, `Weblate/*/global.ini`, `Data/Datacore/` 등의 원본 데이터 파일은 크기가 매우 크므로 수동으로 전체를 열거나 출력하지 마십시오. 토큰(`tools/.weblate_token`), 인증서, 로컬 설정(`tools/sc_config.py`), 게임 캐시 및 `release/assets/`, `release/old_assets/`, `release/local/`은 커밋하지 않습니다.
 
 ---
 
@@ -99,7 +99,7 @@ python -m unittest discover -s tests -v
 - `--channel <채널>`: `tools/sc_config.py`를 수정하지 않고 이번 실행의 채널만 임시 지정합니다(예: `--channel LIVE`).
 - `--output-root <경로>`: 현재 저장소의 입력을 사용해 별도 디렉터리에 격리된 후보를 생성합니다(검증 시 `python verify_release.py --root <경로> --input-root ..`).
 
-`make_release.py`는 기본 번역 1개와 `release/variants.json` 카탈로그의 독립적인 부가기능 접미사 파일 N개를 임시 staging에서 생성·검증한 뒤 반영합니다. 이전 생성 산출물은 `release/local/backups/`에 보관되며 기존 사용자 변경은 유지됩니다.
+`make_release.py`는 기본 번역 1개와 `release/variants.json` 카탈로그의 독립적인 부가기능 접미사 파일 N개를 임시 staging에서 생성·검증한 뒤 반영합니다. 이전에 생성한 `release/assets/`가 있으면 비교할 수 있도록 `release/old_assets/`로 이동(기존 `release/old_assets/`는 삭제)하며, 그 외 이전 생성 산출물은 `release/local/backups/`에 보관됩니다.
 
 ### 4.2 로컬 합성 확인 및 간이 테스트
 

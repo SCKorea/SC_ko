@@ -29,6 +29,7 @@ Data/Datacore/extracted
 **/.weblate_token
 tools/missions_py.log
 release/assets/
+release/old_assets/
 release/local/
 
 # 3rd party program

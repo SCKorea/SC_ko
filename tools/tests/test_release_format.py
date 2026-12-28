@@ -217,12 +217,39 @@ class ReleaseFormatTest(unittest.TestCase):
                 package_release(root, "next", *arguments)
             self.assertEqual((root / "release/build-manifest.json").read_bytes(), before)
 
+    def test_previous_assets_rotated_to_old_assets(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            arguments = self.prepare(root)
+
+            package_release(root, "v1", *arguments)
+            self.assertFalse((root / "release/old_assets").exists())
+            v1_assets = {path.name: path.read_bytes() for path in (root / "release/assets").iterdir()}
+
+            package_release(root, "v2", *arguments)
+            self.assertTrue((root / "release/old_assets").is_dir())
+            old_after_v2 = {path.name: path.read_bytes() for path in (root / "release/old_assets").iterdir()}
+            v2_assets = {path.name: path.read_bytes() for path in (root / "release/assets").iterdir()}
+            self.assertEqual(old_after_v2, v1_assets)
+            self.assertNotEqual(set(v2_assets), set(v1_assets))
+            verify(root)
+
+            package_release(root, "v3", *arguments)
+            old_after_v3 = {path.name: path.read_bytes() for path in (root / "release/old_assets").iterdir()}
+            v3_assets = {path.name: path.read_bytes() for path in (root / "release/assets").iterdir()}
+            self.assertEqual(old_after_v3, v2_assets)
+            self.assertNotEqual(set(v3_assets), set(v2_assets))
+            verify(root)
+
     def test_failed_promotion_restores_all_previous_outputs(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             arguments = self.prepare(root)
+            package_release(root, "v1", *arguments)
             package_release(root, "test", *arguments)
             before = (root / "release/build-manifest.json").read_bytes()
+            before_assets = {path.name: path.read_bytes() for path in (root / "release/assets").iterdir()}
+            before_old_assets = {path.name: path.read_bytes() for path in (root / "release/old_assets").iterdir()}
             original_replace = Path.replace
 
             def fail_game_file(source, destination):
@@ -235,6 +262,14 @@ class ReleaseFormatTest(unittest.TestCase):
                     package_release(root, "next", *arguments)
             self.assertEqual((root / "release/build-manifest.json").read_bytes(), before)
             self.assertEqual((root / GAME_RELATIVE).read_bytes(), arguments[1])
+            self.assertEqual(
+                {path.name: path.read_bytes() for path in (root / "release/assets").iterdir()},
+                before_assets,
+            )
+            self.assertEqual(
+                {path.name: path.read_bytes() for path in (root / "release/old_assets").iterdir()},
+                before_old_assets,
+            )
             verify(root)
 
 
