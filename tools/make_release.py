@@ -103,23 +103,11 @@ def _build_release_notes(
     catalog_asset: str,
     feature_descriptors: dict[str, dict],
 ) -> bytes:
-    features_by_id = catalog.by_id
     notes = [
-        f"# {tag} ({metadata['target_game_version']}-{metadata['game_channel']})", "",
-        f"- 게임 빌드: {metadata['game_build']}", "",
-        "## 번역 변경", "", "- [작성] 이번 번역 변경 사항을 적습니다.", "",
-        "## 부가기능", "",
-        "기본 번역에 선택한 기능을 우선순위 순서로 연결하여 설치합니다.", "",
-        "기본 번역은 global.ini 하나를 담은 ZIP으로 배포합니다. 패처는 INI와 ZIP을 모두 지원합니다.", "",
+        f"# {tag} ({metadata['target_game_version']}-{metadata['game_build']})", "",
+        "## 변경 사항", "### 번역", "- 게임 업데이트에 대응해 추가/수정했습니다.", "",
+        "### 부가기능", "", "- 부가기능은 추가로 선택할 수 있는 기능입니다."
     ]
-    for identifier in ordered_ids:
-        feature = features_by_id[identifier]
-        notes.extend((f"### {feature.name}", f"- {feature.description}", ""))
-    defaults = ", ".join(catalog.ordered_selection(catalog.default_selection)) or "없음"
-    notes.extend((f"기본 선택: {defaults}", "", "## 첨부 파일", ""))
-    attachments = [base_asset, catalog_asset, f"sc-ko-{tag}-build-manifest.json"]
-    attachments.extend(descriptor["asset"] for descriptor in feature_descriptors.values())
-    notes.extend(f"- {name}" for name in attachments)
     return ("\n".join(notes) + "\n").encode("utf-8")
 
 
