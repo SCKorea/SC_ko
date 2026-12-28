@@ -64,7 +64,7 @@ Default selection is `["bp", "rep", "cd", "ship_en", "location_en"]`. `[]` produ
 Adapted from `tools/external/smart-citizen/scripts/generate_enhancements_ini.py` (synced against `smart-citizen` v3.0.1 / `0d619d18`) while producing append-only suffixes scoped strictly to each feature's requested fields:
 
 - Entry point: `missions.build_mission_rewards(dataforge_dir, base_ini, mdf=None, section_title=None, english_ini=None, prepared=None) -> dict[str, str]`; `feature_generators.generate_features()` calls `missions.prepare_mission_data()` once per run and reuses the shared `PreparedMissionData` across all `mission` features.
-- **Loc-free XML fact caching** (`_xml_utils.py` `_LOOKUP_VERSIONS`): `scitem_lookups` (`v11`), `blueprint_pools` (`v13`), `standings` (`v3`), `contractgen_facts` (`v1`), `pu_missions_facts` (`v1`), and `legacy_missions_facts` (`v1`) cache raw XML facts under `Data/Datacore/archive/<version>/.lookups/` and resolve localized text/tags from `base_ini`/`english_ini` on each run so Weblate translation updates take effect immediately without stale pickles.
+- **Loc-free XML fact caching** (`_xml_utils.py` `_LOOKUP_VERSIONS`): `scitem_lookups` (`v11`), `blueprint_pools` (`v13`), `standings` (`v3`), `factions` (`v1`), `reputation` (`v2`), `reputation_scopes` (`v1`), `contractgen_facts` (`v3`), `pu_missions_facts` (`v1`), and `legacy_missions_facts` (`v1`) cache raw XML facts under `Data/Datacore/archive/<version>/.lookups/` and resolve localized text/tags from `base_ini`/`english_ini` on each run so Weblate translation updates take effect immediately without stale pickles.
 - **`bp` (`_blueprints.py`, `_entities.py`, `_contracts.py`, `_builder.py`)**:
   - `[BP]` title tag requires all variants to carry blueprints, every BP variant to have `bp_chance >= 1.0`, and no surviving BP-less `pu_missions` cargo/delivery descriptions; otherwise emits `[BP?]` when any variant awards blueprints.
   - Partial-BP chance headers and `? = ...` footnotes handle 0, 1, or multiple variant names.
@@ -72,6 +72,7 @@ Adapted from `tools/external/smart-citizen/scripts/generate_enhancements_ini.py`
   - Blueprint item names resolve via `entity_class` UUID (`CraftingProcess_Creation` via tag or `__polymorphicType`) → `displayName` → lowercased filename stem (`bp_craft_`/`bp_rewards_`/`bp_` stripped) → `item_Name_<stem>` → filename fallback with known CIG fuel-nozzle aliases (`Norfield`, `Marlin`, `Lindstrom`, `Harkin`, `RN-7s`, `Bendix`, `Torrez`, `Ezra`).
   - Component tags (`[MIL-S1-A]`, `[MIN-S0]`, `[FN]`, etc.) are parsed from `english_ini` (`Size: S?N`, `Grade:`, `Class:`, `Item Type: Fuel Nozzle`) and looked up by `entity_class` (with bare-type name fallback); combat `weapons` (except `SEntityComponentMiningLaserParams`) and typeless `[Sx-G]` tags are excluded.
 - **`rep`**:
+  - Scans all `reputation/rewards/` subdirectories (`missionrewards_reputation`, `factionreprewardvalues`, `guildreprewardvalues`), `reputation/scopes` (`reputationscope_guild`), and `factions/factionreputation` (faction display names), separating faction `success_xp` from guild `guild_xp` (even when guild blocks precede faction blocks) and rendering explicit negative-on-success opposing-faction penalties as `<EM4>성공 시 평판 감소:</EM4> -N (<팩션>)` instead of mislabeling them as `실패 패널티`.
   - Single-walk standings lookup yields both rank names and reputation tracks (`RepStanding_`/`RepScope_` prefix → `RepScope_<family>_Name`), rendered as `(<트랙>)` on reputation lines when distinct from the label.
   - `PointsToAward` guards `OverflowError`; zero-XP contractgen titles are logged split between dynamic `ContractResult_CalculatedReward` and static-none.
 - **`cd`**:
@@ -84,6 +85,7 @@ Adapted from `tools/external/smart-citizen/scripts/generate_enhancements_ini.py`
 - **`item_reward`**:
   - Extracts `ContractResult_Item` and `ItemAwardEntityClass`; sub-contracts inherit both parent blueprint pools and item rewards.
 - **Contractgen safety (`_contracts.py`, `_builder.py`)**:
+  - Inherits handler-level `<contractParams>` `Title`/`Description` fallbacks when a contract omits its own, scans `<introContracts><Contract>` under `ContractGeneratorHandler_Career` and `ContractGeneratorHandler_LinearSeries`, and resolves bare XML loc keys to `,P` placeholder keys present in `base_ini` via `resolve_base_key`.
   - Skips `notForRelease="1"` on both handlers and individual contracts.
   - Skips `desc_key == title_key` collisions so description blocks never overwrite title tags.
   - `_extract_system` handles dual-system (`Nyx/Stanton`) and intra-system `Region<X>` tokens.

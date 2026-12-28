@@ -21,9 +21,11 @@ _LOOKUP_VERSIONS: dict[str, str] = {
     "blueprint_pools": "v13",
     "scitem_lookups": "v11",
     "standings": "v3",
-    "reputation": "v1",
+    "factions": "v1",
+    "reputation": "v2",
+    "reputation_scopes": "v1",
     "xml_path_index": "v1",
-    "contractgen_facts": "v1",
+    "contractgen_facts": "v3",
     "pu_missions_facts": "v1",
     "legacy_missions_facts": "v1",
 }
@@ -135,22 +137,29 @@ def iter_xml_bytes(xml_files, max_workers: int = 8):
             yield from executor.map(_read_one, batch)
 
 
+def resolve_base_key(loc: dict[str, str] | None, key: str | None) -> str | None:
+    """Return the actual key present in *loc*, trying ``,P`` placeholder fallback."""
+    if not key or not loc:
+        return None
+    if key in loc:
+        return key
+    if not key.endswith(",P"):
+        p_key = key + ",P"
+        if p_key in loc:
+            return p_key
+    else:
+        bare = key[:-2]
+        if bare in loc:
+            return bare
+    return None
+
+
 def resolve_loc_key(loc: dict[str, str] | None, key: str | None) -> str:
     """Resolve a localization key with two-level ``,P`` placeholder fallback."""
-    if not key or not loc:
+    resolved_key = resolve_base_key(loc, key)
+    if resolved_key is None or not loc:
         return ""
-    val = loc.get(key)
-    if val:
-        return val
-    if not key.endswith(",P"):
-        val = loc.get(key + ",P")
-        if val:
-            return val
-    else:
-        val = loc.get(key[:-2])
-        if val:
-            return val
-    return ""
+    return loc.get(resolved_key) or ""
 
 
 def find_el(root: ET.Element, tag: str) -> ET.Element | None:

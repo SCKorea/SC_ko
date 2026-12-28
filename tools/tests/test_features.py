@@ -622,6 +622,164 @@ class FeatureGenerationTest(unittest.TestCase):
         self.assertNotIn(builder._DETAIL_LABELS["ace"], ambiguous_rendered)
         self.assertIn("아군 함선 x2", ambiguous_rendered)
 
+    def test_handler_params_intro_comma_p_and_guild_reputation(self):
+        with tempfile.TemporaryDirectory() as directory:
+            df = Path(directory)
+            rec = df / "libs/foundry/records"
+            (rec / "entities/scitem/misc").mkdir(parents=True)
+            (rec / "reputation/rewards/missionrewards_reputation").mkdir(parents=True)
+            (rec / "reputation/rewards/factionreprewardvalues").mkdir(parents=True)
+            (rec / "reputation/rewards/guildreprewardvalues").mkdir(parents=True)
+            (rec / "reputation/scopes").mkdir(parents=True)
+            (rec / "reputation/standings").mkdir(parents=True)
+            (rec / "factions/factionreputation").mkdir(parents=True)
+            (rec / "crafting/blueprintrewards").mkdir(parents=True)
+            (rec / "crafting/blueprints/crafting").mkdir(parents=True)
+            (rec / "contracts/contractgenerator").mkdir(parents=True)
+            (rec / "missionbroker/pu_missions").mkdir(parents=True)
+
+            (rec / "reputation/rewards/missionrewards_reputation/rep_100.xml").write_text(
+                '<Rep __ref="rep-100" reputationAmount="100"/>', encoding="utf-8",
+            )
+            (rec / "reputation/rewards/missionrewards_reputation/rep_200.xml").write_text(
+                '<Rep __ref="rep-200" reputationAmount="200"/>', encoding="utf-8",
+            )
+            (rec / "reputation/rewards/missionrewards_reputation/rep_fail.xml").write_text(
+                '<Rep __ref="rep-fail" reputationAmount="-50"/>', encoding="utf-8",
+            )
+            (rec / "reputation/rewards/missionrewards_reputation/rep_opp.xml").write_text(
+                '<Rep __ref="rep-opp" reputationAmount="-190500"/>', encoding="utf-8",
+            )
+            (rec / "reputation/rewards/factionreprewardvalues/factionrepreward_medium.xml").write_text(
+                '<Rep __ref="fac-med" reputationAmount="175"/>', encoding="utf-8",
+            )
+            (rec / "reputation/rewards/guildreprewardvalues/guildrepreward_medium.xml").write_text(
+                '<Rep __ref="guild-med" reputationAmount="150"/>', encoding="utf-8",
+            )
+            (rec / "reputation/scopes/reputationscope_guild.xml").write_text(
+                '<Scope __ref="scope-guild"/>', encoding="utf-8",
+            )
+            (rec / "factions/factionreputation/factionreputation_unlawful_headhunters.xml").write_text(
+                '<FactionReputation __ref="fac-hh" displayName="@HeadHunters_RepUI_Name"/>',
+                encoding="utf-8",
+            )
+            (rec / "contracts/contractgenerator/adagio_test.xml").write_text(
+                '<Root>'
+                '<ContractGeneratorHandler_Career debugName="Adagio_Lawful_Salvage_Stanton_Career">'
+                '  <contractParams>'
+                '    <ContractStringParam param="Title" value="@SalvageContractor_Title"/>'
+                '    <ContractStringParam param="Description" value="@SalvageContractor_Description"/>'
+                '  </contractParams>'
+                '  <introContracts>'
+                '    <Contract debugName="Adaigo_Stanton1_Lawful_Salvage_Intro">'
+                '      <ContractResult_LegacyReputation>'
+                '        <missionResults><Bool value="1"/><Bool value="0"/><Bool value="0"/></missionResults>'
+                '        <contractResultReputationAmounts reputationScope="scope-standing" reward="rep-100"/>'
+                '      </ContractResult_LegacyReputation>'
+                '    </Contract>'
+                '  </introContracts>'
+                '  <contracts>'
+                '    <CareerContract debugName="Adaigo_Stanton1_Lawful_Salvage_Hard">'
+                '      <ContractStringParam param="Description" value="@SalvageContractor_Difficulty_Hard"/>'
+                '      <ContractResult_LegacyReputation>'
+                '        <missionResults><Bool value="1"/><Bool value="0"/><Bool value="0"/></missionResults>'
+                '        <contractResultReputationAmounts reputationScope="scope-standing" reward="rep-200"/>'
+                '      </ContractResult_LegacyReputation>'
+                '    </CareerContract>'
+                '    <CareerContract debugName="Adaigo_Pyro_Lawful_Salvage_Hard">'
+                '      <ContractStringParam param="Description" value="@SalvageContractor_Difficulty_Hard"/>'
+                '      <ContractResult_LegacyReputation>'
+                '        <missionResults><Bool value="1"/><Bool value="0"/><Bool value="0"/></missionResults>'
+                '        <contractResultReputationAmounts reputationScope="scope-standing" reward="rep-200"/>'
+                '      </ContractResult_LegacyReputation>'
+                '    </CareerContract>'
+                '  </contracts>'
+                '</ContractGeneratorHandler_Career>'
+                '<ContractGeneratorHandler_Career debugName="Adagio_CareerBoard_Global">'
+                '  <contracts>'
+                '    <CareerContract debugName="CB_URW_G_Adagio_SSalvage_Medium">'
+                '      <ContractStringParam param="Title" value="@Adagio_BuyIn_M_Title"/>'
+                '      <ContractStringParam param="Description" value="@Adagio_BuyIn_M_Desc"/>'
+                '      <ContractResult_LegacyReputation>'
+                '        <missionResults><Bool value="1"/><Bool value="0"/><Bool value="0"/></missionResults>'
+                '        <contractResultReputationAmounts reputationScope="scope-guild" reward="guild-med"/>'
+                '      </ContractResult_LegacyReputation>'
+                '      <ContractResult_LegacyReputation>'
+                '        <missionResults><Bool value="1"/><Bool value="0"/><Bool value="0"/></missionResults>'
+                '        <contractResultReputationAmounts reputationScope="scope-standing" reward="fac-med"/>'
+                '      </ContractResult_LegacyReputation>'
+                '      <ContractResult_LegacyReputation>'
+                '        <missionResults><Bool value="1"/><Bool value="0"/><Bool value="0"/></missionResults>'
+                '        <contractResultReputationAmounts factionReputation="fac-hh" reputationScope="scope-standing" reward="rep-opp"/>'
+                '      </ContractResult_LegacyReputation>'
+                '      <ContractResult_LegacyReputation>'
+                '        <missionResults><Bool value="0"/><Bool value="0"/><Bool value="1"/></missionResults>'
+                '        <contractResultReputationAmounts reputationScope="scope-standing" reward="rep-fail"/>'
+                '      </ContractResult_LegacyReputation>'
+                '    </CareerContract>'
+                '  </contracts>'
+                '</ContractGeneratorHandler_Career>'
+                '<ContractGeneratorHandler_LinearSeries debugName="Eckhart_Linear">'
+                '  <contracts>'
+                '    <Contract debugName="Linear_01">'
+                '      <ContractStringParam param="Title" value="@Linear_Title"/>'
+                '      <ContractStringParam param="Description" value="@Linear_Desc"/>'
+                '      <ContractResult_LegacyReputation>'
+                '        <contractResultReputationAmounts reward="rep-100"/>'
+                '      </ContractResult_LegacyReputation>'
+                '    </Contract>'
+                '  </contracts>'
+                '</ContractGeneratorHandler_LinearSeries>'
+                '</Root>',
+                encoding="utf-8",
+            )
+            (rec / "missionbroker/pu_missions/pu_comma_p.xml").write_text(
+                '<Mission title="@PU_CommaP_Title" description="@PU_CommaP_Desc">'
+                '  <missionResultReputationRewards>'
+                '    <SReputationAmountListParams>'
+                '      <SReputationAmountParams reputationScope="scope-standing" reward="rep-200"/>'
+                '    </SReputationAmountListParams>'
+                '  </missionResultReputationRewards>'
+                '</Mission>',
+                encoding="utf-8",
+            )
+
+            base_ini = {
+                "HeadHunters_RepUI_Name": "헤드헌터즈",
+                "SalvageContractor_Title": "~mission(Contractor|SalvageContractorTitle)",
+                "SalvageContractor_Description": "~mission(Contractor|SalvageContractorDesc)",
+                "SalvageContractor_Difficulty_Hard": "대형 인양선 권장.",
+                "Adagio_BuyIn_M_Title,P": "신규 인양 권리: ~mission(Ship)",
+                "Adagio_BuyIn_M_Desc,P": "인양 설명 ~mission(Ship)",
+                "Linear_Title": "연속 임무",
+                "Linear_Desc": "연속 임무 설명",
+                "PU_CommaP_Title,P": "레거시 ~mission(Target)",
+                "PU_CommaP_Desc,P": "레거시 설명 ~mission(Target)",
+            }
+
+            rep_out = builder.build_mission_rewards(
+                df, base_ini, mdf=list(FIELDS["rep"]), section_title="평판", english_ini=base_ini,
+            )
+            self.assertEqual(rep_out["SalvageContractor_Title"], " <EM4>[100-200 평판]</EM4>")
+            self.assertIn("<EM4>평판:</EM4> +100", rep_out["SalvageContractor_Description"])
+            self.assertIn("<EM4>평판:</EM4> +200", rep_out["SalvageContractor_Difficulty_Hard"])
+            self.assertNotIn("스탠턴", rep_out["SalvageContractor_Difficulty_Hard"])
+
+            self.assertEqual(
+                rep_out["Adagio_BuyIn_M_Title,P"],
+                " <EM4>[175 평판 / 길드 150]</EM4>",
+            )
+            buyin_desc = rep_out["Adagio_BuyIn_M_Desc,P"]
+            self.assertIn("<EM4>평판:</EM4> +175", buyin_desc)
+            self.assertIn("<EM4>길드 평판:</EM4> +150", buyin_desc)
+            self.assertIn("<EM4>실패 패널티</EM4>: -50 평판", buyin_desc)
+            self.assertIn("<EM4>성공 시 평판 감소:</EM4> -190,500 (헤드헌터즈)", buyin_desc)
+            self.assertNotIn("실패 패널티</EM4>: -190,500", buyin_desc)
+
+            self.assertEqual(rep_out["Linear_Title"], " <EM4>[100 평판]</EM4>")
+            self.assertEqual(rep_out["PU_CommaP_Title,P"], " <EM4>[200 평판]</EM4>")
+            self.assertIn("<EM4>평판:</EM4> +200", rep_out["PU_CommaP_Desc,P"])
+
 
 if __name__ == "__main__":
     unittest.main()

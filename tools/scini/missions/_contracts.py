@@ -62,6 +62,8 @@ class MissionVariant:
     abandoned_cooldown: int = 0
     rep_track: str = ""
     turret_info: str = ""
+    guild_xp: int = 0
+    success_penalties: tuple[tuple[str, int], ...] = ()
 
 
 # ── Template resolution ────────────────────────────────────────────────────────
@@ -203,6 +205,9 @@ def _extract_contract_fact(
     handler_turrets: str,
     handler_personal_cd: int,
     handler_abandoned_cd: int,
+    handler_title_key: str = "",
+    handler_desc_key: str = "",
+    is_intro: bool = False,
 ) -> tuple | None:
     """Extract pure XML facts (builtins only) for one contract element."""
     title_key = ""
@@ -212,9 +217,13 @@ def _extract_contract_fact(
     desc_param = contract.find(".//ContractStringParam[@param='Description']")
 
     if title_param is not None:
-        title_key = title_param.get("value", "").lstrip("@")
+        val = title_param.get("value", "")
+        if not X.is_sentinel_loc_ref(val):
+            title_key = val.lstrip("@")
     if desc_param is not None:
-        desc_key = desc_param.get("value", "").lstrip("@")
+        val = desc_param.get("value", "")
+        if not X.is_sentinel_loc_ref(val):
+            desc_key = val.lstrip("@")
 
     if not title_key or not desc_key:
         tmpl_uuid = contract.get("template", "")
@@ -224,6 +233,11 @@ def _extract_contract_fact(
                 title_key = tmpl_title
             if not desc_key:
                 desc_key = tmpl_desc
+
+    if not title_key and handler_title_key:
+        title_key = handler_title_key
+    if not desc_key and handler_desc_key:
+        desc_key = handler_desc_key
 
     if X.is_sentinel_loc_ref("@" + title_key):
         title_key = ""
@@ -236,13 +250,31 @@ def _extract_contract_fact(
     contract_debug = contract.get("debugName", "")
     system_name = _extract_system(contract_debug, handler_system_name)
 
-    reward_uuids: list[str] = []
+    reward_entries: list[tuple[str, str, str, bool, bool, bool]] = []
     for legacy_rep in contract.findall(".//ContractResult_LegacyReputation"):
         rep_amount = legacy_rep.find("contractResultReputationAmounts")
-        if rep_amount is not None:
-            reward_uuid = rep_amount.get("reward", "")
-            if reward_uuid:
-                reward_uuids.append(reward_uuid)
+        if rep_amount is None:
+            continue
+        reward_uuid = rep_amount.get("reward", "")
+        if not reward_uuid:
+            continue
+        rep_scope = rep_amount.get("reputationScope", "")
+        faction_uuid = rep_amount.get("factionReputation", "")
+        results = [
+            b.get("value", "0")
+            for b in legacy_rep.findall("./missionResults/Bool")
+        ]
+        if not results:
+            is_success = True
+            explicit_success = False
+            is_failure = True
+        else:
+            explicit_success = results[0] == "1"
+            is_success = explicit_success
+            is_failure = (len(results) > 2 and results[2] == "1") or (results[0] != "1")
+        reward_entries.append(
+            (reward_uuid, rep_scope, faction_uuid, is_success, explicit_success, is_failure)
+        )
 
     scenario_xp = 0
     for sp in contract.findall(".//ContractResult_ScenarioProgress"):
@@ -271,7 +303,7 @@ def _extract_contract_fact(
     turret_info = spawnmod.extract_turret_info(contract) or handler_turrets or ""
 
     flags = list(handler_flags)
-    if "intro" in contract_debug.lower() and mxml._MISSION_FLAGS["tutorial"] not in flags:
+    if (is_intro or "intro" in contract_debug.lower()) and mxml._MISSION_FLAGS["tutorial"] not in flags:
         flags.append(mxml._MISSION_FLAGS["tutorial"])
     if not flags:
         flags.append(mxml._MISSION_FLAGS["normal"])
@@ -325,7 +357,7 @@ def _extract_contract_fact(
         title_key,
         desc_key,
         system_name,
-        tuple(reward_uuids),
+        tuple(reward_entries),
         scenario_xp,
         min_standing,
         difficulty,
@@ -372,8 +404,9 @@ def contractgen_facts(
     first_skip = ""
 
     handler_configs = (
-        ("ContractGeneratorHandler_Career", "CareerContract"),
-        ("ContractGeneratorHandler_List", "Contract"),
+        ("ContractGeneratorHandler_Career", "CareerContract", True),
+        ("ContractGeneratorHandler_List", "Contract", False),
+        ("ContractGeneratorHandler_LinearSeries", "Contract", False),
     )
 
     try:
@@ -386,13 +419,28 @@ def contractgen_facts(
 
             calculated_reward_titles_in(root, calc_reward_titles)
 
-            for handler_tag, contract_tag in handler_configs:
+            for handler_tag, contract_tag, include_intro_contracts in handler_configs:
                 for handler in root.findall(f".//{handler_tag}"):
                     if handler.get("notForRelease") == "1":
                         continue
 
                     handler_debug = handler.get("debugName", "") or xml_file.stem
                     handler_system_name = _extract_system(handler_debug, "")
+
+                    handler_title_key = ""
+                    handler_desc_key = ""
+                    h_params = handler.find("contractParams")
+                    if h_params is not None:
+                        ht_param = h_params.find(".//ContractStringParam[@param='Title']")
+                        hd_param = h_params.find(".//ContractStringParam[@param='Description']")
+                        if ht_param is not None:
+                            val = ht_param.get("value", "")
+                            if not X.is_sentinel_loc_ref(val):
+                                handler_title_key = val.lstrip("@")
+                        if hd_param is not None:
+                            val = hd_param.get("value", "")
+                            if not X.is_sentinel_loc_ref(val):
+                                handler_desc_key = val.lstrip("@")
 
                     handler_flags: list[str] = []
                     da = handler.find(".//defaultAvailability")
@@ -430,7 +478,14 @@ def contractgen_facts(
                         )
                         handler_turrets = ""
 
-                    for contract in handler.findall(f".//{contract_tag}"):
+                    contract_items: list[tuple[ET.Element, bool]] = []
+                    if include_intro_contracts:
+                        for intro_c in handler.findall("./introContracts/Contract"):
+                            contract_items.append((intro_c, True))
+                    for c in handler.findall(f".//{contract_tag}"):
+                        contract_items.append((c, False))
+
+                    for contract, is_intro in contract_items:
                         try:
                             if contract.get("notForRelease") == "1":
                                 continue
@@ -438,6 +493,9 @@ def contractgen_facts(
                                 contract, template_lookup, handler_debug,
                                 handler_system_name, handler_flags, handler_spawns,
                                 handler_turrets, handler_personal_cd, handler_abandoned_cd,
+                                handler_title_key=handler_title_key,
+                                handler_desc_key=handler_desc_key,
+                                is_intro=is_intro,
                             )
                             if fact is not None:
                                 records.append(fact)
@@ -470,6 +528,9 @@ def render_contractgen_facts(
     standings_lookup: dict[str, str] | None = None,
     standing_track_lookup: dict[str, str] | None = None,
     calculated_reward_titles: set[str] | None = None,
+    guild_scope_uuids: set[str] | None = None,
+    guild_reward_uuids: set[str] | None = None,
+    faction_names: dict[str, str] | None = None,
 ) -> tuple[dict, dict, dict, dict]:
     """Resolve cached contractgen XML facts against current localized lookups."""
     records, cached_calc_titles = facts
@@ -479,6 +540,9 @@ def render_contractgen_facts(
     pool_names = pool_names or {}
     standings_lookup = standings_lookup or {}
     standing_track_lookup = standing_track_lookup or {}
+    guild_scope_uuids = guild_scope_uuids or set()
+    guild_reward_uuids = guild_reward_uuids or set()
+    faction_names = faction_names or {}
 
     missions: dict[str, list[MissionVariant]] = {}
     mission_blueprints: dict[str, dict[str, dict]] = {}
@@ -489,7 +553,7 @@ def render_contractgen_facts(
         title_key,
         desc_key,
         system_name,
-        reward_uuids,
+        reward_entries,
         scenario_xp,
         min_standing,
         difficulty,
@@ -504,13 +568,37 @@ def render_contractgen_facts(
         sub_contracts,
     ) in records:
         success_xp = 0
+        guild_xp = 0
         failure_xp = 0
-        for reward_uuid in reward_uuids:
+        success_penalties: list[tuple[str, int]] = []
+        for entry in reward_entries:
+            if isinstance(entry, tuple) and len(entry) >= 6:
+                reward_uuid, rep_scope, faction_uuid, is_success, explicit_success, is_failure = entry[:6]
+            elif isinstance(entry, tuple) and len(entry) >= 4:
+                reward_uuid, rep_scope, is_success, is_failure = entry[:4]
+                faction_uuid = ""
+                explicit_success = is_success and not is_failure
+            else:
+                reward_uuid, rep_scope, faction_uuid = entry, "", ""
+                is_success, explicit_success, is_failure = True, False, True
             xp = reputation_lookup.get(reward_uuid, 0)
-            if xp > 0 and success_xp == 0:
-                success_xp = xp
-            elif xp < 0 and failure_xp == 0:
-                failure_xp = xp
+            if xp > 0 and is_success:
+                is_guild = (
+                    (rep_scope in guild_scope_uuids)
+                    or (reward_uuid in guild_reward_uuids)
+                )
+                if is_guild:
+                    if guild_xp == 0:
+                        guild_xp = xp
+                elif success_xp == 0:
+                    success_xp = xp
+            elif xp < 0:
+                if explicit_success:
+                    pen = (faction_names.get(faction_uuid, ""), xp)
+                    if pen not in success_penalties:
+                        success_penalties.append(pen)
+                elif is_failure and failure_xp == 0:
+                    failure_xp = xp
         if success_xp == 0 and scenario_xp > 0:
             success_xp = scenario_xp
 
@@ -558,6 +646,8 @@ def render_contractgen_facts(
             abandoned_cooldown=abandoned_cd,
             rep_track=rep_track,
             turret_info=turret_info,
+            guild_xp=guild_xp,
+            success_penalties=tuple(success_penalties),
         )
         missions.setdefault(title_key, []).append(variant)
 
@@ -618,6 +708,9 @@ def scan_contract_generators(
     standing_track_lookup: dict[str, str] | None = None,
     calculated_reward_titles: set[str] | None = None,
     forge_dir: Path | None = None,
+    guild_scope_uuids: set[str] | None = None,
+    guild_reward_uuids: set[str] | None = None,
+    faction_names: dict[str, str] | None = None,
 ) -> tuple[dict, dict, dict, dict]:
     """Scan contract generators → (missions_dict, mission_blueprints, bp_chance, items)."""
     if not contractgen_dir.exists():
@@ -642,4 +735,7 @@ def scan_contract_generators(
         standings_lookup=standings_lookup,
         standing_track_lookup=standing_track_lookup,
         calculated_reward_titles=calculated_reward_titles,
+        guild_scope_uuids=guild_scope_uuids,
+        guild_reward_uuids=guild_reward_uuids,
+        faction_names=faction_names,
     )

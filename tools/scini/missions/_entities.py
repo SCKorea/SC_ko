@@ -296,9 +296,12 @@ def scan_entity_dir(
             skipped += 1
             continue
 
-        if append_only and key not in (loc or {}):
-            skipped += 1
-            continue
+        if append_only:
+            resolved_key = X.resolve_base_key(loc, key)
+            if resolved_key is None:
+                skipped += 1
+                continue
+            key = resolved_key
         base_value = (loc or {}).get(key)
         # ,P placeholder keys: only proceed if there's actual text available
         if key.endswith(',P') and base_value is None:

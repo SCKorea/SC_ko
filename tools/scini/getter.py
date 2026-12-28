@@ -106,8 +106,10 @@ DATAFORGE_KEEP_SUBPATHS: tuple[str, ...] = (
     "contracts/contracttemplates",
     "crafting/blueprintrewards",
     "crafting/blueprints/crafting",
+    "factions/factionreputation",
     "missionbroker/pu_missions",
-    "reputation/rewards/missionrewards_reputation",
+    "reputation/rewards",
+    "reputation/scopes",
     "reputation/standings",
 )
 
