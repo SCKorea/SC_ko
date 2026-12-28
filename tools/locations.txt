@@ -554,3 +554,6 @@ Starchitect_Sector_Nyx1_0005
 Starchitect_Sector_Nyx1_0006
 Starchitect_Sector_Nyx1_0007
 Starchitect_Sector_Nyx1_0008
+Nyx1
+Nyx2
+Nyx3
